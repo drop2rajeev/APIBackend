@@ -1,0 +1,68 @@
+---
+name: module-architecture
+description: Use when creating or changing any API module in APIBackend (controller, service, repository, request, resource, route, middleware, tenant scoping). Defines the V3Backend-style module-based layering, one class per module per layer, response format and tenant rules.
+---
+
+# Module architecture (V3Backend pattern, module-based)
+
+Full plan: `Document/01-Project-Plan.md`. Schema: `Document/02-Database-Architecture.md`.
+
+## One module = exactly these classes
+| Layer | Class | Location |
+|---|---|---|
+| Route | entries in `routes/admin.php` / `routes/client.php` / `routes/webhooks.php` | included by `routes/api.php` |
+| Request | `{Module}Request` (one per module) | `app/Http/Requests/` |
+| Filter request (lists only) | `{Module}FilterRequest` | `app/Http/Requests/Filters/` |
+| Controller | `{Module}Controller` | `app/Http/Controllers/API/V1/{Admin|Client}/` |
+| Service | `{Module}Service extends BaseService` | `app/Services/` |
+| Repository | `{Module}Repository extends BaseRepository implements {Module}RepositoryContract` | `app/Repositories/`, `app/Contracts/` |
+| Resource | `{Module}Resource` (+ `{Child}Resource`) | `app/Http/Resources/{Module}/` |
+
+**Module-based repository:** the module's repository queries **every table the module owns** (`PurchaseRepository` handles `purchases` and `purchase_items`). Never create a repository per table. The module → tables map is in the plan, section 4.
+
+## Layer rules
+- **Request:** split rules into methods per action (`storeRules()`, `updateRules()`, `receiveRules()`); `rules()` picks by route action. No new Request class per endpoint.
+- **Controller:** thin — validated data → one service call → `ApiResponses` helper. `try/catch`, map `$e->getCode()` (400/401/402/403/404/422/429) else 500. No queries, no business logic.
+- **Service:** all business logic; multi-table writes in `DB::transaction()`; clears its Redis keys after a write. `DB::` in a service is only `DB::transaction()`.
+- **Repository:** all Eloquent queries; every public method declared on its Contract; bind Contract → Repository in a service provider. No `DB::table()`.
+- **Cross-module:** a service calls another module's **service**, never its repository (`PurchaseService` → `StockService::addMovement()`).
+- **Batch callers:** methods reused in loops take `int|Model` and `loadMissing()`; never query per row.
+
+## Tenancy
+- Tenant tables carry `client_id`, `business_id`, `created_by`.
+- Tenant models use the `BelongsToTenant` trait: global scope from `TenantContext` + auto-fill of `client_id`, `business_id`, `created_by` on create.
+- The `ResolveTenant` middleware validates `X-Business-Id` against `user:{id}:businesses` (Redis). Client owner (`clients.owner_user_id`) = all businesses of their client; employee = rows in `business_users`. One user can be both.
+- Portals = route files: `routes/admin.php` (web panel, Blade + Bootstrap, session guard `admin`, `/admin/*`), `routes/client.php` (`/api/v1/client/*`), `routes/employee.php` (`/api/v1/employee/*`), shared login in `routes/api.php` (`/api/v1/auth/*`). Client + employee groups carry `auth:api` + `verified`.
+- Admin panel code queries without the tenant scope (`withoutGlobalScope`) explicitly.
+- Write endpoints sit behind `EnsureSubscriptionActive` (402 when expired).
+
+## Responses (`App\Traits\ApiResponses`, port of V3)
+`{ "message": "...", "data": ..., "meta"?: {per_page,count,total,current_page,total_pages} }`; errors `{ message, data: {}, errors }`; empty list → `"No Record Found"`.
+
+## Fewest classes possible (user rule)
+- Before creating a class, put the code in the class that already owns the concern. A new class only when it is a genuinely separate module, a framework-required type (Model, Request, Resource, Migration), or the user asks.
+- No class whose only job is to be called by one other class (no single-use Service, Job, Contract, Channel, DTO, Action): use a method, a private method, or a queued `static fn` closure instead.
+- A Contract exists only for a module Repository (DI binding) or when 2+ real implementations already exist. Variants (alert platforms, providers) start as methods behind a `match`; extract classes only when they grow past a screen.
+- One file per concern: responses = `App\Traits\ApiResponses` only; errors + alerts = `App\Exceptions\ExceptionHandler` only.
+
+## Errors (app/Exceptions/ExceptionHandler.php — rendering, reporting and alerts in one class)
+- A user-facing failure: `throw new Exception('Message', 4xx)` (400/402/403/404/409/422) — the code becomes the HTTP status. Field errors: `throw new CustomValidationException(['field' => 'Message'])`.
+- Controllers `catch (Throwable $e)` → `return $this->respondException($e, 'Fallback 5xx message');` — it reports system faults and answers exactly like an uncaught exception.
+- Never log + alert by hand: a caught exception you do not rethrow goes through `report($e)` (log + Google Chat alert for 5xx only).
+- DB payload errors (duplicate, FK, not-null, too long …) map to 409/422 via `ExceptionHandler::MYSQL_CLIENT_ERRORS` (MySQL driver code) and `PGSQL_CLIENT_ERRORS` (pgsql SQLSTATE); everything else is 500 + alert.
+- New alert platform (Slack, Teams …): one `send{Platform}()` method + one `match` arm in `ExceptionHandler::deliverAlert()` + its webhook under `error_alert.platforms` in `config/services.php`.
+
+## Code style
+- `declare(strict_types=1);`, `final` classes, explicit return types.
+- Docblock: `@author` + single-line `@purpose`. One-line comments only, and only for a non-obvious why.
+- Prefixed primary keys (`order_id`) — set `$primaryKey` on every model.
+- Files: upload via a helper, store the **path** in the DB, never a URL.
+
+## Checklist for a new module
+1. Migration(s) per `database-schema` skill.
+2. Model(s) with `$primaryKey`, `$fillable`, casts, `BelongsToTenant` if tenant data.
+3. Contract + Repository (+ binding).
+4. Service.
+5. Request, Controller, Resource, routes.
+6. Redis keys + invalidation per `system-config-redis` skill.
+7. Feature test for the happy path and the tenant-isolation path (another business's id → 403/404).
