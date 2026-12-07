@@ -22,20 +22,6 @@ class Admin extends Authenticatable
 
     protected $guarded = ['admin_id'];
 
-    /** By email or phone in one indexed lookup; a phone counts only once verified. */
-    public static function findUser(string $emailOrPhone): ?self
-    {
-        [$column, $value] = signInColumn($emailOrPhone) ?? [null, null];
-
-        if ($column === null) {
-            return null;
-        }
-
-        $person = self::query()->where($column, $value)->first();
-
-        return $column === 'phone' && $person?->phone_verified_at === null ? null : $person;
-    }
-
     /** Admins share password_reset_tokens with users, so their key is prefixed: the same email may be both. */
     public function getEmailForPasswordReset(): string
     {
@@ -46,7 +32,6 @@ class Admin extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
-            'phone_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
         ];

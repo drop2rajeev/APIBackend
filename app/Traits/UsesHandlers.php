@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Traits;
 
 use App\Handlers\NotifyHandler;
-use Illuminate\Contracts\Auth\Authenticatable;
+use App\Models\Admin;
+use App\Models\User;
 
 /**
  * @author  Rajeev Gupta
@@ -15,7 +16,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 trait UsesHandlers
 {
     /** The Sanctum token's owner (an Admin or a User); null when not signed in. The guard keeps it for the request, so no second query. */
-    public ?Authenticatable $authUser {
+    public Admin|User|null $authUser {
         get => auth('sanctum')->user();
     }
 

@@ -25,6 +25,6 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // API only: every error is JSON, built by App\Exceptions\ExceptionHandler.
-        $exceptions->shouldRenderJsonWhen(fn (Request $request): bool => true);
+        $exceptions->shouldRenderJsonWhen(fn (): bool => true);
         $exceptions->render(fn (Throwable $exception, Request $request) => app(ExceptionHandler::class)->handle($exception, $request));
     })->create();

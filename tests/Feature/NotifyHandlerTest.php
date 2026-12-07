@@ -8,6 +8,8 @@ use App\Handlers\NotifyHandler;
 use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\Mailer;
+use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Queue\CallQueuedClosure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -47,7 +49,11 @@ final class NotifyHandlerTest extends TestCase
     public function test_outside_production_email_goes_only_to_mail_test_to(): void
     {
         $id = $this->handler->notifyEmail('Hello', 'real@customer.test', '<b>Hi</b>', cc: 'boss@customer.test', queue: false);
-        $sent = Mail::mailer('array')->getSymfonyTransport()->messages();
+        /** @var Mailer $mailer */
+        $mailer = Mail::mailer('array');
+        /** @var ArrayTransport $transport */
+        $transport = $mailer->getSymfonyTransport();
+        $sent = $transport->messages();
 
         $this->assertSame('sent', Notification::query()->findOrFail($id)->status);
         $this->assertCount(1, $sent);

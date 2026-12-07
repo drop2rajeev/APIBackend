@@ -5,13 +5,34 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Traits\UsesHandlers;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * @author  Rajeev Gupta
  *
- * @purpose Parent of every service: $this->authUser and the handlers.
+ * @purpose Parent of every service: $this->authUser, the handlers and shared query helpers.
  */
 abstract class BaseService
 {
     use UsesHandlers;
+
+    /** One WHERE per condition (['status' => 'paid', 'total >=' => 100, 'id' => [1, 2], 'type !=' => null]); keys are columns, so write them in code, never from the request. */
+    protected function applyFilters(Builder $builder, array $conditions): Builder
+    {
+        foreach ($conditions as $column => $value) {
+            [$column, $operator] = array_pad(array_map(trim(...), explode(' ', (string) $column, 2)), 2, '=');
+            $isNegation = in_array($operator, ['!=', '<>'], true);
+
+            if (is_array($value) || $value instanceof Collection) {
+                $isNegation ? $builder->whereNotIn($column, $value) : $builder->whereIn($column, $value);
+            } elseif ($value === null) {
+                $isNegation ? $builder->whereNotNull($column) : $builder->whereNull($column);
+            } else {
+                $builder->where($column, $operator, $value);
+            }
+        }
+
+        return $builder;
+    }
 }

@@ -60,9 +60,8 @@ return new class extends Migration
             $table->id('admin_id')->comment('Primary key');
             $table->string('name', 100)->comment('Full name');
             $table->string('email', 150)->unique()->comment('Sign-in email, always lowercase');
-            $table->string('phone', 16)->nullable()->unique()->comment('Mobile with country code, digits and an optional +; sign-in only once verified');
+            $table->string('phone', 16)->nullable()->unique()->comment('Mobile with country code, digits and an optional +; contact only, never a sign-in');
             $table->dateTime('email_verified_at')->nullable()->comment('When the email was verified');
-            $table->dateTime('phone_verified_at')->nullable()->comment('When the phone was verified; phone sign-in is refused while NULL');
             $table->string('password')->comment('Hashed password');
             $table->boolean('is_active')->default(true)->comment('false = cannot sign in');
             $table->dateTime('created_at')->nullable()->comment('When the row was created');
@@ -84,9 +83,8 @@ return new class extends Migration
             $table->id('user_id')->comment('Primary key');
             $table->string('name', 100)->comment('Full name');
             $table->string('email', 150)->unique()->comment('Sign-in email, always lowercase');
-            $table->string('phone', 16)->nullable()->unique()->comment('Mobile with country code, digits and an optional +; sign-in only once verified');
+            $table->string('phone', 16)->nullable()->unique()->comment('Mobile with country code, digits and an optional +; contact only, never a sign-in');
             $table->dateTime('email_verified_at')->nullable()->comment('When the email was verified; portal routes refuse access while NULL');
-            $table->dateTime('phone_verified_at')->nullable()->comment('When the phone was verified; phone sign-in is refused while NULL');
             $table->string('password')->nullable()->comment('Hashed password; NULL for an account made by Google / GitHub sign-up until a password is set');
             $table->date('date_of_birth')->nullable()->comment('Date of birth');
             $table->date('anniversary')->nullable()->comment('Wedding anniversary');
