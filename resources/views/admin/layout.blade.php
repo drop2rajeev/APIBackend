@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>@yield('title', 'Super Admin') · {{ config('app.name') }}</title>
     {{-- Runs before paint: saved theme, else the system preference, so dark mode never flashes white. --}}
-    <script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         (() => {
             let theme = null;
             try { theme = localStorage.getItem('sa-theme'); } catch (e) {}
@@ -17,10 +17,6 @@
     @yield('head')
     @auth('admin')
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        @if (\App\Models\SystemConfig::setting('APP_SETTINGS', 'fcm.enabled', false) && \App\Models\SystemConfig::setting('APP_SETTINGS', 'fcm.web.apiKey'))
-            {{-- Public Firebase web config from APP_SETTINGS.fcm; admin.js loads the Firebase SDK only when push is switched on. --}}
-            <meta name="fcm-config" content="{{ json_encode(\App\Models\SystemConfig::setting('APP_SETTINGS', 'fcm.web')) }}" data-register-url="{{ route('admin.devices.store') }}">
-        @endif
     @endauth
 </head>
 <body class="sa">
@@ -51,9 +47,11 @@
                 ['Maintenance', 'admin.maintenance.index', '<path d="M22 19 13 10a6 6 0 0 0-7.9-7.4l3.5 3.5-2.5 2.5-3.5-3.5A6 6 0 0 0 10 13l9 9z"/>'],
             ],
         ];
-        $bellQuery = \App\Models\Notification::query()->forAdmin(auth('admin')->id());
-        $bellUnread = (clone $bellQuery)->whereNull('read_at')->count();
-        $bellItems = $bellQuery->latest('notification_id')->limit(8)->get(['title', 'body', 'read_at', 'created_at']);
+        // One query: the 8 newest items, each carrying the unread total (no rows = nothing unread).
+        $bellItems = \App\Models\Notification::query()->forAdmin(auth('admin')->id())->select(['title', 'body', 'read_at', 'created_at'])
+            ->addSelect(['unread_total' => \App\Models\Notification::query()->forAdmin(auth('admin')->id())->whereNull('read_at')->selectRaw('count(*)')])
+            ->latest('notification_id')->limit(8)->get();
+        $bellUnread = (int) ($bellItems->first()?->unread_total ?? 0);
     @endphp
     <div class="sa-shell">
         <aside class="sa-sidebar">
@@ -77,7 +75,7 @@
                     @endforeach
                 @endforeach
             </nav>
-            <div class="sa-sidebar-footer">v1 · {{ app()->environment() }}</div>
+            <div class="sa-sidebar-footer">v1 · {{ app()->environment() }}<br>{{ \App\Models\SystemConfig::copyright() }}</div>
         </aside>
 
         <main class="sa-main">
@@ -112,9 +110,6 @@
                             @empty
                                 <div class="px-3 py-4 text-center small sa-muted">You're all caught up.</div>
                             @endforelse
-                            <div class="px-3 py-2 border-top d-none" data-push-enable style="border-color: var(--sa-border) !important">
-                                <button type="button" class="btn btn-sm sa-btn-ghost w-100">Enable push on this device</button>
-                            </div>
                         </div>
                     </div>
                     <div class="dropdown">

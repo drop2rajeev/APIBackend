@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Queue\CallQueuedClosure;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /** Real DB (rolled back): every message is a notifications row (queued → sent / failed), secrets masked, queue payload encrypted. */
@@ -106,5 +107,26 @@ class NotificationHandlerTest extends TestCase
         $this->assertCount(2, $rows);
         $this->assertSame(['failed'], $rows->pluck('status')->unique()->values()->all());
         $this->assertSame('No device registered for push.', $rows->first()->error_message);
+    }
+
+    public function test_admin_push_devices_are_live_admin_app_sign_ins_only(): void
+    {
+        $adminId = Admin::query()->create(['name' => 'Device test', 'email' => 'device-' . Str::lower(Str::random(8)) . '@example.test', 'password' => Str::random(20), 'is_active' => true])->admin_id;
+        $signIn = function (string $provider) use ($adminId): void {
+            $client = Passport::client()->forceFill(['id' => (string) Str::uuid(), 'name' => "Test {$provider}", 'provider' => $provider, 'redirect_uris' => '[]', 'grant_types' => '[]', 'revoked' => false]);
+            $client->save();
+            $tokenId = Str::random(80);
+            Passport::token()->forceFill(['id' => $tokenId, 'user_id' => $adminId, 'client_id' => $client->id, 'push_token' => "fcm-{$provider}", 'revoked' => false, 'expires_at' => now()->addMinutes(15)])->save();
+            Passport::refreshToken()->forceFill(['id' => Str::random(80), 'access_token_id' => $tokenId, 'revoked' => false, 'expires_at' => now()->addHour()])->save();
+        };
+
+        // Same numeric id signed in to a users app: never treated as this admin's device.
+        $signIn('users');
+        $this->handler->notifyPush('Title', 'Body', $adminId, async: false, event: 'test_device');
+        $this->assertSame('No device registered for push.', Notification::query()->where('admin_id', $adminId)->latest('notification_id')->value('error_message'));
+
+        $signIn('admins');
+        $this->handler->notifyPush('Title', 'Body', $adminId, async: false, event: 'test_device');
+        $this->assertNotSame('No device registered for push.', Notification::query()->where('admin_id', $adminId)->latest('notification_id')->value('error_message'));
     }
 }

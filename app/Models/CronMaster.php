@@ -14,18 +14,18 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @author  Rajeev Prakash
  * @purpose A registered cron (V3 sys_cron_master): Artisan command + schedule + cached run totals.
  */
-class Cron extends Model
+class CronMaster extends Model
 {
     use CachedModel, SoftDeletes;
 
     /** @var string */
-    protected $primaryKey = 'cron_id';
+    protected $primaryKey = 'cron_master_id';
 
-    protected $guarded = ['cron_id'];
+    protected $guarded = ['cron_master_id'];
 
     public function logs(): HasMany
     {
-        return $this->hasMany(CronLog::class, 'cron_id', 'cron_id');
+        return $this->hasMany(CronLog::class, 'cron_master_id', 'cron_master_id');
     }
 
     public function scopeActive(Builder $query): Builder

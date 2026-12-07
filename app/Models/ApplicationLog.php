@@ -11,12 +11,12 @@ use Throwable;
 
 /**
  * @author  Rajeev Prakash
- * @purpose Audit trail (z_application_log): who changed what, when and from where; admin actions write here through record().
+ * @purpose Audit trail (application_logs): who changed what, when and from where; admin actions write here through record().
  */
 class ApplicationLog extends Model
 {
     /** @var string */
-    protected $table = 'z_application_log';
+    protected $table = 'application_logs';
 
     /** @var string */
     protected $primaryKey = 'application_log_id';

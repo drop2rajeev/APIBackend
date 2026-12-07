@@ -50,17 +50,17 @@
             <div class="tabs" data-tabs="via"><button data-tab="password"><i data-i="lock"></i> Password</button><button data-tab="otp"><i data-i="phone"></i> Sign in with OTP</button></div>
 
             <section class="pane" data-pane-of="via" data-pane="password">
-                <div class="field"><label>Email or mobile</label><input value="priya.mehta@gmail.com" autocomplete="username" placeholder="you@example.com or 98xxxxxxxx"></div>
+                <div class="field"><label>Email or username</label><input value="priya.mehta@gmail.com" autocomplete="username" placeholder="you@example.com or rakesh.sharma"></div>
                 <div class="field">
                     <div class="row between"><label>Password</label><a href="forgot-password.html" style="font-size:12px;margin-bottom:6px">Forgot password?</a></div>
                     <div class="eye"><input type="password" value="secret-pass" autocomplete="current-password"><button type="button" data-eye><i data-i="eye"></i></button></div>
                 </div>
-                <div class="row between mb"><label class="check"><input type="checkbox" checked> Keep me signed in on this device</label></div>
+                <div class="row between mb"><span class="muted" style="font-size:13px">Signed out after 2 h without use</span></div>
                 <a class="btn primary lg block" href="dashboard.html"><i data-i="arrow"></i>Sign in</a>
             </section>
 
             <section class="pane" data-pane-of="via" data-pane="otp">
-                <div class="field"><label>Email or mobile</label><div class="input-group"><input value="9829012345" inputmode="tel"><button class="btn" type="button">Send code</button></div>
+                <div class="field"><label>Email or username</label><div class="input-group"><input value="rakesh@sharmagroup.in" autocomplete="username"><button class="btn" type="button">Send code</button></div>
                     <div class="hint">Code sent to +91 98•••••345 · valid for 10 min</div></div>
                 <div class="field"><label>6-digit code</label>
                     <div class="otp-boxes"><input maxlength="1" value="4"><input maxlength="1" value="8"><input maxlength="1" value="1"><input maxlength="1"><input maxlength="1"><input maxlength="1"></div>
@@ -75,7 +75,7 @@
 
             <div class="alert bad mt" style="font-size:13px"><i data-i="alert"></i><div class="grow">Example error: <b>Those details don’t match.</b> Check the business code, email and password. 3 attempts left before a 15-minute lock.</div></div>
 
-            <div class="design-note"><b>Design note.</b> Password tab: <code>POST /api/v1/auth/login</code> (email or mobile + password) → Passport token pair (access 15 min, refresh = <code>SESSION_LIFETIME</code>). OTP tab: <code>POST /api/v1/auth/otp/send</code> then <code>/auth/otp/verify</code> (type <code>LOGIN</code>). Google: <code>GET /api/v1/auth/google/redirect</code>, button hidden when Google login is disabled in <code>LOGIN</code> settings. Active tab in <code>?via=</code>. Unverified email → redirect to <code>verify.html</code>. Employees send <code>business_code</code> (e.g. <code>SHM7K2</code>) with email + password: the code picks the client, so one session never mixes two clients’ data even when the person works for several; after login the switcher lists only that client’s businesses the employee is assigned to, with the access in each. One generic error for a wrong code, email or password (“Those details don’t match”), rate-limited per IP and per code + email, same response time either way. “I am the owner” (pure CSS toggle, choice remembered in <code>localStorage</code> with the last code) hides the field; owners sign in with email + password and see all their businesses. Code is optional for owners and prefilled from <code>?code=</code> (staff share link).</div>
+            <div class="design-note"><b>Design note.</b> Password tab: <code>POST /api/v1/auth/login</code> (email or username + password) → Passport token pair (access 15 min, refresh = <code>SESSION_LIFETIME</code>). OTP tab: <code>POST /api/v1/auth/otp/send</code> then <code>/auth/otp/verify</code> (type <code>LOGIN</code>; the code goes to the account email, answer is always “if it exists, a code was sent”; signs in to owner mode unless a business code is given). Sign-in never by mobile — phones are not unique. Google: <code>GET /api/v1/auth/google/redirect</code>, button hidden when Google login is disabled in <code>LOGIN</code> settings. Active tab in <code>?via=</code>. Unverified email → redirect to <code>verify.html</code>. Employees send <code>business_code</code> (e.g. <code>SHM7K2</code>) with email + password: the code picks the client, so one session never mixes two clients’ data even when the person works for several; after login the switcher lists only that client’s businesses the employee is assigned to, with the access in each. One generic error for a wrong code, email or password (“Those details don’t match”), rate-limited per IP and per code + email, same response time either way. “I am the owner” (pure CSS toggle, choice remembered in <code>localStorage</code> with the last code) hides the field; owners sign in with email + password and see all their businesses. Code is optional for owners and prefilled from <code>?code=</code> (staff share link).</div>
         </div>
     </div>
 </div>

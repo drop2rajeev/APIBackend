@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * @author  Rajeev Prakash
- * @purpose The paying account (tenant), owned by one user; owns businesses; notifies admins when a new client joins.
+ * @purpose The paying account (tenant) of one user: account-level settings only; owns businesses; notifies admins when a new client joins.
  */
 class Client extends Model
 {
@@ -24,10 +24,12 @@ class Client extends Model
     protected static function booted(): void
     {
         static::created(static function (self $client): void {
+            // A client has no name of its own: the person is in users, the shop names in businesses.
+            $ownerName = User::query()->whereKey($client->owner_user_id)->value('name');
             app(NotificationHandler::class)->notifyAdmins(
                 event: 'client_registered',
                 title: 'New client registered',
-                body: "{$client->name} just joined the platform.",
+                body: "{$ownerName} just joined the platform.",
                 payload: ['client_id' => $client->client_id],
             );
         });

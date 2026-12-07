@@ -18,7 +18,7 @@ class SystemConfigSeeder extends Seeder
 
     public function run(): void
     {
-        $this->seed('APP_SETTINGS', 'How the platform runs: maintenance, error alerts, log retention (days), push (FCM web config) and SMS. Secrets are in .env (config/services.php).', [
+        $this->seed('APP_SETTINGS', 'How the platform runs: maintenance, error alerts, log retention (days), push (FCM web config), SMS and brand (product / company name for every copyright line). Secrets are in .env (config/services.php).', [
             'maintenance' => [
                 'enabled' => false,
                 'message' => 'We are down for maintenance. Please try again shortly.',
@@ -34,6 +34,8 @@ class SystemConfigSeeder extends Seeder
                 'web' => ['apiKey' => '', 'projectId' => '', 'messagingSenderId' => '', 'appId' => '', 'vapidKey' => ''],
             ],
             'sms' => ['enabled' => false, 'provider' => 'log', 'sender' => ''],
+            // The SaaS company behind the product: every copyright line comes from here, never from a client.
+            'brand' => ['product_name' => (string) config('app.name'), 'company_name' => (string) config('app.name'), 'website' => '', 'support_email' => ''],
         ]);
 
         $this->seed('LOGIN', 'How people sign in: Google / GitHub (on/off, public client id, redirect URI) and one-time codes per platform (admin = admin panel, user = client / employee apps). Client secrets are in .env.', [
@@ -54,6 +56,6 @@ class SystemConfigSeeder extends Seeder
     {
         $stored = SystemConfig::getValue($configKey, fresh: true)['config_value'] ?? [];
 
-        SystemConfig::setValue(key: $configKey, value: array_replace_recursive($defaults, $stored), description: $description, isSystem: true);
+        SystemConfig::setValue(key: $configKey, value: array_replace_recursive($defaults, $stored), description: $description);
     }
 }

@@ -10,7 +10,7 @@
         $duration = fn (?int $ms) => $ms === null ? '—' : ($ms >= 1000 ? round($ms / 1000, 1) . ' s' : $ms . ' ms');
     @endphp
 
-    @php $selectedCron = ($filters['cron_id'] ?? 0) > 0 ? $crons->firstWhere('cron_id', (int) $filters['cron_id']) : null; @endphp
+    @php $selectedCron = ($filters['cron_master_id'] ?? 0) > 0 ? $crons->firstWhere('cron_master_id', (int) $filters['cron_master_id']) : null; @endphp
     <div class="d-flex flex-wrap gap-2 mb-4">
         <a href="{{ route('admin.crons.logs') }}" class="btn {{ $view === 'all' && ! $selectedCron ? 'sa-btn' : 'sa-btn-ghost' }}">All runs</a>
         <a href="{{ route('admin.crons.logs', ['view' => 'master']) }}" class="btn {{ $view === 'master' || $selectedCron ? 'sa-btn' : 'sa-btn-ghost' }}">By cron</a>
@@ -36,7 +36,7 @@
                             <td class="small">
                                 @if ($cron->last_run_at)<span class="sa-badge {{ $statusClass($cron->last_status) }}">{{ $cron->last_status }}</span><div class="sa-muted mt-1">{{ $cron->last_run_at->diffForHumans() }}</div>@else<span class="sa-muted">Never</span>@endif
                             </td>
-                            <td class="text-end"><a href="{{ route('admin.crons.logs', ['cron_id' => $cron->cron_id]) }}" class="btn sa-btn sa-btn-sm">View logs</a></td>
+                            <td class="text-end"><a href="{{ route('admin.crons.logs', ['cron_master_id' => $cron->cron_master_id]) }}" class="btn sa-btn sa-btn-sm">View logs</a></td>
                         </tr>
                     @empty
                         <tr><td colspan="7" class="text-center sa-muted py-4">No crons registered yet.</td></tr>
@@ -44,7 +44,7 @@
                     <tr>
                         <td><div class="fw-semibold">Ad-hoc commands</div><div class="small sa-muted">Run once from "Run a command", not registered as a cron</div></td>
                         <td>{{ number_format($adhocCount) }}</td><td colspan="4"></td>
-                        <td class="text-end"><a href="{{ route('admin.crons.logs', ['cron_id' => -1]) }}" class="btn sa-btn-ghost sa-btn-sm">View logs</a></td>
+                        <td class="text-end"><a href="{{ route('admin.crons.logs', ['cron_master_id' => -1]) }}" class="btn sa-btn-ghost sa-btn-sm">View logs</a></td>
                     </tr>
                     </tbody>
                 </table>
@@ -56,8 +56,8 @@
             <div><span class="sa-muted small">Logs of</span> <span class="fw-semibold">{{ $selectedCron->name }}</span> <code class="sa-code ms-1">{{ $selectedCron->command }}</code></div>
             <div class="d-flex gap-2">
                 @unless ($selectedCron->trashed())
-                    <form method="POST" action="{{ route('admin.crons.run', $selectedCron->cron_id) }}">@csrf<button class="btn sa-btn sa-btn-sm">Run now</button></form>
-                    <a href="{{ route('admin.crons.show', $selectedCron->cron_id) }}" class="btn sa-btn-ghost sa-btn-sm">Cron detail</a>
+                    <form method="POST" action="{{ route('admin.crons.run', $selectedCron->cron_master_id) }}">@csrf<button class="btn sa-btn sa-btn-sm">Run now</button></form>
+                    <a href="{{ route('admin.crons.show', $selectedCron->cron_master_id) }}" class="btn sa-btn-ghost sa-btn-sm">Cron detail</a>
                 @endunless
                 <a href="{{ route('admin.crons.logs', ['view' => 'master']) }}" class="btn sa-btn-ghost sa-btn-sm">All crons</a>
             </div>
@@ -79,10 +79,10 @@
         <form method="GET" action="{{ route('admin.crons.logs') }}" class="row g-2 align-items-end">
             <div class="col-md-3">
                 <label class="form-label small" for="f-cron">Cron</label>
-                <select id="f-cron" name="cron_id" class="form-select">
+                <select id="f-cron" name="cron_master_id" class="form-select">
                     <option value="">All</option>
-                    <option value="-1" @selected(($filters['cron_id'] ?? null) == -1)>Ad-hoc commands</option>
-                    @foreach ($crons as $cron)<option value="{{ $cron->cron_id }}" @selected(($filters['cron_id'] ?? null) == $cron->cron_id)>{{ $cron->name }}</option>@endforeach
+                    <option value="-1" @selected(($filters['cron_master_id'] ?? null) == -1)>Ad-hoc commands</option>
+                    @foreach ($crons as $cron)<option value="{{ $cron->cron_master_id }}" @selected(($filters['cron_master_id'] ?? null) == $cron->cron_master_id)>{{ $cron->name }}</option>@endforeach
                 </select>
             </div>
             <div class="col-6 col-md-2">
@@ -114,7 +114,7 @@
                 @forelse ($logs as $log)
                     <tr>
                         <td><a class="sa-link" href="{{ route('admin.crons.logs.show', $log) }}">{{ $log->cron_log_id }}</a></td>
-                        <td><code class="sa-code">{{ \Illuminate\Support\Str::limit($log->command, 50) }}</code>@if ($log->cron)<div class="small mt-1"><a class="sa-link" href="{{ route('admin.crons.show', $log->cron_id) }}">{{ $log->cron->name }}</a></div>@endif</td>
+                        <td><code class="sa-code">{{ \Illuminate\Support\Str::limit($log->command, 50) }}</code>@if ($log->cron)<div class="small mt-1"><a class="sa-link" href="{{ route('admin.crons.show', $log->cron_master_id) }}">{{ $log->cron->name }}</a></div>@endif</td>
                         <td class="small text-capitalize">{{ $log->trigger_type }}</td>
                         <td><span class="sa-badge {{ $statusClass($log->status) }}">{{ $log->status }}</span></td>
                         <td class="small text-nowrap">{{ ($log->started_at ?? $log->created_at)?->format('d M Y, H:i:s') }}</td>

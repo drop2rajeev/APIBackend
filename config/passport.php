@@ -18,7 +18,7 @@ return [
     'guard' => 'web',
 
     // Token issue / refresh obeys the API maintenance switch too.
-    'middleware' => [CheckMaintenance::class],
+    'middleware' => [CheckMaintenance::class, 'throttle:20,1'],
 
     /*
     |--------------------------------------------------------------------------

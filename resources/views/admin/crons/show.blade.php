@@ -38,9 +38,9 @@
                 <div class="sa-kv"><span class="sa-muted">Runs</span><span class="small">@foreach (['success', 'failed', 'stopped'] as $s)<span class="sa-badge {{ $statusClass($s) }} ms-1">{{ (int) ($statusCounts[$s] ?? 0) }} {{ $s }}</span>@endforeach</span></div>
                 <div class="d-flex flex-wrap gap-2 mt-3">
                     <form method="POST" action="{{ route('admin.crons.run', $cron) }}">@csrf<button class="btn sa-btn sa-btn-sm">Run now</button></form>
-                    <a href="{{ route('admin.crons.index', ['edit' => $cron->cron_id]) }}#cron-form" class="btn sa-btn-ghost sa-btn-sm">Edit</a>
+                    <a href="{{ route('admin.crons.index', ['edit' => $cron->cron_master_id]) }}#cron-form" class="btn sa-btn-ghost sa-btn-sm">Edit</a>
                     <form method="POST" action="{{ route('admin.crons.toggle', $cron) }}">@csrf<button class="btn sa-btn-ghost sa-btn-sm">{{ $cron->is_active ? 'Pause' : 'Resume' }}</button></form>
-                    <a href="{{ route('admin.audit-log', ['module' => 'cron', 'record_id' => $cron->cron_id]) }}" class="btn sa-btn-ghost sa-btn-sm">Audit trail</a>
+                    <a href="{{ route('admin.audit-log', ['module' => 'cron', 'record_id' => $cron->cron_master_id]) }}" class="btn sa-btn-ghost sa-btn-sm">Audit trail</a>
                 </div>
             </div>
         </div>
@@ -59,7 +59,7 @@
     <div class="sa-card">
         <div class="d-flex align-items-center justify-content-between px-4 pt-4 pb-2">
             <h2 class="sa-card-title">Run history</h2>
-            <a class="sa-link small" href="{{ route('admin.crons.logs', ['cron_id' => $cron->cron_id]) }}">Open in cron logs</a>
+            <a class="sa-link small" href="{{ route('admin.crons.logs', ['cron_master_id' => $cron->cron_master_id]) }}">Open in cron logs</a>
         </div>
         <div class="sa-table-wrap">
             <table class="sa-table">

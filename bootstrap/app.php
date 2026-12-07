@@ -3,6 +3,7 @@
 use App\Exceptions\ExceptionHandler;
 use App\Http\Middleware\CheckMaintenance;
 use App\Http\Middleware\ForceJsonResponse;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,6 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Cloudflare → nginx → app: trust only the local proxy, so request IPs (throttles, audit log) are the real client's.
+        $middleware->trustProxies(at: env('TRUSTED_PROXIES', '127.0.0.1'));
+        $middleware->append(SecurityHeaders::class);
         // Maintenance runs before auth so a 503 costs one cached config read.
         $middleware->api(prepend: [ForceJsonResponse::class, CheckMaintenance::class]);
         // Only the admin panel redirects; API guests get a 401 JSON instead.

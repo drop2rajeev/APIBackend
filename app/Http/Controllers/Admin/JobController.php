@@ -49,11 +49,16 @@ final class JobController extends Controller
             ->when($filters['from'] ?? null, fn ($q, $from) => $q->where('failed_at', '>=', $from . ' 00:00:00'))
             ->when($filters['to'] ?? null, fn ($q, $to) => $q->where('failed_at', '<=', $to . ' 23:59:59'));
 
+        // Both headline counts in one aggregate; "matching" is the paginator's own total, never counted twice.
+        $totals = FailedJob::query()->selectRaw('count(*) as total, sum(case when failed_at >= ? then 1 else 0 end) as last24h', [now()->subDay()])->toBase()->first();
+        // Unfiltered, the page total is the headline total already counted.
+        $failedJobs = (clone $query)->latest('id')->paginate(20, total: array_filter($filters) === [] ? (int) $totals->total : null)->withQueryString();
+
         return view('admin.jobs.failed', [
-            'failedJobs' => (clone $query)->latest('id')->paginate(20)->withQueryString(),
-            'total' => FailedJob::query()->count(),
-            'matching' => (clone $query)->count(),
-            'last24h' => FailedJob::query()->where('failed_at', '>=', now()->subDay())->count(),
+            'failedJobs' => $failedJobs,
+            'total' => (int) $totals->total,
+            'matching' => $failedJobs->total(),
+            'last24h' => (int) $totals->last24h,
             'queues' => FailedJob::query()->distinct()->orderBy('queue')->pluck('queue'),
             'filters' => $filters,
         ]);

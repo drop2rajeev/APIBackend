@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff sign in · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+    .hero-list { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 12px; max-width: 480px; }
+    .hero-list li { display: flex; gap: 10px; align-items: flex-start; color: var(--muted); }
+    .hero-list li svg { color: var(--brand-2); margin-top: 2px; }
+    .code-input { text-transform: uppercase; letter-spacing: .3em; font-weight: 700; font-family: ui-monospace, monospace; font-size: 18px; height: 48px; }
+</style>
+</head>
+<body data-layout="auth">
+<div class="auth">
+    <div class="auth-hero">
+        <div class="brand"><div class="brand-mark">B</div>BizDesk <span class="badge">Staff</span></div>
+        <div>
+            <h1>Your counter, <span class="gradient-text">ready in seconds.</span></h1>
+            <ul class="hero-list">
+                <li><i data-i="key"></i><span><b style="color:var(--text)">Business code first</b> — the 6-letter code your owner shares. It tells us which shop you work for.</span></li>
+                <li><i data-i="user"></i><span><b style="color:var(--text)">Your own login</b> — the same email and password everywhere you work.</span></li>
+                <li><i data-i="shield"></i><span><b style="color:var(--text)">Only your work</b> — you see the areas your department opens, nothing else.</span></li>
+            </ul>
+        </div>
+        <div class="faint">© 2026 BizDesk · Secure sign-in, data stored in India</div>
+    </div>
+
+    <div class="auth-form">
+        <div class="box">
+            <h1>Staff sign in</h1>
+            <p class="muted mb">Sign in to the shop you work at.</p>
+
+            <div class="field"><label>Business code</label>
+                <div class="input-group"><span class="addon"><i data-i="building"></i></span><input class="code-input" value="SHM7K2" maxlength="6" autocapitalize="characters" autocomplete="off" data-url="code" placeholder="ABC123"></div>
+                <div class="hint">Ask your owner for the business code · 6 characters, not a password · remembered on this device</div></div>
+            <div class="field"><label>Email or username</label><input value="priya.mehta@gmail.com" autocomplete="username" placeholder="you@example.com or priya.mehta"></div>
+            <div class="field">
+                <div class="row between"><label>Password</label><a href="../client/forgot-password.html" style="font-size:12px;margin-bottom:6px">Forgot password?</a></div>
+                <div class="eye"><input type="password" value="secret-pass" autocomplete="current-password"><button type="button" data-eye title="Show / hide"><i data-i="eye"></i></button></div>
+            </div>
+            <p class="muted" style="margin-bottom:16px;font-size:13px">Signed out after 2 h without use</p>
+            <a class="btn primary lg block" href="choose-business.html"><i data-i="arrow"></i>Sign in</a>
+
+            <div class="alert bad mt" style="font-size:13px"><i data-i="alert"></i><div class="grow">Example error: <b>Those details don’t match.</b> Check the business code, email and password. 3 attempts left before a 15-minute lock.</div></div>
+
+            <p class="muted mt" style="text-align:center">Owner? <a href="../client/login.html">Sign in here</a> — no business code needed.</p>
+
+            <div class="design-note"><b>Design note.</b> <code>POST /api/v1/auth/login</code> {business_code, email, password}: the code resolves the client and the Passport token (access 15 min, refresh <code>SESSION_LIFETIME</code>) carries that client id, so one session never spans two clients — a person who also works for another client signs in again with that client’s code. Any business code of the same client works. One generic error for a wrong code, email or password, same response time, rate-limited per IP and per code + email, 5 failures lock the email for 15 min. Unverified email → <code>../client/verify.html</code>. Expired subscription → “Ask the owner to renew”. Code input upper-cases as typed and is remembered in <code>localStorage</code>; prefilled from <code>?code=</code> (staff share link). After sign-in: one business → <code>home.html</code>; two or more → <code>choose-business.html</code>. Forgot password is per person (shared page) and never reveals which clients an email works for.</div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

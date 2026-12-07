@@ -127,7 +127,7 @@
                 <tbody>
                 @forelse ($crons as $cron)
                     <tr style="{{ $cron->is_active ? '' : 'opacity:.55' }}">
-                        <td><input class="form-check-input" type="checkbox" form="bulk-form" name="cron_ids[]" value="{{ $cron->cron_id }}" aria-label="Select {{ $cron->name }}"></td>
+                        <td><input class="form-check-input" type="checkbox" form="bulk-form" name="cron_ids[]" value="{{ $cron->cron_master_id }}" aria-label="Select {{ $cron->name }}"></td>
                         <td>
                             <div class="fw-semibold"><a class="sa-link" style="color:var(--sa-text)" href="{{ route('admin.crons.show', $cron) }}">{{ $cron->name }}</a> @unless ($cron->is_active)<span class="sa-badge sa-badge-muted ms-1">Paused</span>@endunless @if ($cron->is_one_time)<span class="sa-badge sa-badge-muted ms-1">One time</span>@endif</div>
                             <code class="sa-code">{{ $cron->command }}</code>
@@ -145,8 +145,8 @@
                         <td class="small text-nowrap"><span style="color:var(--sa-success)">{{ $cron->success_count }} ✓</span> · <span style="color:var(--sa-danger)">{{ $cron->failed_count }} ✗</span><div class="sa-muted">avg {{ $duration($cron->avg_duration_ms === null ? null : (int) $cron->avg_duration_ms) }}</div></td>
                         <td class="text-end text-nowrap">
                             <form method="POST" action="{{ route('admin.crons.run', $cron) }}" class="d-inline">@csrf<button class="btn sa-btn sa-btn-sm">Run now</button></form>
-                            <a href="{{ route('admin.crons.logs', ['cron_id' => $cron->cron_id]) }}" class="btn sa-btn-ghost sa-btn-sm">Logs</a>
-                            <a href="{{ route('admin.crons.index', ['edit' => $cron->cron_id]) }}#cron-form" class="btn sa-btn-ghost sa-btn-sm">Edit</a>
+                            <a href="{{ route('admin.crons.logs', ['cron_master_id' => $cron->cron_master_id]) }}" class="btn sa-btn-ghost sa-btn-sm">Logs</a>
+                            <a href="{{ route('admin.crons.index', ['edit' => $cron->cron_master_id]) }}#cron-form" class="btn sa-btn-ghost sa-btn-sm">Edit</a>
                             <form method="POST" action="{{ route('admin.crons.toggle', $cron) }}" class="d-inline">@csrf<button class="btn sa-btn-ghost sa-btn-sm">{{ $cron->is_active ? 'Pause' : 'Resume' }}</button></form>
                             <form method="POST" action="{{ route('admin.crons.destroy', $cron) }}" class="d-inline" onsubmit="return confirm('Delete cron {{ e($cron->name) }}? Its run history is kept.')">@csrf @method('DELETE')<button class="btn sa-btn-ghost sa-btn-danger-ghost sa-btn-sm">Delete</button></form>
                         </td>

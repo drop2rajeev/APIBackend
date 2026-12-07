@@ -30,11 +30,13 @@ Full plan: `Document/01-Project-Plan.md`. Schema: `Document/02-Database-Architec
 
 ## Tenancy
 - Tenant tables carry `client_id`, `business_id`, `created_by`.
-- Tenant models use the `BelongsToTenant` trait: global scope from `TenantContext` + auto-fill of `client_id`, `business_id`, `created_by` on create.
-- The `ResolveTenant` middleware validates `X-Business-Id` against `user:{id}:businesses` (Redis). Client owner (`clients.owner_user_id`) = all businesses of their client; employee = rows in `business_users`. One user can be both.
-- Portals = route files: `routes/admin.php` (web panel, Blade + Bootstrap, session guard `admin`, `/admin/*`), `routes/client.php` (`/api/v1/client/*`), `routes/employee.php` (`/api/v1/employee/*`), shared login in `routes/api.php` (`/api/v1/auth/*`). Client + employee groups carry `auth:api` + `verified`.
-- Admin panel code queries without the tenant scope (`withoutGlobalScope`) explicitly.
-- Write endpoints sit behind `EnsureSubscriptionActive` (402 when expired).
+- Tenant models use the `BelongsToTenant` trait: global scope from `TenantContext` + auto-fill of `client_id`, `business_id`, `created_by` on create. The scope fails closed: no tenant context → exception.
+- `ResolveTenant`: the client is the token's bound client (`oauth_access_tokens.bound_client_id`; NULL = owner mode of the user's own client); `X-Business-Id` must be a business of that client the person works in, else 403. Owner (`clients.owner_user_id`) = all businesses of their client; partner / employee = rows in `business_users` (`role = partner | employee`). One user can be both.
+- Access: no fixed manager / staff roles and no role middleware. Check `can(area, level)` / `canSeeMoney()` from the access map (owner, partner, or `departments.permissions` + personal `business_users.permissions`), cached per user per client in `user:{id}:client:{client_id}:access`; any departments / business_users / business change bumps the client's version key, dropping it.
+- Queued jobs carry `client_id`, business ids and `canSeeMoney` and restore the tenant context themselves.
+- Every portal is an API (admin included); the Blade admin panel is a temporary consumer. Portals = route files: `routes/admin.php` (temporary Blade panel, session guard `admin`, `/admin/*`; admin APIs go under `/api/v1/admin`), `routes/client.php` (`/api/v1/client/*`), `routes/employee.php` (`/api/v1/employee/*`), shared login in `routes/api.php` (`/api/v1/auth/*`). Client + employee groups carry `auth:api` + `verified`.
+- Super-admin code calls `withoutTenant()` explicitly; never a bare `withoutGlobalScope`.
+- `EnsureSubscriptionActive` (per business): expired → employees refused for that business, owner read-only with the renew page.
 
 ## Responses (`App\Traits\ApiResponses`, port of V3)
 `{ "message": "...", "data": ..., "meta"?: {per_page,count,total,current_page,total_pages} }`; errors `{ message, data: {}, errors }`; empty list → `"No Record Found"`.
@@ -58,7 +60,7 @@ Full plan: `Document/01-Project-Plan.md`. Schema: `Document/02-Database-Architec
 - `declare(strict_types=1);`, `final` classes, explicit return types.
 - Docblock: `@author` + single-line `@purpose`. One-line comments only, and only for a non-obvious why.
 - Prefixed primary keys (`order_id`) — set `$primaryKey` on every model.
-- Files: upload via a helper, store the **path** in the DB, never a URL.
+- Files: upload via a helper to private storage with a random name, store the **path** in the DB, never a URL (serving rules: `Document/03` §8.6).
 
 ## Checklist for a new module
 1. Migration(s) per `database-schema` skill.

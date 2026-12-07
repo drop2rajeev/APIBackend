@@ -18,9 +18,5 @@
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1"
-    },
-    "dependencies": {
-        "@firebase/app": "^0.16.7",
-        "@firebase/messaging": "^0.13.3"
     }
 }

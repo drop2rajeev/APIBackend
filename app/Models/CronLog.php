@@ -20,7 +20,7 @@ class CronLog extends Model
 
     public function cron(): BelongsTo
     {
-        return $this->belongsTo(Cron::class, 'cron_id', 'cron_id')->withTrashed();
+        return $this->belongsTo(CronMaster::class, 'cron_master_id', 'cron_master_id')->withTrashed();
     }
 
     public function admin(): BelongsTo

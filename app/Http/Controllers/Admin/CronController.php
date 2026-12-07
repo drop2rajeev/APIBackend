@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ApplicationLog;
-use App\Models\Cron;
 use App\Models\CronLog;
+use App\Models\CronMaster;
 use App\Services\CronService;
 use Exception;
 use Illuminate\Http\RedirectResponse;
@@ -25,12 +25,13 @@ final class CronController extends Controller
 
     public function index(Request $request): View
     {
-        $crons = Cron::query()->orderByDesc('is_active')->orderBy('name')->get();
+        // From the DB, not CronMaster::cached(): run totals / last status change with every run and are not in the cached copy.
+        $crons = CronMaster::query()->orderByDesc('is_active')->orderBy('name')->get();
 
         return view('admin.crons.index', [
             'crons' => $crons,
-            'editing' => $request->filled('edit') ? $crons->firstWhere('cron_id', (int) $request->query('edit')) : null,
-            'logs' => CronLog::query()->with(['cron:cron_id,name', 'admin:admin_id,name'])->latest('cron_log_id')->limit(15)->get(),
+            'editing' => $request->filled('edit') ? $crons->firstWhere('cron_master_id', (int) $request->query('edit')) : null,
+            'logs' => CronLog::query()->with(['cron:cron_master_id,name', 'admin:admin_id,name'])->latest('cron_log_id')->limit(15)->get(),
             'commands' => $this->cronService->availableCommands(),
             'cronService' => $this->cronService,
             'todayRuns' => CronLog::query()->where('created_at', '>=', today())->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
@@ -39,40 +40,40 @@ final class CronController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $cron = Cron::query()->create([...$this->validated($request), 'created_by' => $request->user('admin')->admin_id]);
-        ApplicationLog::record('cron', 'created', $cron->cron_id, ['new' => $cron->only(['name', 'command', 'frequency', 'schedule_config', 'without_overlapping', 'run_in_background', 'is_one_time'])]);
+        $cron = CronMaster::query()->create([...$this->validated($request), 'created_by' => $request->user('admin')->admin_id]);
+        ApplicationLog::record('cron', 'created', $cron->cron_master_id, ['new' => $cron->only(['name', 'command', 'frequency', 'schedule_config', 'without_overlapping', 'run_in_background', 'is_one_time'])]);
 
         return redirect()->route('admin.crons.index')->with('status', "Cron \"{$cron->name}\" registered. Next run: {$this->cronService->nextRunAt($cron)}.");
     }
 
-    public function update(Request $request, Cron $cron): RedirectResponse
+    public function update(Request $request, CronMaster $cron): RedirectResponse
     {
         $cron->update([...$this->validated($request), 'updated_by' => $request->user('admin')->admin_id]);
 
         if ($changes = ApplicationLog::diff($cron)) {
-            ApplicationLog::record('cron', 'updated', $cron->cron_id, ['name' => $cron->name, 'changes' => $changes]);
+            ApplicationLog::record('cron', 'updated', $cron->cron_master_id, ['name' => $cron->name, 'changes' => $changes]);
         }
 
         return redirect()->route('admin.crons.index')->with('status', "Cron \"{$cron->name}\" updated.");
     }
 
-    public function toggle(Request $request, Cron $cron): RedirectResponse
+    public function toggle(Request $request, CronMaster $cron): RedirectResponse
     {
         $cron->update(['is_active' => ! $cron->is_active, 'updated_by' => $request->user('admin')->admin_id]);
-        ApplicationLog::record('cron', $cron->is_active ? 'resumed' : 'paused', $cron->cron_id, ['name' => $cron->name]);
+        ApplicationLog::record('cron', $cron->is_active ? 'resumed' : 'paused', $cron->cron_master_id, ['name' => $cron->name]);
 
         return back()->with('status', "Cron \"{$cron->name}\" " . ($cron->is_active ? 'resumed.' : 'paused.'));
     }
 
-    public function destroy(Cron $cron): RedirectResponse
+    public function destroy(CronMaster $cron): RedirectResponse
     {
         $cron->delete();
-        ApplicationLog::record('cron', 'deleted', $cron->cron_id, ['old' => $cron->only(['name', 'command', 'frequency', 'schedule_config'])]);
+        ApplicationLog::record('cron', 'deleted', $cron->cron_master_id, ['old' => $cron->only(['name', 'command', 'frequency', 'schedule_config'])]);
 
         return redirect()->route('admin.crons.index')->with('status', "Cron \"{$cron->name}\" deleted. Its run history is kept.");
     }
 
-    public function runCron(Request $request, Cron $cron): RedirectResponse
+    public function runCron(Request $request, CronMaster $cron): RedirectResponse
     {
         return $this->queueRun($request, $cron->command, $cron);
     }
@@ -92,13 +93,17 @@ final class CronController extends Controller
         return $this->queueRun($request, $command, null);
     }
 
-    public function show(Request $request, Cron $cron): View
+    public function show(Request $request, CronMaster $cron): View
     {
+        // The status counts already add up to the total, so the pager gets it instead of running its own COUNT.
+        $statusCounts = CronLog::query()->where('cron_master_id', $cron->cron_master_id)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+
         return view('admin.crons.show', [
             'cron' => $cron,
             'cronService' => $this->cronService,
-            'runs' => CronLog::query()->with('admin:admin_id,name')->where('cron_id', $cron->cron_id)->latest('cron_log_id')->paginate(25)->withQueryString(),
-            'statusCounts' => CronLog::query()->where('cron_id', $cron->cron_id)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
+            'runs' => CronLog::query()->with('admin:admin_id,name')->where('cron_master_id', $cron->cron_master_id)->latest('cron_log_id')
+                ->paginate(25, total: (int) $statusCounts->sum())->withQueryString(),
+            'statusCounts' => $statusCounts,
         ]);
     }
 
@@ -108,13 +113,13 @@ final class CronController extends Controller
         if ($request->query('view') === 'master') {
             return view('admin.crons.logs', [
                 'view' => 'master',
-                'crons' => Cron::withTrashed()->orderByDesc('is_active')->orderBy('name')->get(),
-                'adhocCount' => CronLog::query()->whereNull('cron_id')->count(),
+                'crons' => CronMaster::withTrashed()->orderByDesc('is_active')->orderBy('name')->get(),
+                'adhocCount' => CronLog::query()->whereNull('cron_master_id')->count(),
             ]);
         }
 
         $filters = $request->validate([
-            'cron_id' => ['nullable', 'integer'],
+            'cron_master_id' => ['nullable', 'integer'],
             'status' => ['nullable', 'in:queued,running,success,failed,stopped'],
             'trigger_type' => ['nullable', 'in:schedule,manual'],
             'from' => ['nullable', 'date_format:Y-m-d'],
@@ -123,18 +128,25 @@ final class CronController extends Controller
         ]);
 
         $query = CronLog::query()
-            ->when($filters['cron_id'] ?? null, fn ($q, $id) => (int) $id === -1 ? $q->whereNull('cron_id') : $q->where('cron_id', (int) $id))
+            ->when($filters['cron_master_id'] ?? null, fn ($q, $id) => (int) $id === -1 ? $q->whereNull('cron_master_id') : $q->where('cron_master_id', (int) $id))
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->when($filters['trigger_type'] ?? null, fn ($q, $trigger) => $q->where('trigger_type', $trigger))
             ->when($filters['from'] ?? null, fn ($q, $from) => $q->where('created_at', '>=', $from . ' 00:00:00'))
             ->when($filters['to'] ?? null, fn ($q, $to) => $q->where('created_at', '<=', $to . ' 23:59:59'))
             ->when($filters['command'] ?? null, fn ($q, $command) => $q->where('command', 'like', '%' . $command . '%'));
 
+        $statusCounts = (clone $query)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        $crons = CronMaster::withTrashed()->orderBy('name')->get(['cron_master_id', 'name']);
+        $logs = (clone $query)->with('admin:admin_id,name')->latest('cron_log_id')->paginate(25, total: (int) $statusCounts->sum())->withQueryString();
+        // Each log's cron comes from the filter list already loaded, not a second query.
+        $cronsById = $crons->keyBy('cron_master_id');
+        $logs->getCollection()->each(static fn (CronLog $log) => $log->setRelation('cron', $cronsById->get($log->cron_master_id)));
+
         return view('admin.crons.logs', [
             'view' => 'all',
-            'logs' => (clone $query)->with(['cron:cron_id,name', 'admin:admin_id,name'])->latest('cron_log_id')->paginate(25)->withQueryString(),
-            'statusCounts' => (clone $query)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
-            'crons' => Cron::withTrashed()->orderBy('name')->get(['cron_id', 'name']),
+            'logs' => $logs,
+            'statusCounts' => $statusCounts,
+            'crons' => $crons,
             'filters' => $filters,
         ]);
     }
@@ -143,9 +155,9 @@ final class CronController extends Controller
     {
         $data = $request->validate(['cron_ids' => ['required', 'array', 'min:1'], 'cron_ids.*' => ['integer'], 'action' => ['required', 'in:pause,resume']]);
 
-        $count = Cron::query()->whereIn('cron_id', $data['cron_ids'])->update(['is_active' => $data['action'] === 'resume', 'updated_by' => $request->user('admin')->admin_id]);
+        $count = CronMaster::query()->whereIn('cron_master_id', $data['cron_ids'])->update(['is_active' => $data['action'] === 'resume', 'updated_by' => $request->user('admin')->admin_id]);
         // A mass update skips model events, so the cached schedule is dropped here.
-        Cron::flushCache();
+        CronMaster::flushCache();
         ApplicationLog::record('cron', $data['action'] === 'resume' ? 'bulk_resumed' : 'bulk_paused', null, ['cron_ids' => array_map(intval(...), $data['cron_ids']), 'count' => $count]);
 
         return back()->with('status', "{$count} cron(s) " . ($data['action'] === 'resume' ? 'resumed.' : 'paused.'));
@@ -155,7 +167,7 @@ final class CronController extends Controller
     {
         try {
             $this->cronService->stopRun($cronLog, $request->user('admin')->admin_id);
-            ApplicationLog::record('cron_run', 'stopped', $cronLog->cron_log_id, ['command' => $cronLog->command, 'cron_id' => $cronLog->cron_id]);
+            ApplicationLog::record('cron_run', 'stopped', $cronLog->cron_log_id, ['command' => $cronLog->command, 'cron_master_id' => $cronLog->cron_master_id]);
         } catch (Exception $e) {
             return back()->withErrors(['stop' => $e->getMessage()]);
         }
@@ -165,14 +177,14 @@ final class CronController extends Controller
 
     public function showLog(CronLog $cronLog): View
     {
-        return view('admin.crons.log', ['log' => $cronLog->load(['cron:cron_id,name', 'admin:admin_id,name'])]);
+        return view('admin.crons.log', ['log' => $cronLog->load(['cron:cron_master_id,name', 'admin:admin_id,name'])]);
     }
 
-    private function queueRun(Request $request, string $command, ?Cron $cron, ?int $rerunOf = null): RedirectResponse
+    private function queueRun(Request $request, string $command, ?CronMaster $cron, ?int $rerunOf = null): RedirectResponse
     {
         try {
             $log = $this->cronService->runManually($command, $cron, $request->user('admin')->admin_id);
-            ApplicationLog::record('cron_run', $rerunOf ? 'rerun' : ($cron ? 'run_now' : 'command_run'), $log->cron_log_id, array_filter(['command' => $log->command, 'cron_id' => $cron?->cron_id, 'rerun_of' => $rerunOf]));
+            ApplicationLog::record('cron_run', $rerunOf ? 'rerun' : ($cron ? 'run_now' : 'command_run'), $log->cron_log_id, array_filter(['command' => $log->command, 'cron_master_id' => $cron?->cron_master_id, 'rerun_of' => $rerunOf]));
         } catch (Exception $e) {
             // Own error bag, so the message shows under the Run box and not under the cron form's command field.
             return back()->withInput()->withErrors(['run_command' => $e->getMessage()], 'run');

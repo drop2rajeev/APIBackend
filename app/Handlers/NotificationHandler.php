@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Handlers;
 
 use App\Models\Admin;
-use App\Models\AdminDevice;
 use App\Models\Notification;
 use App\Traits\UsesHandlers;
 use Exception;
@@ -13,9 +12,11 @@ use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Laravel\Passport\Passport;
 use RuntimeException;
 use Throwable;
 
@@ -27,6 +28,9 @@ use Throwable;
 final class NotificationHandler
 {
     use UsesHandlers;
+
+    /** Google's token endpoint is fixed: the token_uri inside an uploaded credentials file is never followed (SSRF). */
+    private const string FCM_TOKEN_URI = 'https://oauth2.googleapis.com/token';
 
     public const array CHANNELS = ['email', 'sms', 'push'];
 
@@ -240,9 +244,15 @@ final class NotificationHandler
     {
         $title = (string) ($options['subject'] ?? '');
         $anySent = false;
+        $adminIds = $this->adminIds($to);
+        // One query for every admin's devices (live API sign-ins with a push token, admins-provider apps only: elsewhere user_id is a users.user_id), grouped in memory.
+        $devicesByAdmin = Passport::token()->newQuery()->whereIn('user_id', $adminIds)->where('revoked', false)->whereNotNull('push_token')
+            ->whereHas('client', fn ($q) => $q->where('provider', 'admins'))
+            ->whereHas('refreshToken', fn ($q) => $q->where('revoked', false)->where('expires_at', '>', now()))
+            ->get(['id', 'user_id', 'push_token'])->groupBy('user_id');
 
-        foreach ($this->adminIds($to) as $index => $adminId) {
-            $devices = AdminDevice::query()->where('admin_id', $adminId)->get();
+        foreach ($adminIds as $index => $adminId) {
+            $devices = ($devicesByAdmin->get($adminId) ?? collect())->pluck('push_token', 'id')->unique();
             $results = [];
             $error = match (true) {
                 $devices->isEmpty() => 'No device registered for push.',
@@ -251,8 +261,8 @@ final class NotificationHandler
             };
 
             if ($error === null) {
-                foreach ($devices as $device) {
-                    $results[$device->admin_device_id] = $this->sendToDevice($device, $title, $body, $options);
+                foreach ($devices as $tokenId => $token) {
+                    $results['device_' . (count($results) + 1)] = $this->sendToDevice((string) $tokenId, $token, $title, $body, $options);
                 }
                 $error = in_array('sent', $results, true) ? null : 'Push failed on every device.';
             }
@@ -284,24 +294,24 @@ final class NotificationHandler
             'sent_at' => $status === 'sent' ? now() : null,
         ];
         $queuedId = $options['notification_ids'][$options['row'] ?? 0] ?? null;
-        $row = $queuedId === null ? null : Notification::query()->find($queuedId);
+        // The queued row is updated in one statement (JSON columns encoded by hand, as a builder update skips casts); created only when there is none.
+        $updated = $queuedId !== null && Notification::query()->whereKey($queuedId)->update([
+            ...$values,
+            'payload' => $values['payload'] === null ? null : json_encode($values['payload']),
+            'delivery_details' => $values['delivery_details'] === null ? null : json_encode($values['delivery_details']),
+            'attempt_count' => DB::raw('attempt_count + 1'),
+        ]) === 1;
 
-        if ($row !== null) {
-            $row->update([...$values, 'attempt_count' => $row->attempt_count + 1]);
-
-            return $row->notification_id;
-        }
-
-        return Notification::query()->create([...$values, 'attempt_count' => $status === 'queued' ? 0 : 1])->notification_id;
+        return $updated ? (int) $queuedId : Notification::query()->create([...$values, 'attempt_count' => $status === 'queued' ? 0 : 1])->notification_id;
     }
 
-    private function sendToDevice(AdminDevice $device, string $title, string $body, array $options): string
+    private function sendToDevice(string $tokenId, string $token, string $title, string $body, array $options): string
     {
         try {
-            $response = Http::timeout(10)->connectTimeout(3)->withToken($this->fcmAccessToken())
+            $response = Http::timeout(10)->connectTimeout(3)->withoutRedirecting()->withToken($this->fcmAccessToken())
                 ->post('https://fcm.googleapis.com/v1/projects/' . $this->fcmCredentials()['project_id'] . '/messages:send', [
                     'message' => [
-                        'token' => $device->device_token,
+                        'token' => $token,
                         'notification' => ['title' => $title, 'body' => $body],
                         'data' => array_map('strval', [...($options['data'] ?? []), 'event' => (string) ($options['event'] ?? 'general')]),
                         'webpush' => ['fcm_options' => ['link' => ($options['link'] ?? '') ?: route('admin.dashboard')]],
@@ -312,14 +322,12 @@ final class NotificationHandler
         }
 
         if ($response->successful()) {
-            $device->forceFill(['last_used_at' => now()])->save();
-
             return 'sent';
         }
 
         // FCM says the token is gone (app removed, permission revoked): drop it so it is never tried again.
         if ($response->status() === 404 || $response->json('error.details.0.errorCode') === 'UNREGISTERED') {
-            $device->delete();
+            Passport::token()->newQuery()->whereKey($tokenId)->update(['push_token' => null]);
 
             return 'removed: token no longer valid';
         }
@@ -349,7 +357,7 @@ final class NotificationHandler
             $unsigned = $encode(['alg' => 'RS256', 'typ' => 'JWT']) . '.' . $encode([
                 'iss' => $credentials['client_email'],
                 'scope' => 'https://www.googleapis.com/auth/firebase.messaging',
-                'aud' => $credentials['token_uri'],
+                'aud' => self::FCM_TOKEN_URI,
                 'iat' => time(),
                 'exp' => time() + 3600,
             ]);
@@ -358,7 +366,7 @@ final class NotificationHandler
                 throw new RuntimeException('Could not sign the FCM service-account token.');
             }
 
-            return (string) Http::asForm()->timeout(10)->post($credentials['token_uri'], [
+            return (string) Http::asForm()->timeout(10)->withoutRedirecting()->post(self::FCM_TOKEN_URI, [
                 'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
                 'assertion' => $unsigned . '.' . rtrim(strtr(base64_encode($signature), '+/', '-_'), '='),
             ])->throw()->json('access_token');

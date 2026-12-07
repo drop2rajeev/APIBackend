@@ -4,43 +4,7 @@
 @section('eyebrow', 'Platform')
 
 @section('content')
-    @php $formHasErrors = $errors->hasAny(['config_key', 'config_value', 'description']); @endphp
-
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <p class="small sa-muted mb-0">Application settings stored in the database, cached for 24 h; every save applies on the next request.</p>
-        <button type="button" class="btn sa-btn" data-reveal="#new-config" aria-expanded="{{ $formHasErrors ? 'true' : 'false' }}">+ New config</button>
-    </div>
-
-    <div id="new-config" class="sa-card p-4 mb-4" @unless ($formHasErrors) hidden @endunless>
-        <div class="d-flex align-items-center justify-content-between mb-3">
-            <h2 class="sa-card-title">New config</h2>
-            <button type="button" class="btn sa-btn-ghost sa-btn-sm" data-reveal="#new-config">Close</button>
-        </div>
-        <form method="POST" action="{{ route('admin.system-config.store') }}" novalidate>
-            @csrf
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <label class="form-label" for="config_key">Key</label>
-                    <input id="config_key" name="config_key" class="form-control @error('config_key') is-invalid @enderror" value="{{ old('config_key') }}" placeholder="INVOICE_DEFAULTS">
-                    @error('config_key')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                </div>
-                <div class="col-md-8">
-                    <label class="form-label" for="description">Description</label>
-                    <input id="description" name="description" class="form-control" value="{{ old('description') }}" placeholder="What this setting controls">
-                </div>
-                <div class="col-12">
-                    <label class="form-label" for="config_value">Value (JSON)</label>
-                    <textarea id="config_value" name="config_value" rows="5" spellcheck="false" class="form-control font-monospace @error('config_value') is-invalid @enderror" placeholder='{"footer": "Thank you for your business"}'>{{ old('config_value') }}</textarea>
-                    @error('config_value')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                    <div class="form-text">Never put passwords, API secrets or webhook URLs here — secrets belong in <code class="sa-code">.env</code>, read through <code class="sa-code">config/services.php</code>.</div>
-                </div>
-            </div>
-            <div class="d-flex gap-2 mt-3">
-                <button class="btn sa-btn">Add config</button>
-                <button type="button" class="btn sa-btn-ghost" data-reveal="#new-config">Cancel</button>
-            </div>
-        </form>
-    </div>
+    <p class="small sa-muted mb-3">Application settings stored in the database, cached for 24 h; every save applies on the next request. The rows are defined by the system: edit values here, a new setting joins one of these as a section.</p>
 
     <div class="sa-card">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 px-4 pt-4 pb-2">
@@ -57,7 +21,7 @@
                 <tbody>
                 @forelse ($configs as $config)
                     <tr>
-                        <td class="text-nowrap"><code class="sa-code">{{ $config->config_key }}</code>@if ($config->is_system)<div class="mt-1"><span class="sa-badge sa-badge-muted">System</span></div>@endif</td>
+                        <td class="text-nowrap"><code class="sa-code">{{ $config->config_key }}</code></td>
                         <td class="small sa-muted" style="max-width: 22rem">{{ $config->description }}</td>
                         <td><code class="sa-code d-inline-block text-truncate" style="max-width: 22rem">{{ json_encode($config->config_value, JSON_UNESCAPED_SLASHES) }}</code></td>
                         <td class="small text-nowrap">{{ $config->updated_at?->diffForHumans() }}</td>

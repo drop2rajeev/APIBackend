@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose business · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+    .choose { max-width: 640px; margin: 0 auto; padding: 56px 20px; }
+    .biz-card { display: flex; align-items: center; gap: 16px; padding: 20px; margin-top: 12px; color: var(--text); }
+    .biz-card:hover { box-shadow: var(--glow); }
+    .biz-card .mark { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--bg-2); color: var(--brand-2); flex: none; }
+    .biz-card .mark svg { width: 24px; height: 24px; }
+</style>
+</head>
+<body data-layout="auth" data-app="employee">
+<div class="choose">
+    <div class="row between">
+        <div class="brand" style="padding:0"><div class="brand-mark">B</div>BizDesk</div>
+        <div class="row"><button class="icon-btn" data-theme-toggle title="Light / dark"><i data-i="moon"></i></button><a class="btn sm ghost" href="login.html"><i data-i="logout"></i>Sign out</a></div>
+    </div>
+
+    <h1 class="mt" style="font-size:26px;margin-top:36px">Hi Priya, where are you working today?</h1>
+    <p class="muted">You work in 2 businesses of <b style="color:var(--text)">Sharma Group</b>. You can switch any time from the top bar.</p>
+
+    <a class="card biz-card" href="home.html?business=12&amp;dept=management">
+        <div class="mark"><i data-i="building"></i></div>
+        <div class="grow" style="flex:1"><div class="t-main" style="font-size:16px">Sharma Medicals</div><div class="t-sub">Department: <b>Management</b> · Jaipur, MI Road</div></div>
+        <span class="badge brand">Last used</span>
+        <span class="btn primary">Open <i data-i="arrow"></i></span>
+    </a>
+    <a class="card biz-card" href="home.html?business=18&amp;dept=sales">
+        <div class="mark"><i data-i="building"></i></div>
+        <div class="grow" style="flex:1"><div class="t-main" style="font-size:16px">City Tea House</div><div class="t-sub">Department: <b>Sales counter</b> · Jaipur, C-Scheme</div></div>
+        <span class="btn">Open <i data-i="arrow"></i></span>
+    </a>
+
+    <label class="check" style="margin-top:16px"><input type="checkbox" checked> Open the last used business directly next time</label>
+
+    <div class="design-note"><b>Design note.</b> Shown after sign-in only when the person works in 2+ businesses of the client whose code they used (one business → straight to <code>home.html</code>). Lists only that client’s businesses this person has a <code>business_users</code> row in, each with their department there — never another client’s. API: <code>GET /api/v1/employee/businesses</code> (id, name, city, department). The choice is remembered as last used (<code>localStorage</code> + <code>users.last_business_id</code>) and sent as <code>X-Business-Id</code>; <code>ResolveTenant</code> checks it belongs to the token’s client and to this person, else 403. The department of the chosen business decides the nav (<code>?business=&amp;dept=</code> in these mockups).</div>
+</div>
+</body>
+</html>

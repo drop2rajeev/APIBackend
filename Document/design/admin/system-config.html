@@ -4,27 +4,279 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>System config · BizDesk Admin</title>
 <link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+input.switch { width: 38px; }
+.tabs .grp { align-self: center; padding: 0 6px 0 12px; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--faint); white-space: nowrap; }
+.tabs .grp:first-child { padding-left: 0; }
+.env { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.env:last-child { border-bottom: 0; }
+textarea.json { width: 100%; min-height: 300px; font: 12px/1.6 ui-monospace, monospace; }
+.path { font: 11px ui-monospace, monospace; color: var(--faint); }
+</style>
 </head>
 <body data-app="admin" data-page="system-config">
 <main class="main">
     <div class="page-head">
-        <div><div class="crumbs">Platform / System config</div><h1>System config</h1></div>
-        <div class="actions"><a class="btn primary" href="http://127.0.0.1:8000/admin/system-config">Open live page <i data-i="arrow"></i></a></div>
+        <div><div class="crumbs">Platform / System config</div><h1>System config</h1><div class="sub">Two settings rows in <span class="mono">system_configs</span>, cached in Redis; every save applies on the next request. Secrets stay in <span class="mono">.env</span>.</div></div>
+        <div class="actions"><a class="btn" href="http://127.0.0.1:8000/admin/system-config">Open live page <i data-i="arrow"></i></a></div>
     </div>
 
-    <div class="card" style="max-width:820px">
-        <div class="card-head"><h2><i data-i="settings"></i> Already built in the live admin panel</h2><span class="badge ok"><i data-i="check"></i>Live</span></div>
-        <p class="muted" style="margin-top:0">This page exists in the Blade + Bootstrap panel, so it is not redesigned here. It already uses the same light / dark theme and sidebar.</p>
-        <ul style="padding-left:20px;margin:0;line-height:1.8">
-                <li>Application settings stored in the database as JSON (<code>APP_SETTINGS</code>: maintenance, error_alert, retention, fcm, sms; <code>LOGIN</code>: google, github, otp).</li>
-                <li>Cached in Redis for 24 h; every save applies on the next request; “Refresh cache from DB” rebuilds one key.</li>
-                <li>Add, edit (description + JSON value) and delete config keys, with search over the list.</li>
-                <li>A “Secrets (env)” panel lists which secrets are read from <code>.env</code> — they are never stored in the database or shown.</li>
-        </ul>
-        <div class="row mt"><a class="btn" href="http://127.0.0.1:8000/admin/system-config"><i data-i="globe"></i>http://127.0.0.1:8000/admin/system-config</a></div>
+    <div class="tabs" data-tabs="tab">
+        <span class="grp">APP_SETTINGS</span>
+        <button data-tab="maintenance">Maintenance</button>
+        <button data-tab="error-alert">Error alert</button>
+        <button data-tab="retention">Retention</button>
+        <button data-tab="fcm">Push (FCM)</button>
+        <button data-tab="sms">SMS</button>
+        <button data-tab="brand">Brand</button>
+        <span class="grp">LOGIN</span>
+        <button data-tab="google">Google</button>
+        <button data-tab="github">GitHub</button>
+        <button data-tab="otp">One-time codes</button>
+        <span class="grp">ALL</span>
+        <button data-tab="keys">Keys (JSON)<span class="count">2</span></button>
     </div>
 
-    <div class="design-note"><b>Design note.</b> Exists: GET /admin/system-config → <code>admin.system-config.index</code>, <code>admin.system-config.edit</code> (<code>resources/views/admin/system-config/</code>). Table <code>system_configs</code> via <code>SystemConfig::setting()</code> (CachedModel, Redis). Search is in <code>?q=</code>. Add / save / delete need the password re-confirmation; audit module <code>system_config</code>.</div>
+    <!-- APP_SETTINGS.maintenance -->
+    <section class="pane" data-pane-of="tab" data-pane="maintenance">
+        <div class="grid g-side">
+            <div class="card">
+                <div class="card-head"><h2>Maintenance</h2><span class="path">APP_SETTINGS.maintenance</span><div class="actions"><span class="badge ok">API up</span></div></div>
+                <dl class="dl"><dt>enabled</dt><dd>false</dd><dt>message</dt><dd>We are down for maintenance. Please try again shortly.</dd><dt>retry_after</dt><dd>0</dd><dt>ends_at</dt><dd class="faint">null</dd><dt>allow_app_ids</dt><dd class="faint">[]</dd></dl>
+                <div class="alert info mt"><i data-i="activity"></i><div class="grow">Edited on its own page so the switch, end time and allowed apps are checked together.</div></div>
+                <div class="row" style="justify-content:flex-end"><a class="btn primary" href="maintenance.html"><i data-i="edit"></i>Open Maintenance</a></div>
+            </div>
+            <div class="card"><h3>Secrets (env)</h3><p class="t-sub">This section has no secrets.</p></div>
+        </div>
+    </section>
+
+    <!-- APP_SETTINGS.error_alert -->
+    <section class="pane" data-pane-of="tab" data-pane="error-alert">
+        <div class="grid g-side">
+            <div class="card">
+                <div class="card-head"><h2>Error alert</h2><span class="path">APP_SETTINGS.error_alert</span></div>
+                <div class="form-grid">
+                    <div class="field full"><label class="check"><input type="checkbox" class="switch" checked> Send an alert when the app logs an error</label></div>
+                    <div class="field"><label>Environments</label><input value="staging,uat,production"><div class="hint">Comma separated; local never alerts.</div></div>
+                    <div class="field"><label>Platforms</label><input value="google_chat"></div>
+                    <div class="field"><label>Queue</label><select><option>default</option><option>critical</option><option>notifications</option></select></div>
+                    <div class="field"><label>Same error at most once per</label><div class="input-group"><input value="10"><span class="addon">minutes</span></div></div>
+                    <div class="field"><label>Max alerts</label><div class="input-group"><input value="20"><span class="addon">per minute</span></div></div>
+                </div>
+                <div class="row mt" style="justify-content:flex-end"><a class="btn ghost" href="audit-log.html?module=system_config&amp;record_id=1"><i data-i="activity"></i>Audit trail</a><button class="btn primary" data-modal="#confirm"><i data-i="check"></i>Save</button></div>
+            </div>
+            <div class="card">
+                <h3>Secrets (env)</h3>
+                <p class="t-sub">Kept out of the database; set them in <span class="mono">.env</span>. Values are never shown here.</p>
+                <div class="env"><span class="mono">ERROR_ALERT_GOOGLE_CHAT_WEBHOOK</span><span class="badge ok">Set in .env</span></div>
+                <p class="t-sub mt">The env values are also the fallback when the database is down: an outage must still alert.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- APP_SETTINGS.retention -->
+    <section class="pane" data-pane-of="tab" data-pane="retention">
+        <div class="grid g-side">
+            <div class="card">
+                <div class="card-head"><h2>Retention</h2><span class="path">APP_SETTINGS.retention</span></div>
+                <div class="form-grid">
+                    <div class="field"><label>Cron logs</label><div class="input-group"><input value="90"><span class="addon">days</span></div><div class="hint">cron_logs</div></div>
+                    <div class="field"><label>Failed jobs</label><div class="input-group"><input value="30"><span class="addon">days</span></div><div class="hint">failed_jobs</div></div>
+                    <div class="field"><label>Notifications</label><div class="input-group"><input value="180"><span class="addon">days</span></div><div class="hint">notifications</div></div>
+                    <div class="field"><label>Audit log</label><div class="input-group"><input value="365"><span class="addon">days</span></div><div class="hint">application_logs</div></div>
+                    <div class="field"><label>One-time codes</label><div class="input-group"><input value="10"><span class="addon">days</span></div><div class="hint">otps — deleted by <span class="mono">otp:cleanup</span></div></div>
+                </div>
+                <div class="row mt" style="justify-content:flex-end"><a class="btn ghost" href="audit-log.html?module=system_config&amp;record_id=1"><i data-i="activity"></i>Audit trail</a><button class="btn primary" data-modal="#confirm"><i data-i="check"></i>Save</button></div>
+            </div>
+            <div class="card"><h3>How it runs</h3><p class="t-sub">The daily <a href="crons.html">app:housekeeping</a> cron deletes rows past these ages in small batches. Minimum 1 day.</p></div>
+        </div>
+    </section>
+
+    <!-- APP_SETTINGS.fcm -->
+    <section class="pane" data-pane-of="tab" data-pane="fcm">
+        <div class="grid g-side">
+            <div class="card">
+                <div class="card-head"><h2>Push (Firebase Cloud Messaging)</h2><span class="path">APP_SETTINGS.fcm</span></div>
+                <div class="form-grid">
+                    <div class="field full"><label class="check"><input type="checkbox" class="switch" checked> Push notifications on</label></div>
+                    <div class="field"><label>apiKey <span class="faint">(public web config)</span></label><input class="mono" value="AIzaSyD-public-web-key-3f9a"></div>
+                    <div class="field"><label>projectId</label><input class="mono" value="bizdesk-prod"></div>
+                    <div class="field"><label>messagingSenderId</label><input class="mono" value="418273645120"></div>
+                    <div class="field"><label>appId</label><input class="mono" value="1:418273645120:web:9c1e0f2a"></div>
+                    <div class="field full"><label>vapidKey</label><input class="mono" value="BHx2…public VAPID key…Qe8"></div>
+                </div>
+                <div class="row mt" style="justify-content:flex-end"><a class="btn ghost" href="audit-log.html?module=system_config&amp;record_id=1"><i data-i="activity"></i>Audit trail</a><button class="btn primary" data-modal="#confirm"><i data-i="check"></i>Save</button></div>
+            </div>
+            <div class="card">
+                <h3>Secrets (env)</h3>
+                <p class="t-sub">The web config above is public by design. The service-account key is a secret.</p>
+                <div class="env"><span class="mono">FCM_CREDENTIALS_PATH</span><span class="badge ok">Set in .env</span></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- APP_SETTINGS.sms -->
+    <section class="pane" data-pane-of="tab" data-pane="brand">
+        <div class="grid g-side">
+            <div class="card">
+                <div class="card-head"><h2>Brand</h2><span class="path">APP_SETTINGS.brand</span></div>
+                <div class="form-grid">
+                    <div class="field"><label>Product name</label><input value="BizDesk"><div class="hint">Shown in the app sidebar, emails and “Generated by …” on documents.</div></div>
+                    <div class="field"><label>Company name (copyright)</label><input value="BizDesk Technologies Pvt Ltd"><div class="hint">Every copyright line uses it.</div></div>
+                    <div class="field"><label>Website</label><input value="https://bizdesk.example"></div>
+                    <div class="field"><label>Support email</label><input value="support@bizdesk.example"></div>
+                </div>
+                <div class="field mt"><label>Preview</label><div class="card t-sub" style="padding:12px;text-align:center">© 2026 BizDesk Technologies Pvt Ltd. All rights reserved.</div><div class="hint">The year updates itself.</div></div>
+                <div class="row mt" style="justify-content:flex-end"><a class="btn ghost" href="audit-log.html?module=system_config&amp;record_id=1"><i data-i="activity"></i>Audit trail</a><button class="btn primary" data-modal="#confirm"><i data-i="check"></i>Save</button></div>
+            </div>
+            <div class="card">
+                <h3>Where it appears</h3>
+                <ul class="t-sub" style="padding-left:18px;line-height:1.8;margin:0">
+                    <li>Footer of the admin panel, client app and employee app</li>
+                    <li>Footer of every email and document (invoice, credit note) — added by the renderer, outside the editable template</li>
+                    <li>Sign-in and sign-up pages</li>
+                </ul>
+                <p class="t-sub mt">Clients set their own <b>business name and logo</b>; they can never change or remove this line. <span class="mono">SystemConfig::copyright()</span> builds it.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="sms">
+        <div class="grid g-side">
+            <div class="card">
+                <div class="card-head"><h2>SMS</h2><span class="path">APP_SETTINGS.sms</span></div>
+                <div class="form-grid">
+                    <div class="field full"><label class="check"><input type="checkbox" class="switch"> SMS on</label></div>
+                    <div class="field"><label>Provider</label><select><option>log</option><option>twilio</option></select><div class="hint">log = written to the app log, nothing sent (local / testing).</div></div>
+                    <div class="field"><label>Sender</label><input value="BIZDSK" placeholder="Sender id or number"></div>
+                </div>
+                <div class="row mt" style="justify-content:flex-end"><a class="btn ghost" href="audit-log.html?module=system_config&amp;record_id=1"><i data-i="activity"></i>Audit trail</a><button class="btn primary" data-modal="#confirm"><i data-i="check"></i>Save</button></div>
+            </div>
+            <div class="card">
+                <h3>Secrets (env)</h3>
+                <div class="env"><span class="mono">TWILIO_SID</span><span class="badge">Not set</span></div>
+                <div class="env"><span class="mono">TWILIO_TOKEN</span><span class="badge">Not set</span></div>
+                <p class="t-sub mt">A client’s own SMS credentials live encrypted in <span class="mono">client_integrations</span>, not here.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- LOGIN.google -->
+    <section class="pane" data-pane-of="tab" data-pane="google">
+        <div class="grid g-side">
+            <div class="card">
+                <div class="card-head"><h2>Google sign-in</h2><span class="path">LOGIN.google</span></div>
+                <div class="form-grid">
+                    <div class="field full"><label class="check"><input type="checkbox" class="switch" checked> Show “Continue with Google” on the admin login</label></div>
+                    <div class="field full"><label>Client id <span class="faint">(public)</span></label><input class="mono" value="418273645120-abc123def456.apps.googleusercontent.com"></div>
+                    <div class="field full"><label>Redirect URI</label><input class="mono" value="http://127.0.0.1:8000/admin/auth/google/callback"><div class="hint">Must match the one registered in Google Cloud.</div></div>
+                </div>
+                <div class="row mt" style="justify-content:flex-end"><a class="btn ghost" href="audit-log.html?module=system_config&amp;record_id=2"><i data-i="activity"></i>Audit trail</a><button class="btn primary" data-modal="#confirm"><i data-i="check"></i>Save</button></div>
+            </div>
+            <div class="card">
+                <h3>Secrets (env)</h3>
+                <div class="env"><span class="mono">GOOGLE_CLIENT_SECRET</span><span class="badge ok">Set in .env</span></div>
+                <p class="t-sub mt">The button appears only when enabled <b>and</b> the secret is set.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- LOGIN.github -->
+    <section class="pane" data-pane-of="tab" data-pane="github">
+        <div class="grid g-side">
+            <div class="card">
+                <div class="card-head"><h2>GitHub sign-in</h2><span class="path">LOGIN.github</span></div>
+                <div class="form-grid">
+                    <div class="field full"><label class="check"><input type="checkbox" class="switch"> Show “Continue with GitHub” on the admin login</label></div>
+                    <div class="field full"><label>Client id <span class="faint">(public)</span></label><input class="mono" placeholder="Iv1.0123456789abcdef"></div>
+                    <div class="field full"><label>Redirect URI</label><input class="mono" placeholder="http://127.0.0.1:8000/admin/auth/github/callback"></div>
+                </div>
+                <div class="row mt" style="justify-content:flex-end"><a class="btn ghost" href="audit-log.html?module=system_config&amp;record_id=2"><i data-i="activity"></i>Audit trail</a><button class="btn primary" data-modal="#confirm"><i data-i="check"></i>Save</button></div>
+            </div>
+            <div class="card">
+                <h3>Secrets (env)</h3>
+                <div class="env"><span class="mono">GITHUB_CLIENT_SECRET</span><span class="badge">Not set</span></div>
+                <p class="t-sub mt">Not set: the GitHub button stays hidden even if switched on.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- LOGIN.otp -->
+    <section class="pane" data-pane-of="tab" data-pane="otp">
+        <div class="grid g-side">
+            <div class="card flush">
+                <div class="card-head"><h2>One-time codes</h2><span class="path">LOGIN.otp</span></div>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>Platform</th><th>Email code</th><th>SMS code</th></tr></thead>
+                    <tbody>
+                        <tr><td><div class="t-main">admin</div><div class="t-sub">This admin panel (“Sign in with a code”)</div></td><td><input type="checkbox" class="switch" checked></td><td><input type="checkbox" class="switch"></td></tr>
+                        <tr><td><div class="t-main">user</div><div class="t-sub">Client / employee apps</div></td><td><input type="checkbox" class="switch" checked></td><td><input type="checkbox" class="switch"></td></tr>
+                    </tbody>
+                </table></div>
+                <div class="row" style="justify-content:flex-end;padding:14px 18px"><a class="btn ghost" href="audit-log.html?module=system_config&amp;record_id=2"><i data-i="activity"></i>Audit trail</a><button class="btn primary" data-modal="#confirm"><i data-i="check"></i>Save</button></div>
+            </div>
+            <div class="card"><h3>Notes</h3><p class="t-sub">SMS codes need <a href="?tab=sms">APP_SETTINGS.sms</a> on. Codes are made and checked by <span class="mono">OtpHandler</span>; the text comes from the <span class="mono">otp</span> template.</p></div>
+        </div>
+    </section>
+
+    <!-- All keys: the live list + JSON editor -->
+    <section class="pane" data-pane-of="tab" data-pane="keys">
+        <div class="card flush mb">
+            <div class="toolbar">
+                <div class="grow"><input data-url="search" placeholder="Search key or description…"></div>
+            </div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Key</th><th>Description</th><th>Value</th><th>Updated</th><th></th></tr></thead>
+                <tbody>
+                    <tr><td class="nowrap"><span class="mono t-main">APP_SETTINGS</span></td><td class="muted" style="max-width:340px">How the platform runs: maintenance, error alerts, log retention (days), push (FCM web config) and SMS. Secrets are in .env.</td><td><div class="mono truncate" style="max-width:320px">{"maintenance":{"enabled":false,"message":"We are down…</div></td><td class="nowrap">2 h ago</td><td class="num"><a class="btn sm ghost" href="?tab=keys&amp;modal=json">Open</a></td></tr>
+                    <tr><td class="nowrap"><span class="mono t-main">LOGIN</span></td><td class="muted" style="max-width:340px">How people sign in: Google / GitHub (on/off, public client id, redirect URI) and one-time codes per platform.</td><td><div class="mono truncate" style="max-width:320px">{"google":{"enabled":true,"client_id":"4182…</div></td><td class="nowrap">1 day ago</td><td class="num"><a class="btn sm ghost" href="?tab=keys&amp;modal=json">Open</a></td></tr>
+                </tbody>
+            </table></div>
+            <div class="pager">New settings join APP_SETTINGS or LOGIN as a section before a new key is considered. System keys can’t be deleted.</div>
+        </div>
+    </section>
+
+    <!-- JSON editor (the live edit page) -->
+    <div class="modal-back" id="json" hidden><div class="modal" style="width:min(900px,100%)">
+        <div class="row between mb"><h2 class="mono">LOGIN</h2><button class="btn sm ghost" data-close><i data-i="x"></i></button></div>
+        <div class="grid" style="grid-template-columns:minmax(0,1fr) 250px">
+            <div>
+                <div class="field"><label>Description</label><input value="How people sign in: Google / GitHub (on/off, public client id, redirect URI) and one-time codes per platform."></div>
+                <div class="field mt"><label>Value (JSON)</label><textarea class="json" spellcheck="false">{
+    "google": {
+        "enabled": true,
+        "client_id": "418273645120-abc123def456.apps.googleusercontent.com",
+        "redirect_uri": "http://127.0.0.1:8000/admin/auth/google/callback"
+    },
+    "github": { "enabled": false, "client_id": "", "redirect_uri": "" },
+    "otp": {
+        "admin": { "email": true, "sms": false },
+        "user": { "email": true, "sms": false }
+    }
+}</textarea><div class="hint">Must be a JSON object or list; an invalid value is refused with the parser error.</div></div>
+                <div class="row mt"><button class="btn primary" data-modal="#confirm"><i data-i="check"></i>Save</button><button class="btn" data-close>Back</button></div>
+            </div>
+            <div>
+                <h3>Details</h3>
+                <dl class="dl mt-s" style="grid-template-columns:80px 1fr"><dt>Type</dt><dd>System (used by the app)</dd><dt>Created</dt><dd>02 Dec 2026, 09:12</dd><dt>Updated</dt><dd>06 Dec 2026, 17:40</dd></dl>
+                <a class="btn block mt" href="audit-log.html?module=system_config&amp;record_id=2"><i data-i="activity"></i>Audit trail</a>
+                <button class="btn block mt-s"><i data-i="refresh"></i>Refresh cache from DB</button>
+                <hr>
+                <h3>Secrets (env)</h3>
+                <div class="env"><span class="mono">GOOGLE_CLIENT_SECRET</span><span class="badge ok">Set</span></div>
+                <div class="env"><span class="mono">GITHUB_CLIENT_SECRET</span><span class="badge">Not set</span></div>
+            </div>
+        </div>
+    </div></div>
+
+    <div class="modal-back" id="confirm" hidden><div class="modal" style="width:min(440px,100%)">
+        <h2>Confirm your password</h2>
+        <p class="muted">Changing a setting needs your password if you have not confirmed it in the last 15 minutes. The change (old → new per field) is written to the audit log; secrets never are.</p>
+        <div class="field"><label>Password</label><div class="eye"><input type="password" value="secret-password" autocomplete="current-password"><button type="button" data-eye><i data-i="eye"></i></button></div></div>
+        <div class="row mt" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Confirm &amp; save</button></div>
+    </div></div>
+
+    <div class="design-note"><b>Design note.</b> Live routes: GET /admin/system-config → <code>admin.system-config.index</code> (<code>?search=</code>), POST (store), GET / PUT <code>system-config/{id}</code> (edit / update as JSON), POST <code>{id}/refresh</code>, DELETE <code>{id}</code> (non-system only); store / update / destroy carry ConfirmAdminPassword. Reads through <code>SystemConfig::setting()</code> (Redis cached); rows seeded by <code>SystemConfigSeeder</code>. Secrets per key from <code>SystemConfigController::SECRETS</code>, shown only as Set / Not set. Audit module <code>system_config</code> (created / updated with per-path changes / cache_refreshed / deleted). The live panel edits each key as one JSON textarea (“Keys (JSON)” tab here); the per-section field tabs are the target design and save the same JSON through the same PUT. URL state: <code>?tab=</code>, <code>?search=</code>.</div>
 </main>
 </body>
 </html>

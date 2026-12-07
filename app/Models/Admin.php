@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use Illuminate\Auth\Notifications\ResetPassword;
+use App\Traits\LowercaseAttributes;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\URL;
+use Laravel\Passport\Passport;
 
 /**
  * @author  Rajeev Prakash
@@ -22,7 +22,10 @@ use Illuminate\Support\Facades\URL;
 #[Hidden(['password'])]
 class Admin extends Authenticatable implements MustVerifyEmail
 {
-    use Notifiable;
+    use LowercaseAttributes, Notifiable;
+
+    /** @var list<string> */
+    protected array $lowercase = ['email'];
 
     /** @var string */
     protected $primaryKey = 'admin_id';
@@ -37,15 +40,13 @@ class Admin extends Authenticatable implements MustVerifyEmail
         static::deleted(static fn (self $admin) => $admin->endSessions());
     }
 
+    /** Ends every panel session and API sign-in of this admin (only tokens of admins-provider apps: a users-app token with the same id is someone else). */
     public function endSessions(): void
     {
         AdminSession::query()->where('user_id', $this->admin_id)->delete();
-    }
-
-    /** Saved lowercase and trimmed; the DB CHECK constraint rejects any capital letter. */
-    protected function email(): Attribute
-    {
-        return Attribute::set(static fn (string $value): string => mb_strtolower(trim($value)));
+        $tokens = Passport::token()->newQuery()->where('user_id', $this->admin_id)->where('revoked', false)->whereHas('client', fn ($q) => $q->where('provider', 'admins'));
+        Passport::refreshToken()->newQuery()->whereIn('access_token_id', (clone $tokens)->select('id'))->update(['revoked' => true]);
+        $tokens->update(['revoked' => true]);
     }
 
     /** The verification link must open the admin panel's route, not the user one; valid 60 minutes. */
@@ -59,18 +60,6 @@ class Admin extends Authenticatable implements MustVerifyEmail
                     'id' => $notifiable->getKey(),
                     'hash' => sha1($notifiable->getEmailForVerification()),
                 ]);
-            }
-        });
-    }
-
-    /** The reset link must open the admin panel's form, not the user one. */
-    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
-    {
-        $this->notify(new class($token) extends ResetPassword
-        {
-            protected function resetUrl($notifiable): string
-            {
-                return route('admin.password.reset', ['token' => $this->token, 'email' => $notifiable->getEmailForPasswordReset()]);
             }
         });
     }

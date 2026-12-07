@@ -6,7 +6,9 @@ use App\Database\CaseInsensitiveQueryBuilder;
 use DateInterval;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Passport\Http\Controllers\AccessTokenController;
 use Laravel\Passport\Passport;
 
 class AppServiceProvider extends ServiceProvider
@@ -18,6 +20,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // First: the pgsql resolver must be in place before any connection is opened.
         CaseInsensitiveQueryBuilder::install();
+        // Only /oauth/token is served (refresh + client credentials); the authorize and device-code screens need tables this app does not create.
+        Passport::ignoreRoutes();
     }
 
     /**
@@ -34,7 +38,8 @@ class AppServiceProvider extends ServiceProvider
         Auth::provider('active-admins', static fn ($app, array $config) => (new EloquentUserProvider($app['hash'], $config['model']))
             ->withQuery(static fn ($query) => $query->where('is_active', true)));
 
-        // Off by default since Passport 13; "Password" apps registered at Admin → Apps need it.
-        Passport::enablePasswordGrant();
+        Route::post('oauth/token', [AccessTokenController::class, 'issueToken'])->middleware(config('passport.middleware'))->name('passport.token');
+
+        // Password grant stays off: /oauth/token would skip the business code, lockout, is_active and client binding; tokens come only from /api/v1/auth/login.
     }
 }

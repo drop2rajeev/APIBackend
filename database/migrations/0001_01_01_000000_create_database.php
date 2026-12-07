@@ -5,10 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-// The whole application schema in one file, top-down by hierarchy: a table always appears after the tables it points to.
-// Rules: DATETIME (never TIMESTAMP, which ends 2038-01-19); every foreign key column ends with the key it points to;
-// every table has created_at, updated_at, created_by, updated_by; every column has a comment; emails are lowercase (CHECK).
-// Runs on MySQL 8 and PostgreSQL.
+// The whole database in one file, read top to bottom: framework, then LEVEL 0 (super admin) to LEVEL 5 (logs); a table always comes after the tables it points to.
 return new class extends Migration
 {
     public function up(): void
@@ -19,6 +16,24 @@ return new class extends Migration
             $table->dateTime('updated_at')->nullable()->comment('When the row was last changed');
             $table->foreignId('created_by')->nullable()->comment('admins.admin_id who created the row; NULL for seeders / console')->constrained('admins', 'admin_id')->restrictOnDelete();
             $table->foreignId('updated_by')->nullable()->comment('admins.admin_id who last changed the row')->constrained('admins', 'admin_id')->restrictOnDelete();
+        };
+
+        // DB guard behind the LowercaseAttributes trait; MD5 compares bytes, so it holds on MySQL's case-insensitive collation and on pgsql.
+        $lowercase = static function (string $table, string ...$columns): void {
+            foreach ($columns as $column) {
+                DB::statement("ALTER TABLE {$table} ADD CONSTRAINT {$table}_{$column}_lowercase CHECK (MD5({$column}) = MD5(LOWER({$column})))");
+            }
+        };
+
+        // Rules the database itself enforces, so no code path (or raw SQL) can break them; portable CHECK on MySQL 8 and pgsql.
+        $check = static function (string $table, string $name, string $expression): void {
+            DB::statement("ALTER TABLE {$table} ADD CONSTRAINT {$table}_{$name} CHECK ({$expression})");
+        };
+
+        // Numbered documents: FY + numeric sequence decide the next number (never a varchar sort); set under a lock on the businesses row at confirm.
+        $numbering = static function (Blueprint $table): void {
+            $table->unsignedSmallInteger('financial_year')->nullable()->comment('Start year of the client financial year the number belongs to (2026 = 2026-27); fixed at numbering, never recomputed');
+            $table->unsignedInteger('sequence_no')->nullable()->comment('Numeric part of the document number inside that financial year; next = max + 1');
         };
 
         // Audit columns of every other table: who = users.user_id; NULL allowed only where the system or a sign-up creates the row.
@@ -32,6 +47,59 @@ return new class extends Migration
             $createdBy->constrained('users', 'user_id')->restrictOnDelete();
             $table->foreignId('updated_by')->nullable()->comment('users.user_id who last changed the row')->constrained('users', 'user_id')->restrictOnDelete();
         };
+
+        // ====================================================================================================
+        // BASE · FRAMEWORK — Laravel's own tables: admin panel sessions, cache, database queue (no audit columns)
+        // ====================================================================================================
+
+        // Only the temporary Blade admin panel uses sessions; every portal (admin included) moves to the API, where a sign-in is an oauth_access_tokens row.
+        Schema::create('sessions', function (Blueprint $table) {
+            $table->comment('Admin panel web sessions, one per browser sign-in; deleted on logout, expiry or admin deactivation');
+            $table->string('id')->primary()->comment('Session id');
+            $table->foreignId('user_id')->nullable()->index()->comment('admins.admin_id signed in (Laravel names it user_id); NULL before sign-in');
+            $table->string('ip_address', 45)->nullable()->comment('IP address of the browser');
+            $table->text('user_agent')->nullable()->comment('Browser name and version');
+            $table->longText('payload')->comment('Encrypted session data');
+            $table->integer('last_activity')->index()->comment('Unix time of the last request; idle after SESSION_LIFETIME minutes');
+        });
+
+        Schema::create('cache', function (Blueprint $table) {
+            $table->comment('Cache store when CACHE_STORE=database (Redis in production)');
+            $table->string('key')->primary()->comment('Cache key');
+            $table->mediumText('value')->comment('Serialised value');
+            $table->bigInteger('expiration')->index()->comment('Unix time it expires');
+        });
+
+        Schema::create('cache_locks', function (Blueprint $table) {
+            $table->comment('Atomic locks of the database cache store');
+            $table->string('key')->primary()->comment('Lock name');
+            $table->string('owner')->comment('Random owner token of the holder');
+            $table->bigInteger('expiration')->index()->comment('Unix time the lock frees itself');
+        });
+
+        Schema::create('jobs', function (Blueprint $table) {
+            $table->comment('Database queue: jobs waiting for a worker (Admin -> Queue jobs)');
+            $table->id()->comment('Primary key');
+            $table->string('queue')->index()->comment('Queue name: default, long ...');
+            $table->longText('payload')->comment('Serialised job');
+            $table->unsignedSmallInteger('attempts')->comment('Tries so far');
+            $table->unsignedInteger('reserved_at')->nullable()->comment('Unix time a worker took it; NULL = waiting');
+            $table->unsignedInteger('available_at')->comment('Unix time it may run');
+            $table->unsignedInteger('created_at')->comment('Unix time it was queued');
+        });
+
+        Schema::create('failed_jobs', function (Blueprint $table) {
+            $table->comment('Jobs that failed every try; retried or deleted at Admin -> Queue jobs, pruned by housekeeping');
+            $table->id()->comment('Primary key');
+            $table->string('uuid')->unique()->comment('Job UUID');
+            $table->string('connection')->comment('Queue connection');
+            $table->string('queue')->comment('Queue name');
+            $table->longText('payload')->comment('Serialised job');
+            $table->longText('exception')->comment('Exception with stack trace');
+            $table->dateTime('failed_at')->useCurrent()->comment('When it failed for the last time');
+            $table->index(['connection', 'queue', 'failed_at']);
+            $table->index('failed_at'); // admin date filter + housekeeping retention
+        });
 
         // ====================================================================================================
         // LEVEL 0 · SUPER ADMIN — owns the platform; audit columns point to admins
@@ -49,38 +117,21 @@ return new class extends Migration
             $table->dateTime('email_verified_at')->nullable()->comment('When the email was verified (emailed link, or php artisan admin:verify); panel pages refuse access while NULL');
             $adminAudit($table);
         });
-        DB::statement('ALTER TABLE admins ADD CONSTRAINT admins_email_lowercase CHECK (MD5(email) = MD5(LOWER(email)))');
-
-        // Browsers / phones an admin enabled push on; the admin panel uses sessions, so these tokens cannot live in oauth_access_tokens.
-        Schema::create('admin_devices', function (Blueprint $table) use ($adminAudit) {
-            $table->comment('Push-notification devices of super admins (FCM tokens), registered from the admin panel');
-            $table->id('admin_device_id')->comment('Primary key');
-            $table->foreignId('admin_id')->comment('admins.admin_id owning the device')->constrained('admins', 'admin_id')->restrictOnDelete();
-            $table->string('device_token')->unique()->comment('FCM registration token of the browser / phone');
-            $table->enum('device_type', ['web', 'android', 'ios'])->default('web')->comment('Kind of device');
-            $table->string('device_name', 100)->nullable()->comment('Browser / phone name, e.g. Chrome on Linux');
-            $table->dateTime('last_used_at')->nullable()->comment('Last time the token was registered or a push succeeded');
-            $adminAudit($table);
-        });
-
-        // Separate from password_reset_tokens: an admin and a user may share an email.
-        Schema::create('admin_password_reset_tokens', function (Blueprint $table) {
-            $table->comment('Password reset tokens of super admins (forgot password on the /admin panel)');
-            $table->string('email', 150)->primary()->comment('admins.email the reset link was sent to');
-            $table->string('token')->comment('Hashed reset token');
-            $table->dateTime('created_at')->nullable()->comment('When the link was issued; expires after 30 minutes');
-        });
+        $lowercase('admins', 'email');
 
         // One-time codes of every type (App\Handlers\OtpHandler::TYPES) for admins and users; only a keyed hash of the code is stored.
         Schema::create('otps', function (Blueprint $table) {
             $table->comment('One-time codes (sign-in, verification ...) made by OtpHandler; the code itself is never stored');
             $table->id('otp_id')->comment('Primary key');
             $table->string('recipient', 191)->comment('Who the code is for: the email (lowercase) or phone the person types back');
-            $table->string('type', 30)->comment('What it is for, one of OtpHandler::TYPES: admin_login, user_login, verify_email, verify_phone, reset_password, confirm_action');
-            $table->char('code', 64)->comment('Hashed code: HMAC-SHA256 of recipient + type + code with the app key; the code (4-10 digits, default 6) is never stored');
+            $table->string('type', 30)->comment('What it is for, one of OtpHandler::TYPES: admin_login, admin_reset_password, user_login, verify_email, verify_phone, reset_password, confirm_action');
+            $table->char('code_hash', 64)->comment('Hashed code: HMAC-SHA256 of recipient + type + code with the app key; the code (4-10 digits, default 6) is never stored');
             $table->unsignedTinyInteger('attempts')->default(0)->comment('Wrong codes entered against this row');
             $table->dateTime('expires_at')->comment('Code stops working after this (5 minutes after it was made)');
             $table->dateTime('used_at')->nullable()->comment('When it was used, or cleared because another code of the same recipient and type was used');
+            $table->char('verification_signature', 64)->unique()->comment('Signature of the verification_id (UUID) returned when the code was sent: HMAC-SHA256 of recipient + type + id with the app key; the id itself is never stored');
+            $table->dateTime('verified_at')->nullable()->comment('When the right code was entered (used_at is also set when a code is only voided)');
+            $table->dateTime('verification_used_at')->nullable()->comment('When step 2 of a two-step action used the verification_id; once, within OtpHandler::VERIFICATION_MINUTES of verified_at');
             $table->string('ip_address', 45)->nullable()->comment('IP address that asked for it');
             $table->dateTime('created_at')->nullable()->comment('When the code was made');
             $table->dateTime('updated_at')->nullable()->comment('When the row last changed');
@@ -91,19 +142,18 @@ return new class extends Migration
         });
 
         Schema::create('system_configs', function (Blueprint $table) use ($adminAudit) {
-            $table->comment('Application settings stored in the database, cached in Redis; never secrets');
-            $table->id('config_id')->comment('Primary key');
+            $table->comment('Application settings, one row per group (APP_SETTINGS, LOGIN); rows come only from SystemConfigSeeder, the admin edits values, never adds or deletes; cached in Redis; never secrets');
+            $table->id('system_config_id')->comment('Primary key');
             $table->string('config_key', 100)->unique()->comment('Setting name, e.g. APP_SETTINGS, LOGIN, SUBSCRIPTION');
             $table->jsonb('config_value')->comment('Setting value as JSON');
             $table->string('description')->nullable()->comment('What the setting controls, shown to the admin');
-            $table->boolean('is_system')->default(false)->comment('true = core setting the admin cannot delete');
             $adminAudit($table);
         });
 
         // Crons registered from the admin panel (V3Backend sys_cron_master); the scheduler reads the active rows, so a new cron needs no deploy.
-        Schema::create('crons', function (Blueprint $table) use ($adminAudit) {
-            $table->comment('Cron registry: an Artisan command + when it runs, with cached run totals (V3 sys_cron_master)');
-            $table->id('cron_id')->comment('Primary key');
+        Schema::create('cron_masters', function (Blueprint $table) use ($adminAudit) {
+            $table->comment('Cron master: one row per registered cron (an Artisan command + when it runs) with cached run totals; every run is a cron_logs row (V3 sys_cron_master)');
+            $table->id('cron_master_id')->comment('Primary key');
             $table->string('name', 150)->comment('Readable name shown in the admin panel');
             $table->string('command', 255)->comment('Artisan command with its options (never a shell command), e.g. queue:prune-failed --hours=168');
             $table->enum('frequency', ['daily', 'weekly', 'monthly', 'custom'])->comment('How the schedule is described; details in schedule_config');
@@ -127,7 +177,7 @@ return new class extends Migration
         Schema::create('cron_logs', function (Blueprint $table) use ($adminAudit) {
             $table->comment('Every command run, by the schedule or by hand from the admin panel, with output (V3 sys_cron_logs)');
             $table->id('cron_log_id')->comment('Primary key');
-            $table->foreignId('cron_id')->nullable()->comment('crons.cron_id; NULL = ad-hoc command run from the admin panel')->constrained('crons', 'cron_id')->nullOnDelete();
+            $table->foreignId('cron_master_id')->nullable()->comment('cron_masters.cron_master_id; NULL = ad-hoc command run from the admin panel')->constrained('cron_masters', 'cron_master_id')->nullOnDelete();
             $table->string('command', 255)->comment('Command exactly as it ran');
             $table->enum('trigger_type', ['schedule', 'manual'])->comment('schedule = by the cron, manual = Run from the admin panel');
             $table->enum('status', ['queued', 'running', 'success', 'failed', 'stopped'])->default('queued')->comment('queued (manual, waiting for a worker) -> running -> success / failed; stopped = ended by an admin');
@@ -139,7 +189,7 @@ return new class extends Migration
             $table->mediumText('output')->nullable()->comment('Console output, last 64 KB');
             $table->text('error_text')->nullable()->comment('Exception message when it failed');
             $adminAudit($table);
-            $table->index(['cron_id', 'cron_log_id']);
+            $table->index(['cron_master_id', 'cron_log_id']);
             $table->index(['status', 'created_at']);
             $table->index('created_at'); // housekeeping retention
         });
@@ -169,6 +219,7 @@ return new class extends Migration
             $table->id('user_id')->comment('Primary key');
             $table->string('name', 100)->comment('Full name');
             $table->string('email', 150)->unique()->comment('Login ID; required, unique, always lowercase');
+            $table->string('username', 30)->unique()->comment('Second login ID: suggested from the name at sign-up (rakesh.sharma), editable; a-z 0-9 . _, starts with a letter, always lowercase');
             $table->string('phone', 20)->nullable()->comment('Mobile number for contact, SMS and WhatsApp');
             $table->date('date_of_birth')->nullable()->comment('Birthday, for greetings and offers');
             $table->enum('gender', ['male', 'female', 'other'])->nullable()->comment('Gender');
@@ -181,21 +232,58 @@ return new class extends Migration
             $userAudit($table, createdByRequired: false);
             $table->softDeletesDatetime()->comment('Soft delete: hidden, kept for history');
         });
-        DB::statement('ALTER TABLE users ADD CONSTRAINT users_email_lowercase CHECK (MD5(email) = MD5(LOWER(email)))');
+        $lowercase('users', 'email', 'username');
+
+        // Passport: only personal access tokens are issued (by /api/v1/auth/login), so the auth-code and device-code tables are not created.
+        Schema::create('oauth_clients', function (Blueprint $table) {
+            $table->comment('OAuth apps (Passport clients): the personal access client used by /api/v1/auth/login, plus apps managed at Admin -> Apps');
+            $table->uuid('id')->primary()->comment('Client id (UUID)');
+            $table->string('owner_type')->nullable()->comment('Model class owning the app (Passport); NULL = platform app');
+            $table->unsignedBigInteger('owner_id')->nullable()->comment('Id of that owner');
+            $table->index(['owner_type', 'owner_id']);
+            $table->string('name')->comment('App name shown in Admin -> Apps');
+            $table->string('secret')->nullable()->comment('Hashed client secret; NULL for a public client');
+            $table->string('provider')->nullable()->comment('Who signs in through it: users (client / employee apps) or admins (admin app); a token works only on its own guard');
+            $table->text('redirect_uris')->comment('JSON list of allowed redirect URIs');
+            $table->text('grant_types')->comment('JSON list of grant types this client may use');
+            $table->boolean('revoked')->comment('true = switched off');
+            $table->dateTime('created_at')->nullable()->comment('When the row was created');
+            $table->dateTime('updated_at')->nullable()->comment('When the row was last changed');
+        });
+
+        // One row per sign-in: the device details live here, so there is no separate devices table.
+        Schema::create('oauth_access_tokens', function (Blueprint $table) {
+            $table->comment('API sign-ins of users and admins (Passport access tokens), one per login per device, with that device and its push token; there is no separate devices table');
+            $table->char('id', 80)->primary()->comment('Token id');
+            $table->foreignId('user_id')->nullable()->index()->comment('Who signed in: users.user_id, or admins.admin_id when the issuing app\'s provider is admins');
+            $table->foreignUuid('client_id')->comment('oauth_clients.id that issued it');
+            $table->unsignedBigInteger('bound_client_id')->nullable()->comment('clients.client_id an employee signed in to with a business code; NULL = owner mode of the user\'s own client; one token never spans two clients');
+            $table->string('name')->nullable()->comment('Token name');
+            $table->text('scopes')->nullable()->comment('JSON list of scopes');
+            $table->string('device_id', 191)->nullable()->index()->comment('Id the app gives its device, so a new login on it replaces the old one');
+            $table->enum('device_type', ['android', 'ios', 'web'])->nullable()->comment('Kind of device');
+            $table->string('device_name', 100)->nullable()->comment('Phone / browser name, shown in Signed-in devices');
+            $table->string('push_token', 255)->nullable()->comment('FCM token of this device; push goes to the live sign-ins of the person (user or admin)');
+            $table->boolean('revoked')->comment('true = signed out');
+            $table->dateTime('created_at')->nullable()->comment('When the user signed in');
+            $table->dateTime('updated_at')->nullable()->comment('When the row last changed');
+            $table->dateTime('expires_at')->nullable()->comment('Access ends after this (15 minutes; renewed by refresh)');
+        });
+
+        Schema::create('oauth_refresh_tokens', function (Blueprint $table) {
+            $table->comment('Refresh tokens of API sign-ins; last SESSION_LIFETIME minutes idle, renewed on every refresh');
+            $table->char('id', 80)->primary()->comment('Refresh token id');
+            $table->char('access_token_id', 80)->index()->comment('oauth_access_tokens.id it renews');
+            $table->boolean('revoked')->comment('true = used or signed out');
+            $table->dateTime('expires_at')->nullable()->comment('Stops working after this');
+        });
 
         Schema::create('clients', function (Blueprint $table) use ($userAudit) {
-            $table->comment('The paying account (tenant); one per user; owns businesses');
+            $table->comment('The paying account (tenant) of one user: account-level settings only; names, GST and addresses live on users and businesses');
             $table->id('client_id')->comment('Primary key');
             $table->foreignId('owner_user_id')->unique()->comment('users.user_id owning this account; unique, so one account per user (stops repeated free trials)')->constrained('users', 'user_id')->restrictOnDelete();
-            $table->string('name', 150)->comment('Account / company name');
-            $table->string('gstin', 15)->nullable()->comment('GST number, printed on the platform subscription invoice');
-            $table->string('address_line1', 191)->nullable()->comment('Billing address: building, street');
-            $table->string('address_line2', 191)->nullable()->comment('Billing address: area, landmark');
-            $table->string('city', 100)->nullable()->comment('Billing address: city');
-            $table->char('state_code', 2)->nullable()->comment('GST state code (e.g. 09 = Uttar Pradesh)');
-            $table->string('pincode', 10)->nullable()->comment('PIN code');
-            $table->char('country_code', 2)->default('IN')->comment('ISO country code');
             $table->char('currency_code', 3)->default('INR')->comment('ISO currency of every amount of this client; INR for all clients today');
+            $table->unsignedTinyInteger('fy_start_month')->default(4)->comment('Month the financial year starts (1-12, always on the 1st); 4 = 1 April - 31 March; changeable only before the first numbered document');
             $table->enum('status', ['active', 'suspended'])->default('active')->comment('suspended = blocked by the super admin');
             $table->boolean('trial_used')->default(false)->comment('true once the one free trial has been given (first business)');
             $userAudit($table, createdByRequired: false);
@@ -229,6 +317,7 @@ return new class extends Migration
             $table->id('business_id')->comment('Primary key');
             $table->foreignId('client_id')->comment('clients.client_id owning the business')->constrained('clients', 'client_id')->restrictOnDelete();
             $table->string('name', 150)->comment('Business / shop name');
+            $table->string('logo_path')->nullable()->comment('Business logo (PNG / JPG / WebP, max 1 MB, re-encoded to 256 px WebP, random file name); shown in the app header, on invoices and in emails; NULL = initials');
             $table->string('business_code', 10)->unique()->comment('System-generated on create, never typed or changed, never reused: 6 random chars without 0/O/1/I/L (e.g. SHM7K2); employees sign in with it + email + password');
             $table->string('business_type', 30)->comment('Kind of business (pharmacy, general, electrical, furniture, cafe, other); drives defaults');
             $table->string('email', 150)->nullable()->comment('Default business email, always lowercase');
@@ -236,7 +325,7 @@ return new class extends Migration
             $table->string('gstin', 15)->nullable()->comment('Business GST number, printed on tax invoices');
             $table->date('started_on')->nullable()->comment('When the business started');
             $table->dateTime('subscription_ends_at')->nullable()->comment('End of the current subscription period; copied from subscriptions for a fast check');
-            $table->jsonb('settings')->nullable()->comment('JSON options: prices_include_tax, allow_negative_stock, invoice footer, logo path, delivery {charge, free_above} ...');
+            $table->jsonb('settings')->nullable()->comment('JSON options: prices_include_tax, allow_negative_stock, invoice footer, delivery {charge, free_above} ...');
             $table->boolean('is_active')->default(true)->comment('false = business switched off');
             $userAudit($table);
             $table->softDeletesDatetime()->comment('Soft delete: hidden, kept for history');
@@ -258,7 +347,7 @@ return new class extends Migration
             $userAudit($table);
             $table->index(['client_id', 'channel', 'is_active']);
         });
-        DB::statement('ALTER TABLE businesses ADD CONSTRAINT businesses_email_lowercase CHECK (MD5(email) = MD5(LOWER(email)))');
+        $lowercase('businesses', 'email');
 
         Schema::create('subscription_payments', function (Blueprint $table) use ($userAudit) {
             $table->comment('Gateway payments for a business subscription; always paid in full');
@@ -268,7 +357,7 @@ return new class extends Migration
             $table->foreignId('plan_id')->comment('plans.plan_id bought')->constrained('plans', 'plan_id')->restrictOnDelete();
             $table->string('gateway', 20)->comment('Payment gateway: razorpay, paypal (later phonepe, paytm)');
             $table->string('gateway_order_id', 100)->comment('Order ID created at the gateway');
-            $table->string('gateway_payment_id', 100)->nullable()->comment('Payment ID returned by the gateway on success');
+            $table->string('gateway_payment_id', 100)->nullable()->unique()->comment('Payment ID returned by the gateway on success; unique, so one payment never counts twice');
             $table->decimal('amount', 10, 2)->comment('Amount charged');
             $table->char('currency', 3)->default('INR')->comment('ISO currency code');
             $table->enum('payment_status', ['created', 'paid', 'failed', 'refunded'])->default('created')->comment('created -> paid / failed; refunded later if returned');
@@ -283,7 +372,7 @@ return new class extends Migration
             $table->foreignId('client_id')->comment('clients.client_id')->constrained('clients', 'client_id')->restrictOnDelete();
             $table->foreignId('business_id')->comment('businesses.business_id subscribed')->constrained('businesses', 'business_id')->restrictOnDelete();
             $table->foreignId('plan_id')->comment('plans.plan_id whose limits apply (the trial uses the plan set in the SUBSCRIPTION config)')->constrained('plans', 'plan_id')->restrictOnDelete();
-            $table->foreignId('subscription_payment_id')->nullable()->comment('subscription_payments.subscription_payment_id that paid it; NULL for the free trial')->constrained('subscription_payments', 'subscription_payment_id')->restrictOnDelete();
+            $table->foreignId('subscription_payment_id')->nullable()->unique()->comment('subscription_payments.subscription_payment_id that paid it; NULL for the free trial')->constrained('subscription_payments', 'subscription_payment_id')->restrictOnDelete();
             $table->enum('subscription_status', ['trial', 'active', 'expired', 'cancelled'])->comment('trial / active / expired / cancelled');
             $table->dateTime('starts_at')->comment('Period start; a renewal starts at the previous ends_at, so no paid days are lost');
             $table->dateTime('ends_at')->comment('Period end');
@@ -322,7 +411,7 @@ return new class extends Migration
             $userAudit($table);
             $table->index(['business_id', 'address_type']);
         });
-        DB::statement('ALTER TABLE business_addresses ADD CONSTRAINT business_addresses_contact_email_lowercase CHECK (MD5(contact_email) = MD5(LOWER(contact_email)))');
+        $lowercase('business_addresses', 'contact_email');
 
         Schema::create('warehouses', function (Blueprint $table) use ($userAudit) {
             $table->comment('Stock locations (shop counter, godowns) of a business; "Main" is created with every business');
@@ -362,6 +451,8 @@ return new class extends Migration
             $table->enum('role', ['partner', 'employee'])->comment('partner = owner-level incl. money data, minus billing / partners / deleting / keys; employee = access from department_id (+ permissions). The owner (clients.owner_user_id) is never listed here');
             $table->foreignId('department_id')->nullable()->comment('departments.department_id giving an employee their access; NULL for partners')->constrained('departments', 'department_id')->restrictOnDelete();
             $table->jsonb('permissions')->nullable()->comment('Personal changes on top of the department, same shape; NULL = exactly the department');
+            $table->enum('status', ['invited', 'active', 'disabled'])->default('invited')->comment('invited = waiting for the person to accept while signed in; disabled = no access to this business only (users.is_active untouched)');
+            $table->dateTime('invite_expires_at')->nullable()->comment('Invited: the invite stops working after this (7 days)');
             $userAudit($table);
             $table->unique(['business_id', 'user_id']);
         });
@@ -423,7 +514,8 @@ return new class extends Migration
 
         Schema::create('product_batches', function (Blueprint $table) use ($userAudit) {
             $table->comment('Batches with expiry and exact cost, for products with track_batch = true; one batch can be split across warehouses');
-            $table->id('batch_id')->comment('Primary key');
+            $table->id('product_batch_id')->comment('Primary key');
+            $table->foreignId('client_id')->comment('clients.client_id')->constrained('clients', 'client_id')->restrictOnDelete();
             $table->foreignId('business_id')->comment('businesses.business_id')->constrained('businesses', 'business_id')->restrictOnDelete();
             $table->foreignId('warehouse_id')->comment('warehouses.warehouse_id holding this part of the batch')->constrained('warehouses', 'warehouse_id')->restrictOnDelete();
             $table->foreignId('product_id')->comment('products.product_id')->constrained('products', 'product_id')->restrictOnDelete();
@@ -444,7 +536,7 @@ return new class extends Migration
             $table->foreignId('business_id')->comment('businesses.business_id')->constrained('businesses', 'business_id')->restrictOnDelete();
             $table->foreignId('warehouse_id')->comment('warehouses.warehouse_id where stock moved')->constrained('warehouses', 'warehouse_id')->restrictOnDelete();
             $table->foreignId('product_id')->comment('products.product_id')->constrained('products', 'product_id')->restrictOnDelete();
-            $table->foreignId('batch_id')->nullable()->comment('product_batches.batch_id, for batch-tracked products')->constrained('product_batches', 'batch_id')->restrictOnDelete();
+            $table->foreignId('product_batch_id')->nullable()->comment('product_batches.product_batch_id, for batch-tracked products')->constrained('product_batches', 'product_batch_id')->restrictOnDelete();
             $table->enum('movement_type', ['opening', 'purchase', 'sale', 'purchase_return', 'sale_return', 'adjustment', 'transfer_out', 'transfer_in'])
                 ->comment('Why stock moved; a warehouse-to-warehouse move is a transfer_out + transfer_in pair');
             $table->decimal('quantity', 12, 3)->comment('Signed quantity: + in, - out');
@@ -502,9 +594,9 @@ return new class extends Migration
             $userAudit($table);
             $table->index(['party_id', 'is_default']);
         });
-        DB::statement('ALTER TABLE parties ADD CONSTRAINT parties_email_lowercase CHECK (MD5(email) = MD5(LOWER(email)))');
+        $lowercase('parties', 'email');
 
-        Schema::create('purchases', function (Blueprint $table) use ($userAudit) {
+        Schema::create('purchases', function (Blueprint $table) use ($userAudit, $numbering) {
             $table->comment('Purchases from suppliers (procurement) and purchase returns');
             $table->id('purchase_id')->comment('Primary key');
             $table->foreignId('client_id')->comment('clients.client_id')->constrained('clients', 'client_id')->restrictOnDelete();
@@ -513,7 +605,7 @@ return new class extends Migration
             $table->foreignId('warehouse_id')->comment('warehouses.warehouse_id receiving the goods')->constrained('warehouses', 'warehouse_id')->restrictOnDelete();
             $table->enum('purchase_type', ['purchase', 'return'])->default('purchase')->comment('purchase or a return to the supplier');
             $table->foreignId('parent_purchase_id')->nullable()->comment('purchases.purchase_id this return belongs to')->constrained('purchases', 'purchase_id')->restrictOnDelete();
-            $table->string('purchase_no', 30)->comment('Purchase number, per business per financial year');
+            $table->string('purchase_no', 30)->nullable()->comment('Purchase number, per business per financial year; given on confirm, so a cancelled draft never uses one up');
             $table->string('supplier_invoice_no', 50)->nullable()->comment('The supplier\'s own bill number');
             $table->date('purchase_date')->comment('Purchase date');
             $table->enum('status', ['draft', 'ordered', 'received', 'cancelled'])->default('draft')->comment('draft -> ordered -> received (stock comes in) / cancelled');
@@ -530,7 +622,9 @@ return new class extends Migration
             $table->enum('payment_status', ['unpaid', 'partial', 'paid'])->default('unpaid')->comment('unpaid / partial / paid');
             $table->string('remarks')->nullable()->comment('Free-text remarks');
             $userAudit($table);
+            $numbering($table);
             $table->unique(['business_id', 'purchase_no']);
+            $table->unique(['business_id', 'financial_year', 'sequence_no']);
             $table->index(['business_id', 'purchase_date']);
             $table->index(['business_id', 'supplier_party_id']);
         });
@@ -551,7 +645,7 @@ return new class extends Migration
             $userAudit($table);
         });
 
-        Schema::create('orders', function (Blueprint $table) use ($userAudit) {
+        Schema::create('orders', function (Blueprint $table) use ($userAudit, $numbering) {
             $table->comment('Sales (and quotations as draft) and sale returns; payment can be taken later, in full or in parts');
             $table->id('order_id')->comment('Primary key');
             $table->foreignId('client_id')->comment('clients.client_id')->constrained('clients', 'client_id')->restrictOnDelete();
@@ -582,20 +676,25 @@ return new class extends Migration
             $table->decimal('commission_total', 12, 2)->default(0)->comment('Commission set on this order (commissions.commission_amount); internal, never printed');
             $table->string('remarks')->nullable()->comment('Free-text remarks');
             $userAudit($table);
+            $numbering($table);
+            $table->string('idempotency_key', 36)->nullable()->comment('UUID sent by the app per bill; a retried confirm (network drop, offline sync) finds the first order instead of creating a second');
             $table->unique(['business_id', 'order_no']);
+            $table->unique(['business_id', 'financial_year', 'sequence_no']);
+            $table->unique(['business_id', 'idempotency_key']);
             $table->index(['business_id', 'status']);
             $table->index(['business_id', 'order_date']);
             $table->index(['business_id', 'customer_party_id']);
             $table->index(['business_id', 'created_by']);
             $table->index(['client_id', 'order_date']);
         });
+        $check('orders', 'paid_within_total', 'paid_amount >= 0 AND paid_amount <= grand_total');
 
         Schema::create('order_items', function (Blueprint $table) use ($userAudit) {
             $table->comment('Lines of an order');
             $table->id('order_item_id')->comment('Primary key');
             $table->foreignId('order_id')->comment('orders.order_id')->constrained('orders', 'order_id')->cascadeOnDelete();
             $table->foreignId('product_id')->comment('products.product_id')->constrained('products', 'product_id')->restrictOnDelete();
-            $table->foreignId('batch_id')->nullable()->comment('product_batches.batch_id sold from')->constrained('product_batches', 'batch_id')->restrictOnDelete();
+            $table->foreignId('product_batch_id')->nullable()->comment('product_batches.product_batch_id sold from')->constrained('product_batches', 'product_batch_id')->restrictOnDelete();
             $table->string('product_name', 150)->comment('Product name frozen at sale');
             $table->string('hsn_code', 10)->nullable()->comment('HSN code frozen at sale');
             $table->string('unit', 10)->comment('Unit frozen at sale');
@@ -606,11 +705,12 @@ return new class extends Migration
             $table->decimal('tax_amount', 12, 2)->default(0)->comment('GST on this line');
             $table->decimal('line_total', 12, 2)->comment('quantity x unit_price - discount_amount');
             $table->decimal('unit_cost', 12, 2)->default(0)->comment('Cost of one unit at the moment of sale, for margin');
+            $table->foreignId('parent_order_item_id')->nullable()->comment('Return lines: the sold line returned; total returned qty never exceeds it, refund priced from its net price')->constrained('order_items', 'order_item_id')->restrictOnDelete();
             $table->boolean('is_restocked')->default(true)->comment('Return lines: false = damaged / expired, written off instead of going back to stock');
             $userAudit($table);
         });
 
-        Schema::create('invoices', function (Blueprint $table) use ($userAudit) {
+        Schema::create('invoices', function (Blueprint $table) use ($userAudit, $numbering) {
             $table->comment('Tax and commercial (export) invoices of an order; details come from the order snapshot');
             $table->id('invoice_id')->comment('Primary key');
             $table->foreignId('client_id')->comment('clients.client_id')->constrained('clients', 'client_id')->restrictOnDelete();
@@ -626,10 +726,14 @@ return new class extends Migration
             $table->foreignId('template_id')->nullable()->comment('templates.template_id it was rendered with')->constrained('templates', 'template_id')->nullOnDelete();
             $table->string('file_path')->nullable()->comment('Stored path of the generated PDF (never a URL)');
             $userAudit($table);
+            $table->enum('status', ['issued', 'cancelled'])->default('issued')->comment('cancelled keeps its number (GST); a correction is a credit note, never an edit');
+            $numbering($table);
             $table->unique(['business_id', 'invoice_type', 'invoice_no']);
+            $table->unique(['business_id', 'invoice_type', 'financial_year', 'sequence_no'], 'invoices_number_unique');
+            $table->unique(['order_id', 'invoice_type']); // one tax / commercial invoice per order, even on a double click
         });
 
-        Schema::create('credit_notes', function (Blueprint $table) use ($userAudit) {
+        Schema::create('credit_notes', function (Blueprint $table) use ($userAudit, $numbering) {
             $table->comment('Store credit of a customer (sales return or goodwill); used up as a payment on later orders');
             $table->id('credit_note_id')->comment('Primary key');
             $table->foreignId('client_id')->comment('clients.client_id')->constrained('clients', 'client_id')->restrictOnDelete();
@@ -646,9 +750,12 @@ return new class extends Migration
             $table->foreignId('template_id')->nullable()->comment('templates.template_id its document was rendered with')->constrained('templates', 'template_id')->nullOnDelete();
             $table->string('remarks')->nullable()->comment('Free-text remarks');
             $userAudit($table);
+            $numbering($table);
             $table->unique(['business_id', 'credit_note_no']);
+            $table->unique(['business_id', 'financial_year', 'sequence_no']);
             $table->index(['party_id', 'status']);
         });
+        $check('credit_notes', 'used_within_amount', 'used_amount >= 0 AND used_amount <= amount');
 
         Schema::create('payments', function (Blueprint $table) use ($userAudit) {
             $table->comment('Money received from customers and paid to suppliers / referrers; several part payments per order or purchase allowed');
@@ -663,13 +770,17 @@ return new class extends Migration
             $table->enum('payment_method', ['cash', 'upi', 'card', 'bank', 'gateway', 'credit_note', 'other'])->comment('How it was paid; gateway = payment link / payout through the client\'s own gateway');
             $table->foreignId('credit_note_id')->nullable()->comment('credit_notes.credit_note_id used (payment_method credit_note)')->constrained('credit_notes', 'credit_note_id')->restrictOnDelete();
             $table->string('transaction_reference', 100)->nullable()->comment('UTR / cheque / card / gateway payment id');
+            $table->foreignId('reversed_payment_id')->nullable()->comment('A reversal: the payment it cancels (payments are insert-only; a mistake is a new opposite row, needs Approve on Payments)')->constrained('payments', 'payment_id')->restrictOnDelete();
+            $table->string('idempotency_key', 36)->nullable()->comment('UUID sent by the app; a retried request finds the first payment instead of recording it twice');
             $table->date('payment_date')->comment('Date of payment');
             $table->string('remarks')->nullable()->comment('Free-text remarks');
             $userAudit($table);
             $table->index(['business_id', 'payment_date']);
             $table->index(['business_id', 'party_id']);
             $table->index(['reference_type', 'reference_id']);
+            $table->unique(['business_id', 'idempotency_key']);
         });
+        $check('payments', 'amount_positive', 'amount > 0');
 
         Schema::create('commissions', function (Blueprint $table) use ($userAudit) {
             $table->comment('Commission set by hand on an order (who + how much); internal, never printed; payable once the order is fully paid');
@@ -695,6 +806,7 @@ return new class extends Migration
             $table->foreignId('business_id')->comment('businesses.business_id')->constrained('businesses', 'business_id')->restrictOnDelete();
             $table->foreignId('party_id')->nullable()->comment('parties.party_id it was sent to')->constrained('parties', 'party_id')->restrictOnDelete();
             $table->foreignId('order_id')->nullable()->comment('orders.order_id it collects for; NULL = on-account')->constrained('orders', 'order_id')->restrictOnDelete();
+            $table->foreignId('client_integration_id')->comment('client_integrations.client_integration_id that created it; its secret, and only its, verifies the webhook')->constrained('client_integrations', 'client_integration_id')->restrictOnDelete();
             $table->string('gateway', 20)->comment('razorpay or phonepe (a client_integrations provider)');
             $table->string('gateway_link_id', 100)->nullable()->comment('Link id returned by the gateway');
             $table->string('short_url')->nullable()->comment('Link the customer opens');
@@ -731,7 +843,7 @@ return new class extends Migration
         // LEVEL 5 · LOGS — audit trail and notifications (no foreign keys except audit columns)
         // ====================================================================================================
 
-        Schema::create('z_application_log', function (Blueprint $table) use ($userAudit) {
+        Schema::create('application_logs', function (Blueprint $table) use ($userAudit) {
             $table->comment('Application-level audit trail: every important change, by a user or an admin');
             $table->id('application_log_id')->comment('Primary key');
             $table->unsignedBigInteger('client_id')->nullable()->comment('clients.client_id where it happened');
@@ -777,13 +889,13 @@ return new class extends Migration
             $table->index(['status', 'created_at']);
             $table->index('created_at'); // housekeeping retention
         });
-        DB::statement('ALTER TABLE notifications ADD CONSTRAINT notifications_recipient_lowercase CHECK (MD5(recipient) = MD5(LOWER(recipient)))');
+        $lowercase('notifications', 'recipient');
     }
 
     public function down(): void
     {
         Schema::dropIfExists('notifications');
-        Schema::dropIfExists('z_application_log');
+        Schema::dropIfExists('application_logs');
         Schema::dropIfExists('expenses');
         Schema::dropIfExists('payment_links');
         Schema::dropIfExists('commissions');
@@ -812,14 +924,20 @@ return new class extends Migration
         Schema::dropIfExists('businesses');
         Schema::dropIfExists('templates');
         Schema::dropIfExists('clients');
+        Schema::dropIfExists('oauth_refresh_tokens');
+        Schema::dropIfExists('oauth_access_tokens');
+        Schema::dropIfExists('oauth_clients');
         Schema::dropIfExists('users');
         Schema::dropIfExists('plans');
+        Schema::dropIfExists('cron_logs');
+        Schema::dropIfExists('cron_masters');
         Schema::dropIfExists('system_configs');
         Schema::dropIfExists('otps');
-        Schema::dropIfExists('admin_password_reset_tokens');
-        Schema::dropIfExists('admin_devices');
-        Schema::dropIfExists('cron_logs');
-        Schema::dropIfExists('crons');
         Schema::dropIfExists('admins');
+        Schema::dropIfExists('failed_jobs');
+        Schema::dropIfExists('jobs');
+        Schema::dropIfExists('cache_locks');
+        Schema::dropIfExists('cache');
+        Schema::dropIfExists('sessions');
     }
 };

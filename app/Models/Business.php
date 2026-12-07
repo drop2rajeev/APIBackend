@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Casts\Attribute;
+use App\Traits\LowercaseAttributes;
+use App\Traits\UniqueCode;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -14,17 +15,19 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class Business extends Model
 {
-    use SoftDeletes;
+    use LowercaseAttributes, SoftDeletes, UniqueCode;
 
     /** @var string */
     protected $primaryKey = 'business_id';
 
     protected $guarded = ['business_id'];
 
-    /** Saved lowercase and trimmed; the DB CHECK constraint rejects any capital letter. */
-    protected function email(): Attribute
+    /** @var list<string> */
+    protected array $lowercase = ['email'];
+
+    protected static function booted(): void
     {
-        return Attribute::set(static fn (?string $value): ?string => $value === null ? null : mb_strtolower(trim($value)));
+        self::lockCodes(['business_code' => 6]);
     }
 
     protected function casts(): array

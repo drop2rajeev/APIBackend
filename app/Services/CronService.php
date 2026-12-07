@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\ApplicationLog;
-use App\Models\Cron;
 use App\Models\CronLog;
+use App\Models\CronMaster;
 use App\Models\FailedJob;
 use App\Models\Notification;
+use App\Traits\DeletesInBatches;
 use App\Traits\UsesHandlers;
 use Cron\CronExpression;
 use Exception;
@@ -18,7 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
+use Laravel\Passport\Passport;
 use Symfony\Component\Process\Process;
 use Throwable;
 
@@ -28,31 +29,31 @@ use Throwable;
  */
 final class CronService
 {
-    use UsesHandlers;
+    use DeletesInBatches, UsesHandlers;
 
-    /** Commands that wipe data, change keys, stop the app, never return, print secrets or overwrite code / config; refused from the panel. */
-    public const array BLOCKED_COMMANDS = [
-        'migrate:fresh', 'migrate:reset', 'migrate:rollback', 'migrate:refresh', 'db:wipe', 'db:seed', 'db',
-        'key:generate', 'down', 'up', 'tinker', 'serve', 'env', 'env:decrypt', 'env:encrypt', 'config:show',
-        'queue:work', 'queue:listen', 'queue:flush', 'queue:clear', 'schedule:run', 'schedule:work', 'schedule:test',
-        'octane:start', 'horizon', 'admin:create', 'passport:keys', 'passport:install', 'passport:client',
-        'schema:dump', 'vendor:publish', 'storage:unlink',
+    /** Framework commands the panel may run, each with the only options it accepts; everything else from Laravel / vendors is refused (an allowlist, so new vendor commands are never runnable by accident). */
+    private const array ALLOWED_FRAMEWORK = [
+        'about' => ['--only'], 'migrate' => ['--force', '--step'], 'migrate:status' => [],
+        'queue:restart' => [], 'queue:prune-failed' => ['--hours'], 'queue:prune-batches' => ['--hours'], 'model:prune' => [],
+        'optimize' => [], 'config:cache' => [], 'route:cache' => [], 'view:cache' => [], 'event:cache' => [],
+        'config:clear' => [], 'route:clear' => [], 'view:clear' => [], 'event:clear' => [],
+        'route:list' => ['--method', '--name', '--except-vendor'], 'schedule:list' => [], 'auth:clear-resets' => [],
     ];
 
-    /** Whole families: code generators, installers and stub / lang publishers write into the codebase. */
-    private const array BLOCKED_PREFIXES = ['make:', 'install:', 'stub:', 'lang:', 'boost:'];
+    /** The app's own commands that only an operator on the server may run (they create or verify super admins). */
+    private const array SERVER_ONLY = ['admin:create', 'admin:verify'];
 
-    /** Options that point a command at another file, database or environment, or skip its production safety prompt for seeding. */
+    /** Options that point any command at another file, database or environment. */
     private const array BLOCKED_OPTIONS = ['--path', '--realpath', '--database', '--env', '--seed', '--seeder', '--prune'];
 
     /** Output kept per run; longer output keeps its tail, where errors are. */
     private const int OUTPUT_LIMIT = 65536;
 
-    /** Called from routes/console.php on every scheduler tick; Cron::cached() keeps the tick off the DB. */
+    /** Called from routes/console.php on every scheduler tick; CronMaster::cached() keeps the tick off the DB. */
     public function registerSchedule(Schedule $schedule): void
     {
         try {
-            $crons = Cron::cached()->where('is_active', true);
+            $crons = CronMaster::cached()->where('is_active', true);
 
             foreach ($crons as $cron) {
                 $expression = $this->expression($cron->frequency, $cron->schedule_config ?? []);
@@ -63,7 +64,7 @@ final class CronService
 
                 // Each word quoted on its own: even a row edited directly in the DB cannot inject a shell command.
                 $words = array_map(escapeshellarg(...), [...preg_split('/\s+/', trim($cron->command)), '--no-interaction']);
-                $event = $schedule->command(implode(' ', $words))->cron($expression)->name("cron-{$cron->cron_id}")->storeOutput();
+                $event = $schedule->command(implode(' ', $words))->cron($expression)->name("cron-{$cron->cron_master_id}")->storeOutput();
 
                 if ($cron->without_overlapping) {
                     $event->withoutOverlapping($this->lockMinutes($expression));
@@ -73,9 +74,9 @@ final class CronService
                     $event->runInBackground();
                 }
 
-                $event->before(fn () => $this->startLog($cron->cron_id, $cron->command, 'schedule', null))
-                    ->onSuccess(fn () => $this->finishScheduled($cron->cron_id, true, $event))
-                    ->onFailure(fn () => $this->finishScheduled($cron->cron_id, false, $event));
+                $event->before(fn () => $this->startLog($cron->cron_master_id, $cron->command, 'schedule', null))
+                    ->onSuccess(fn () => $this->finishScheduled($cron->cron_master_id, true, $event))
+                    ->onFailure(fn () => $this->finishScheduled($cron->cron_master_id, false, $event));
             }
         } catch (Throwable $e) {
             // A missing table (fresh install) or a cache outage must never stop the rest of the schedule.
@@ -85,7 +86,7 @@ final class CronService
 
     /**
      * @author  Rajeev Prakash
-     * @purpose Daily upkeep (app:housekeeping): fail runs whose worker died, then delete logs past APP_SETTINGS.retention in small batches.
+     * @purpose Daily upkeep (app:housekeeping): fail runs whose worker died, delete dead API sign-ins, then delete logs past APP_SETTINGS.retention in small batches.
      *
      * @return array<string, int> rows touched per step
      */
@@ -99,30 +100,24 @@ final class CronService
                 ->where(fn ($q) => $q->where(fn ($m) => $m->where('trigger_type', 'manual')->where('updated_at', '<', now()->subMinutes(5)))
                     ->orWhere(fn ($s) => $s->where('trigger_type', 'schedule')->where('started_at', '<', now()->subDay())))
                 ->update(['status' => 'failed', 'finished_at' => now(), 'pid' => null, 'error_text' => 'The worker running this stopped responding (worker restarted or timed out).']),
-            'cron_logs' => $this->deleteOlderThan(CronLog::query(), 'created_at', $days('cron_logs_days', 90)),
-            'failed_jobs' => $this->deleteOlderThan(FailedJob::query(), 'failed_at', $days('failed_jobs_days', 30)),
-            'notifications' => $this->deleteOlderThan(Notification::query(), 'created_at', $days('notifications_days', 180)),
+            // Replaces passport:purge, which also clears the auth-code table this app does not have; refresh tokens first, so a token with a live one stays.
+            'oauth_refresh_tokens' => Passport::refreshToken()->newQuery()->where(fn ($q) => $q->where('revoked', true)->orWhere('expires_at', '<', now()))->delete(),
+            'oauth_access_tokens' => Passport::token()->newQuery()->where(fn ($q) => $q->where('revoked', true)->orWhere('expires_at', '<', now()))->whereDoesntHave('refreshToken')->delete(),
+            'cron_logs' => $this->deleteOlderThanDays(CronLog::query(), 'created_at', $days('cron_logs_days', 90)),
+            'failed_jobs' => $this->deleteOlderThanDays(FailedJob::query(), 'failed_at', $days('failed_jobs_days', 30)),
+            'notifications' => $this->deleteOlderThanDays(Notification::query(), 'created_at', $days('notifications_days', 180)),
             // Admin-panel trail only; the client portals' business history follows its own rules.
-            'admin_audit_log' => $this->deleteOlderThan(ApplicationLog::query()->whereIn('module_name', array_keys(ApplicationLog::ADMIN_MODULES)), 'created_at', $days('audit_days', 365)),
+            'admin_audit_log' => $this->deleteOlderThanDays(ApplicationLog::query()->whereIn('module_name', array_keys(ApplicationLog::ADMIN_MODULES)), 'created_at', $days('audit_days', 365)),
         ];
 
-        Cron::query()->where('last_status', 'running')->whereDoesntHave('logs', fn ($q) => $q->where('status', 'running'))->update(['last_status' => 'failed']);
+        CronMaster::query()->where('last_status', 'running')->whereDoesntHave('logs', fn ($q) => $q->where('status', 'running'))->update(['last_status' => 'failed']);
 
         return $done;
     }
 
-    /** Deletes in batches of 1000 by primary key, so a big backlog never locks the table or one long transaction. */
-    private function deleteOlderThan(Builder $query, string $column, int $days): int
+    private function deleteOlderThanDays(Builder $query, string $column, int $days): int
     {
-        $model = $query->getModel();
-        $deleted = 0;
-
-        do {
-            $ids = (clone $query)->where($column, '<', now()->subDays($days))->orderBy($model->getKeyName())->limit(1000)->pluck($model->getKeyName());
-            $deleted += $ids->isEmpty() ? 0 : $model->newQuery()->whereKey($ids)->delete();
-        } while ($ids->count() === 1000);
-
-        return $deleted;
+        return $this->deleteInBatches($query->where($column, '<', now()->subDays($days)));
     }
 
     /** One 5-field cron expression for every frequency; null when the config is incomplete or invalid. */
@@ -142,7 +137,7 @@ final class CronService
         return $expression !== null && CronExpression::isValidExpression($expression) ? $expression : null;
     }
 
-    public function nextRunAt(Cron $cron): ?string
+    public function nextRunAt(CronMaster $cron): ?string
     {
         $expression = $this->expression($cron->frequency, $cron->schedule_config ?? []);
 
@@ -150,7 +145,7 @@ final class CronService
     }
 
     /** @return string[] the next $count run times, for the cron detail page. */
-    public function nextRunDates(Cron $cron, int $count = 5): array
+    public function nextRunDates(CronMaster $cron, int $count = 5): array
     {
         $expression = $this->expression($cron->frequency, $cron->schedule_config ?? []);
 
@@ -179,24 +174,36 @@ final class CronService
             throw new Exception("Unknown Artisan command [{$base}]. Only registered php artisan commands can run.", 422);
         }
 
-        if (in_array($base, self::BLOCKED_COMMANDS, true) || Str::startsWith($base, self::BLOCKED_PREFIXES)) {
-            throw new Exception(in_array($base, ['queue:work', 'queue:listen', 'horizon', 'schedule:work'], true)
+        if (! $this->isRunnable($base)) {
+            throw new Exception(in_array($base, ['queue:work', 'queue:listen', 'schedule:work'], true)
                 ? "[{$base}] runs forever and panel runs are carried out by the queue worker itself: start it on the server (see Server setup)."
-                : "[{$base}] is blocked from the admin panel: it can wipe data, expose secrets, change code or never finish.", 422);
+                : "[{$base}] is not allowed from the admin panel: only the app's own commands and a short list of safe Laravel ones can run here.", 422);
         }
 
+        $own = ! isset(self::ALLOWED_FRAMEWORK[$base]);
         foreach (array_slice(preg_split('/\s+/', trim($command)), 1) as $word) {
-            if (in_array(explode('=', $word)[0], self::BLOCKED_OPTIONS, true)) {
-                throw new Exception('The option ' . explode('=', $word)[0] . ' is not allowed from the admin panel.', 422);
+            $option = explode('=', $word)[0];
+            // Own commands are this codebase, so only file / DB / env options are refused; framework ones accept just their listed options.
+            if (str_starts_with($option, '-') && (in_array($option, self::BLOCKED_OPTIONS, true) || (! $own && ! in_array($option, self::ALLOWED_FRAMEWORK[$base], true)))) {
+                throw new Exception("The option {$option} is not allowed from the admin panel.", 422);
             }
         }
+    }
+
+    /** The app's own commands (App\ classes and routes/console.php closures) except SERVER_ONLY, plus ALLOWED_FRAMEWORK. */
+    private function isRunnable(string $name): bool
+    {
+        $command = Artisan::all()[$name] ?? null;
+        $own = $command !== null && (str_starts_with($command::class, 'App\\') || str_contains($command::class, 'ClosureCommand'));
+
+        return isset(self::ALLOWED_FRAMEWORK[$name]) || ($own && ! $command->isHidden() && ! in_array($name, self::SERVER_ONLY, true));
     }
 
     /** @return array<int, array{name: string, description: string}> suggestions for the command field: the app's own commands first, then Laravel's. */
     public function availableCommands(): array
     {
         return Cache::remember('crons:commands', now()->addHour(), fn (): array => collect(Artisan::all())
-            ->reject(fn ($command, string $name): bool => $command->isHidden() || in_array($name, self::BLOCKED_COMMANDS, true) || Str::startsWith($name, self::BLOCKED_PREFIXES))
+            ->filter(fn ($command, string $name): bool => ! $command->isHidden() && $this->isRunnable($name))
             ->map(fn ($command, string $name): array => ['name' => $name, 'description' => (string) $command->getDescription(), 'own' => str_starts_with($command::class, 'App\\') || str_contains($command::class, 'ClosureCommand')])
             ->sortBy([['own', 'desc'], ['name', 'asc']])
             ->values()
@@ -209,12 +216,12 @@ final class CronService
      *
      * @throws Exception 422 when the command is unknown or blocked
      */
-    public function runManually(string $command, ?Cron $cron, int $adminId): CronLog
+    public function runManually(string $command, ?CronMaster $cron, int $adminId): CronLog
     {
         $this->assertRunnable($command);
 
         $log = CronLog::query()->create([
-            'cron_id' => $cron?->cron_id,
+            'cron_master_id' => $cron?->cron_master_id,
             'command' => trim($command),
             'trigger_type' => 'manual',
             'status' => 'queued',
@@ -250,7 +257,7 @@ final class CronService
         }
 
         $log->forceFill(['pid' => $process->getPid()])->save();
-        $this->markCronRunning($log->cron_id);
+        $this->markCronRunning($log->cron_master_id);
         $peakKb = 0;
         $lastFlush = 0.0;
 
@@ -305,7 +312,7 @@ final class CronService
     private function startLog(int $cronId, string $command, string $trigger, ?int $adminId): void
     {
         CronLog::query()->create([
-            'cron_id' => $cronId,
+            'cron_master_id' => $cronId,
             'command' => $command,
             'trigger_type' => $trigger,
             'status' => 'running',
@@ -318,7 +325,7 @@ final class CronService
     /** The scheduler's success / failure hook: closes the newest running scheduled log of that cron (never a manual run of it). */
     private function finishScheduled(int $cronId, bool $success, Event $event): void
     {
-        $log = CronLog::query()->where('cron_id', $cronId)->where('trigger_type', 'schedule')->where('status', 'running')->latest('cron_log_id')->first();
+        $log = CronLog::query()->where('cron_master_id', $cronId)->where('trigger_type', 'schedule')->where('status', 'running')->latest('cron_log_id')->first();
 
         if ($log instanceof CronLog) {
             $output = is_readable((string) $event->output) ? (string) file_get_contents($event->output) : '';
@@ -343,12 +350,13 @@ final class CronService
             'pid' => null,
         ])->save();
 
-        $cron = $log->cron_id === null ? null : Cron::query()->find($log->cron_id);
+        // is_one_time / is_active from the cached registry (toggling them flushes it), so closing a run reads no cron row.
+        $cron = $log->cron_master_id === null ? null : CronMaster::cached()->firstWhere('cron_master_id', $log->cron_master_id);
 
-        if ($cron instanceof Cron) {
+        if ($cron instanceof CronMaster) {
             // One UPDATE computed by the database, so two runs finishing together cannot lose a count.
             $avg = $cron->getConnection()->raw('(coalesce(avg_duration_ms, 0) * total_runs + ' . $durationMs . ') / (total_runs + 1)');
-            Cron::query()->whereKey($cron->cron_id)->update([
+            CronMaster::query()->whereKey($cron->cron_master_id)->update([
                 'avg_duration_ms' => $avg,
                 'total_runs' => $cron->getConnection()->raw('total_runs + 1'),
                 'success_count' => $cron->getConnection()->raw('success_count + ' . ($status === 'success' ? 1 : 0)),
@@ -359,7 +367,7 @@ final class CronService
             ]);
 
             if ($cron->is_one_time) {
-                Cron::flushCache();
+                CronMaster::flushCache();
             }
         }
     }
@@ -380,7 +388,7 @@ final class CronService
     private function markCronRunning(?int $cronId): void
     {
         if ($cronId !== null) {
-            Cron::query()->whereKey($cronId)->update(['last_run_at' => now(), 'last_status' => 'running']);
+            CronMaster::query()->whereKey($cronId)->update(['last_run_at' => now(), 'last_status' => 'running']);
         }
     }
 

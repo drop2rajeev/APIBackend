@@ -47,8 +47,8 @@ final class MaintenanceController extends Controller
             'ends_at' => filled($data['ends_at'] ?? null) ? now()->parse($data['ends_at'])->toIso8601String() : null,
             'allow_app_ids' => array_values($data['allow_app_ids'] ?? []),
         ];
-        $config = $this->systemConfig->setValue('APP_SETTINGS', $settings, isSystem: true, adminId: $request->user('admin')->admin_id);
-        ApplicationLog::record('maintenance', $request->boolean('enabled') ? 'switched_on' : 'switched_off', $config->config_id, ['changes' => ApplicationLog::changes($old, $settings['maintenance'])]);
+        $config = $this->systemConfig->setValue('APP_SETTINGS', $settings, adminId: $request->user('admin')->admin_id);
+        ApplicationLog::record('maintenance', $request->boolean('enabled') ? 'switched_on' : 'switched_off', $config->system_config_id, ['changes' => ApplicationLog::changes($old, $settings['maintenance'])]);
 
         return back()->with('status', $request->boolean('enabled') ? 'Maintenance is ON: the API answers 503 to every app not allowed below.' : 'Maintenance is OFF: the API is up.');
     }

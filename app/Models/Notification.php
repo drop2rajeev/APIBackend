@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Traits\LowercaseAttributes;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Notification extends Model
 {
+    use LowercaseAttributes;
+
     /** @var string */
     protected $primaryKey = 'notification_id';
 
@@ -24,11 +26,8 @@ class Notification extends Model
         return $query->where('admin_id', $adminId)->where('channel', 'push');
     }
 
-    /** Saved lowercase (it can be an email); the DB CHECK constraint rejects any capital letter. */
-    protected function recipient(): Attribute
-    {
-        return Attribute::set(static fn (?string $value): ?string => $value === null ? null : mb_strtolower(trim($value)));
-    }
+    /** @var list<string> */
+    protected array $lowercase = ['recipient'];
 
     protected function casts(): array
     {

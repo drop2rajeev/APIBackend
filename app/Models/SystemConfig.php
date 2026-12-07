@@ -16,9 +16,9 @@ class SystemConfig extends Model
     use CachedModel;
 
     /** @var string */
-    protected $primaryKey = 'config_id';
+    protected $primaryKey = 'system_config_id';
 
-    protected $guarded = ['config_id'];
+    protected $guarded = ['system_config_id'];
 
     /** The whole row as an array (config_value decoded); $fresh reads the DB instead of the cache. Empty array when the key does not exist. */
     public static function getValue(string $key, bool $fresh = false): array
@@ -36,14 +36,21 @@ class SystemConfig extends Model
         return $path === null ? ($value ?? $default) : data_get($value, $path, $default);
     }
 
+    /** The platform's copyright line for every app footer, email and document; clients can never change or hide it. */
+    public static function copyright(): string
+    {
+        $brand = (array) self::setting('APP_SETTINGS', 'brand', []);
+
+        return '© ' . now()->year . ' ' . ($brand['company_name'] ?? null ?: config('app.name')) . '. All rights reserved.';
+    }
+
     /** Create or update a config; a null argument leaves that field as it is. */
-    public static function setValue(string $key, ?array $value = null, ?string $description = null, ?bool $isSystem = null, ?int $adminId = null): self
+    public static function setValue(string $key, ?array $value = null, ?string $description = null, ?int $adminId = null): self
     {
         $config = self::query()->firstOrNew(['config_key' => $key]);
         $config->fill(array_filter([
             'config_value' => $value ?? ($config->exists ? null : []),
             'description' => $description,
-            'is_system' => $isSystem,
             ($config->exists ? 'updated_by' : 'created_by') => $adminId,
         ], static fn ($field): bool => $field !== null))->save();
 
@@ -60,6 +67,6 @@ class SystemConfig extends Model
 
     protected function casts(): array
     {
-        return ['config_value' => 'array', 'is_system' => 'boolean'];
+        return ['config_value' => 'array'];
     }
 }

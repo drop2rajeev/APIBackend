@@ -13,7 +13,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\ValidationException;
@@ -31,14 +30,23 @@ use Throwable;
  */
 final class AdminAuthController extends Controller
 {
-    private const string NO_ACCOUNT = 'No admin account is registered with this email address.';
+    /** One answer for unknown email, wrong password or wrong code, so the panel never reveals which admin emails exist. */
+    private const string NO_MATCH = 'These details do not match an active admin account.';
+
+    /** Hash of a random throw-away password, checked for unknown emails so both paths cost the same time. */
+    private const string DUMMY_HASH = '$2y$12$hWm7DAybzEaNwo1EgS1hdus.HwP8fQ/knQPNKAKC9aCAbwEraZIWO';
 
     private const string INACTIVE = 'Your admin account is inactive. Please contact the main administrator.';
 
-    /** Failed sign-ins allowed per email before it is locked for LOCK_SECONDS, whatever IP they come from. */
+    /** Failed sign-ins allowed per email from one IP, and per email from all IPs (guessing spread over many IPs), before a LOCK_SECONDS pause. */
     private const int MAX_ATTEMPTS = 5;
 
+    private const int MAX_ATTEMPTS_ALL_IPS = 20;
+
     private const int LOCK_SECONDS = 900;
+
+    /** Validity of a password reset code. */
+    private const int RESET_MINUTES = 15;
 
     /** Social providers the panel supports; each shows only when enabled in the LOGIN system config and fully configured. */
     private const array SOCIAL_PROVIDERS = ['google' => GoogleProvider::class, 'github' => GithubProvider::class];
@@ -66,22 +74,19 @@ final class AdminAuthController extends Controller
     {
         abort_unless($this->otpLoginChannels() !== [], 404);
         $data = $request->validate(['email' => ['required', 'email', 'max:150'], 'channel' => ['required', 'in:' . implode(',', $this->otpLoginChannels())]]);
-        $email = mb_strtolower(trim($data['email']));
+        $email = Admin::lower($data['email']);
 
         $this->assertNotLocked($email);
         $admin = Admin::query()->where('email', $email)->first();
-
-        if (! $admin instanceof Admin || ! $admin->is_active) {
-            RateLimiter::hit($this->lockKey($email), self::LOCK_SECONDS);
-            ApplicationLog::record('admin_auth', 'login_failed', $admin?->admin_id, ['email' => $email, 'method' => 'otp', 'reason' => $admin ? 'inactive' : 'no_account'], $admin?->admin_id);
-            throw ValidationException::withMessages(['email' => $admin ? self::INACTIVE : self::NO_ACCOUNT]);
-        }
-
-        if ($data['channel'] === 'sms' && blank($admin->phone)) {
-            throw ValidationException::withMessages(['channel' => 'No mobile number is saved for this account. Choose email instead.']);
-        }
-
         $request->session()->put('admin_otp', ['email' => $email, 'channel' => $data['channel']]);
+
+        // Unknown, inactive or no mobile: the same "code sent" answer as a real send, and nothing is sent.
+        if (! $admin instanceof Admin || ! $admin->is_active || ($data['channel'] === 'sms' && blank($admin->phone))) {
+            $this->hitLock($email);
+            ApplicationLog::record('admin_auth', 'login_failed', $admin?->admin_id, ['email' => $email, 'method' => 'otp', 'reason' => $admin ? ($admin->is_active ? 'no_phone' : 'inactive') : 'no_account'], $admin?->admin_id);
+
+            return redirect()->route('admin.login.otp.verify')->with('status', $this->otpSentMessage());
+        }
 
         return $this->sendLoginOtp($admin, $data['channel']);
     }
@@ -89,16 +94,18 @@ final class AdminAuthController extends Controller
     public function showOtpVerify(Request $request): View|RedirectResponse
     {
         $pending = $request->session()->get('admin_otp');
-        $admin = $pending ? Admin::query()->where('email', $pending['email'])->first() : null;
 
-        if (! $admin instanceof Admin) {
+        if ($pending === null) {
             return redirect()->route('admin.login.otp');
         }
 
+        $admin = Admin::query()->where('email', $pending['email'])->where('is_active', true)->first();
+        $phone = $admin instanceof Admin ? (string) $admin->phone : '';
+
         return view('admin.otp-verify', [
-            'destination' => $this->mask($pending['channel'] === 'sms' ? (string) $admin->phone : $admin->email),
+            'destination' => $pending['channel'] === 'sms' ? ($phone === '' ? 'your mobile' : $this->mask($phone)) : $this->mask($pending['email']),
             'channel' => $pending['channel'],
-            'resendIn' => $this->otpHandler->secondsUntilNextOtp($admin->email, $this->otpHandler::TYPE_ADMIN_LOGIN),
+            'resendIn' => $this->otpHandler->secondsUntilNextOtp($pending['email'], $this->otpHandler::TYPE_ADMIN_LOGIN),
         ]);
     }
 
@@ -107,7 +114,11 @@ final class AdminAuthController extends Controller
         $pending = $request->session()->get('admin_otp');
         $admin = $pending ? Admin::query()->where('email', $pending['email'])->where('is_active', true)->first() : null;
 
-        return $admin instanceof Admin ? $this->sendLoginOtp($admin, $pending['channel']) : redirect()->route('admin.login.otp');
+        if ($pending === null) {
+            return redirect()->route('admin.login.otp');
+        }
+
+        return $admin instanceof Admin ? $this->sendLoginOtp($admin, $pending['channel']) : redirect()->route('admin.login.otp.verify')->with('status', $this->otpSentMessage());
     }
 
     /** @throws ValidationException 422: locked email, wrong / expired code, or too many wrong codes */
@@ -117,11 +128,16 @@ final class AdminAuthController extends Controller
         $pending = $request->session()->get('admin_otp');
         $admin = $pending ? Admin::query()->where('email', $pending['email'])->where('is_active', true)->first() : null;
 
-        if (! $admin instanceof Admin) {
+        if ($pending === null) {
             return redirect()->route('admin.login.otp');
         }
 
-        $this->assertNotLocked($admin->email, 'code');
+        $this->assertNotLocked($pending['email'], 'code');
+
+        if (! $admin instanceof Admin) {
+            $this->hitLock($pending['email']);
+            throw ValidationException::withMessages(['code' => 'This code is wrong or has expired.']);
+        }
 
         try {
             $valid = $this->otpHandler->verify($admin->email, $this->otpHandler::TYPE_ADMIN_LOGIN, $code);
@@ -130,12 +146,12 @@ final class AdminAuthController extends Controller
         }
 
         if (! $valid) {
-            RateLimiter::hit($this->lockKey($admin->email), self::LOCK_SECONDS);
+            $this->hitLock($admin->email);
             ApplicationLog::record('admin_auth', 'login_failed', $admin->admin_id, ['method' => 'otp', 'reason' => 'wrong_code'], $admin->admin_id);
             throw ValidationException::withMessages(['code' => 'This code is wrong or has expired.']);
         }
 
-        RateLimiter::clear($this->lockKey($admin->email));
+        $this->clearLock($admin->email);
         $request->session()->forget('admin_otp');
         Auth::guard('admin')->login($admin);
         $request->session()->regenerate();
@@ -154,7 +170,9 @@ final class AdminAuthController extends Controller
     public function socialCallback(string $provider): RedirectResponse
     {
         try {
-            $email = mb_strtolower(trim((string) $this->socialProvider($provider)->user()->getEmail()));
+            $socialUser = $this->socialProvider($provider)->user();
+            // Google can return an address it has not verified; only a verified one may match an admin (GitHub returns the verified primary).
+            $email = $provider === 'google' && ($socialUser->user['email_verified'] ?? false) !== true ? '' : Admin::lower((string) $socialUser->getEmail());
         } catch (Throwable) {
             return redirect()->route('admin.login')->withErrors(['email' => 'Could not sign in with ' . ucfirst($provider) . '. Please try again.']);
         }
@@ -165,8 +183,8 @@ final class AdminAuthController extends Controller
             ApplicationLog::record('admin_auth', 'login_failed', $admin?->admin_id, ['email' => $email, 'method' => $provider, 'reason' => $admin ? 'inactive' : 'no_account'], $admin?->admin_id);
 
             return redirect()->route('admin.login')->withErrors(['email' => $email === ''
-                ? 'Your ' . ucfirst($provider) . ' account did not share an email address.'
-                : ($admin instanceof Admin ? self::INACTIVE : self::NO_ACCOUNT)]);
+                ? 'Your ' . ucfirst($provider) . ' account did not share a verified email address.'
+                : 'This ' . ucfirst($provider) . ' account is not linked to an active admin.']);
         }
 
         Auth::guard('admin')->login($admin);
@@ -184,22 +202,18 @@ final class AdminAuthController extends Controller
             'password' => ['required', 'string', 'max:255'],
         ]);
 
-        $email = mb_strtolower(trim($credentials['email']));
-        $lockKey = $this->lockKey($email);
+        $email = Admin::lower($credentials['email']);
         $this->assertNotLocked($email);
 
         $admin = Admin::query()->where('email', $email)->first();
 
-        if (! $admin instanceof Admin) {
-            RateLimiter::hit($lockKey, self::LOCK_SECONDS);
-            ApplicationLog::record('admin_auth', 'login_failed', null, ['email' => $email, 'method' => 'password', 'reason' => 'no_account']);
-            throw ValidationException::withMessages(['email' => self::NO_ACCOUNT]);
-        }
+        // Hash checked even for an unknown email, so the response time does not reveal whether the admin exists.
+        $passwordOk = Hash::check($credentials['password'], $admin?->password ?? self::DUMMY_HASH);
 
-        if (! Hash::check($credentials['password'], $admin->password)) {
-            RateLimiter::hit($lockKey, self::LOCK_SECONDS);
-            ApplicationLog::record('admin_auth', 'login_failed', $admin->admin_id, ['method' => 'password', 'reason' => 'wrong_password'], $admin->admin_id);
-            throw ValidationException::withMessages(['password' => 'The password you entered is incorrect.']);
+        if (! $admin instanceof Admin || ! $passwordOk) {
+            $this->hitLock($email);
+            ApplicationLog::record('admin_auth', 'login_failed', $admin?->admin_id, ['email' => $email, 'method' => 'password', 'reason' => $admin ? 'wrong_password' : 'no_account'], $admin?->admin_id);
+            throw ValidationException::withMessages(['email' => self::NO_MATCH]);
         }
 
         // Checked after the password, so the account status is revealed only to someone who knows it.
@@ -208,7 +222,7 @@ final class AdminAuthController extends Controller
             throw ValidationException::withMessages(['email' => self::INACTIVE]);
         }
 
-        RateLimiter::clear($lockKey);
+        $this->clearLock($email);
         Auth::guard('admin')->login($admin);
         $request->session()->regenerate();
         ApplicationLog::record('admin_auth', 'login', $admin->admin_id, ['method' => 'password']);
@@ -231,57 +245,68 @@ final class AdminAuthController extends Controller
         return view('admin.forgot-password');
     }
 
-    /** @throws ValidationException 422: unknown email, inactive account, or a link requested too recently */
-    public function sendResetLink(Request $request): RedirectResponse
+    /** Same answer whether or not the email belongs to an active admin; a code goes out only when it does, and a send error (e.g. asked again too soon) is never shown, as it would prove the admin exists. */
+    public function sendResetCode(Request $request): RedirectResponse
     {
-        $email = mb_strtolower(trim($request->validate(['email' => ['required', 'email', 'max:150']])['email']));
-        $admin = Admin::query()->where('email', $email)->first();
+        $email = Admin::lower($request->validate(['email' => ['required', 'email', 'max:150']])['email']);
+        $admin = Admin::query()->where('email', $email)->where('is_active', true)->first();
+        $request->session()->put('admin_reset', $email);
 
-        if (! $admin instanceof Admin) {
-            throw ValidationException::withMessages(['email' => self::NO_ACCOUNT]);
+        if ($admin instanceof Admin) {
+            try {
+                $otp = $this->otpHandler->generate($email, $this->otpHandler::TYPE_ADMIN_RESET_PASSWORD, expiryMinutes: self::RESET_MINUTES)['code'];
+                $app = config('app.name');
+                $this->notificationHandler->notifyEmail("Your {$app} password reset code", $email, "{$otp} is your {$app} admin password reset code. It expires in " . self::RESET_MINUTES . ' minutes. If you did not ask for it, ignore this email.', emailType: 'text/plain', event: 'admin_reset_otp', secret: $otp);
+                ApplicationLog::record('admin_auth', 'reset_code_sent', $admin->admin_id, null, $admin->admin_id);
+            } catch (Exception $e) {
+                ApplicationLog::record('admin_auth', 'reset_code_failed', $admin->admin_id, ['reason' => $e->getMessage()], $admin->admin_id);
+            }
         }
 
-        if (! $admin->is_active) {
-            throw ValidationException::withMessages(['email' => self::INACTIVE]);
-        }
-
-        $status = Password::broker('admins')->sendResetLink(['email' => $email]);
-        ApplicationLog::record('admin_auth', 'reset_link_requested', $admin->admin_id, ['status' => $status], $admin->admin_id);
-
-        if ($status === Password::RESET_THROTTLED) {
-            throw ValidationException::withMessages(['email' => 'A reset link was sent just now. Please wait a minute before asking again.']);
-        }
-
-        return back()->with('status', "A password reset link has been sent to {$email}. It is valid for 30 minutes.");
+        return redirect()->route('admin.password.reset')->with('status', "If {$email} belongs to an active admin, a code has been sent. It is valid for " . self::RESET_MINUTES . ' minutes.');
     }
 
-    public function showResetPassword(Request $request, string $token): View
+    public function showResetPassword(Request $request): View|RedirectResponse
     {
-        return view('admin.reset-password', ['token' => $token, 'email' => (string) $request->query('email', '')]);
+        $email = $request->session()->get('admin_reset');
+
+        return $email === null ? redirect()->route('admin.password.request') : view('admin.reset-password', ['email' => $email]);
     }
 
-    /** @throws ValidationException 422: invalid / expired link, or a weak new password */
+    /** @throws ValidationException 422: wrong / expired code, too many wrong codes (shared sign-in lock), or a weak new password */
     public function resetPassword(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'token' => ['required', 'string'],
-            'email' => ['required', 'email', 'max:150'],
+            'code' => ['required', 'string', 'max:10'],
             'password' => ['required', 'confirmed', PasswordRule::min(12)->mixedCase()->numbers()->symbols()],
         ]);
-        $data['email'] = mb_strtolower(trim($data['email']));
+        $email = $request->session()->get('admin_reset');
 
-        $status = Password::broker('admins')->reset($data, static function (Admin $admin, string $password): void {
-            $admin->forceFill(['password' => $password])->save();
-            ApplicationLog::record('admin_auth', 'password_reset', $admin->admin_id, null, $admin->admin_id);
-        });
-
-        if ($status !== Password::PASSWORD_RESET) {
-            throw ValidationException::withMessages([
-                'email' => $status === Password::INVALID_USER ? self::NO_ACCOUNT : 'This reset link is invalid or has expired. Please request a new one.',
-            ]);
+        if ($email === null) {
+            return redirect()->route('admin.password.request');
         }
 
-        return redirect()->route('admin.login')->with('status', 'Your password has been reset. Please log in with the new password.');
+        $this->assertNotLocked($email, 'code');
+        $admin = Admin::query()->where('email', $email)->where('is_active', true)->first();
+
+        try {
+            $valid = $admin instanceof Admin && $this->otpHandler->verify($email, $this->otpHandler::TYPE_ADMIN_RESET_PASSWORD, $data['code']);
+        } catch (Exception $e) {
+            throw ValidationException::withMessages(['code' => $e->getMessage()]);
+        }
+
+        if (! $valid) {
+            $this->hitLock($email);
+            throw ValidationException::withMessages(['code' => 'This code is wrong or has expired.']);
+        }
+
+        $this->clearLock($email);
+        $request->session()->forget('admin_reset');
+        $admin->forceFill(['password' => $data['password']])->save();
+        $admin->endSessions();
+        ApplicationLog::record('admin_auth', 'password_reset', $admin->admin_id, null, $admin->admin_id);
+
+        return redirect()->route('admin.login')->with('status', 'Your password has been reset and every other session signed out. Please log in with the new password.');
     }
 
     public function showConfirmPassword(): View
@@ -326,19 +351,40 @@ final class AdminAuthController extends Controller
         return back()->with('status', "A new verification link has been sent to {$request->user()->email}. It is valid for 60 minutes.");
     }
 
-    /** Password and OTP sign-in share one counter per email, on top of the per-IP route throttles, so guessing spread over many IPs is stopped too. */
-    private function lockKey(string $email): string
+    /** Password and OTP sign-in share two counters: email + IP (locks one attacker fast) and email alone (a looser cap, so a stranger cannot lock a real admin out). */
+    private function lockKeys(string $email): array
     {
-        return 'admin-login:' . sha1($email);
+        return ['admin-login:' . sha1($email . '|' . request()->ip()) => self::MAX_ATTEMPTS, 'admin-login:' . sha1($email) => self::MAX_ATTEMPTS_ALL_IPS];
+    }
+
+    private function hitLock(string $email): void
+    {
+        foreach (array_keys($this->lockKeys($email)) as $key) {
+            RateLimiter::hit($key, self::LOCK_SECONDS);
+        }
+    }
+
+    private function clearLock(string $email): void
+    {
+        foreach (array_keys($this->lockKeys($email)) as $key) {
+            RateLimiter::clear($key);
+        }
     }
 
     /** @throws ValidationException 422 while the email is locked */
     private function assertNotLocked(string $email, string $field = 'email'): void
     {
-        if (RateLimiter::tooManyAttempts($this->lockKey($email), self::MAX_ATTEMPTS)) {
-            ApplicationLog::record('admin_auth', 'login_locked', null, ['email' => $email]);
-            throw ValidationException::withMessages([$field => 'Too many failed sign-ins for this account. Try again in ' . max(1, (int) ceil(RateLimiter::availableIn($this->lockKey($email)) / 60)) . ' minute(s).']);
+        foreach ($this->lockKeys($email) as $key => $max) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
+                ApplicationLog::record('admin_auth', 'login_locked', null, ['email' => $email]);
+                throw ValidationException::withMessages([$field => 'Too many failed sign-ins. Try again in ' . max(1, (int) ceil(RateLimiter::availableIn($key) / 60)) . ' minute(s).']);
+            }
         }
+    }
+
+    private function otpSentMessage(): string
+    {
+        return 'If this matches an active admin, a ' . $this->otpHandler::DEFAULT_LENGTH . '-digit code has been sent. It is valid for ' . $this->otpHandler::EXPIRY_MINUTES . ' minutes.';
     }
 
     /** Sign-in OTP channels switched on in LOGIN.otp.admin, email first (MySQL JSON reorders keys); SMS only once its provider is ready. */
@@ -353,7 +399,7 @@ final class AdminAuthController extends Controller
     private function sendLoginOtp(Admin $admin, string $channel): RedirectResponse
     {
         try {
-            $otp = $this->otpHandler->generate($admin->email, $this->otpHandler::TYPE_ADMIN_LOGIN);
+            $otp = $this->otpHandler->generate($admin->email, $this->otpHandler::TYPE_ADMIN_LOGIN)['code'];
         } catch (Exception $e) {
             return redirect()->route('admin.login.otp.verify')->withErrors(['code' => $e->getMessage()]);
         }
@@ -369,7 +415,7 @@ final class AdminAuthController extends Controller
 
         ApplicationLog::record('admin_auth', 'otp_sent', $admin->admin_id, ['channel' => $channel], $admin->admin_id);
 
-        return redirect()->route('admin.login.otp.verify')->with('status', 'A ' . $this->otpHandler::DEFAULT_LENGTH . '-digit code has been sent. It is valid for ' . $this->otpHandler::EXPIRY_MINUTES . ' minutes.');
+        return redirect()->route('admin.login.otp.verify')->with('status', $this->otpSentMessage());
     }
 
     /** ra•••@example.com / •••••3210: enough to recognise, not to harvest. */

@@ -44,21 +44,38 @@
         ['Platform', [['notifications', 'Notifications log', 'send'], ['crons', 'Cron jobs', 'clock'], ['jobs', 'Queue jobs', 'server'], ['apps', 'Apps (OAuth)', 'key'], ['system-config', 'System config', 'settings'], ['cache', 'Cache (Redis)', 'database'], ['maintenance', 'Maintenance', 'alert']]],
         ['Security', [['admins', 'Admins', 'shield'], ['audit-log', 'Audit log', 'activity']]],
     ];
+    const COPYRIGHT = `© ${new Date().getFullYear()} BizDesk Technologies Pvt Ltd. All rights reserved.`;
     const BUSINESSES = [['all', 'All businesses'], ['12', 'Sharma Medicals'], ['15', 'Sharma Electricals'], ['18', 'City Tea House']];
+
+    // Employee portal: seeded departments, one digit per area in AREAS order (0 none, 1 view, 2 edit, 3 approve) + "Can see money".
+    const AREAS = ['sales', 'orders', 'customers', 'products', 'stock', 'purchases', 'vendors', 'payments', 'expenses', 'reports', 'staff', 'settings'];
+    const DEPTS = { sales: ['Sales counter', '222110020000', 0], warehouse: ['Warehouse', '010232100000', 0], accounts: ['Accounts', '011113233100', 1], management: ['Management', '332232121100', 0] };
+    const PAGE_AREA = { pos: 'sales', orders: 'orders', returns: 'orders', customers: 'customers', 'credit-notes': 'payments', 'payment-links': 'payments', payments: 'payments', products: 'products', stock: 'stock', vendors: 'vendors', purchases: 'purchases', expenses: 'expenses', commissions: 'money', reports: 'reports', employees: 'staff', settings: 'settings' };
+    const isEmp = () => document.body.dataset.app === 'employee' || params().get('portal') === 'employee';
+    const deptKey = () => (DEPTS[params().get('dept')] ? params().get('dept') : 'sales');
+    const lvl = (area) => {
+        const [, levels, money] = DEPTS[deptKey()];
+        return area === 'money' ? money : area === 'approve' ? +levels.includes('3') : +(levels[AREAS.indexOf(area)] ?? 0);
+    };
 
     const params = () => new URLSearchParams(location.search);
     const setParam = (key, value) => {
         const p = params();
         value === null || value === '' ? p.delete(key) : p.set(key, value);
         history.replaceState(null, '', `${location.pathname}${p.size ? '?' + p : ''}${location.hash}`);
-        document.querySelectorAll('a[data-keep]').forEach(keepParams);
+        keepAll();
     };
-    // Links keep the business in scope, like the Vue router does.
+    // Links keep the business in scope, like the Vue router does; in the employee portal every link stays in it.
     const keepParams = (a) => {
         const url = new URL(a.getAttribute('href'), location.href);
-        ['business', 'as'].forEach((key) => { if (params().get(key)) url.searchParams.set(key, params().get(key)); });
+        ['business', 'as', ...(isEmp() ? ['portal', 'dept'] : [])].forEach((key) => { if (params().get(key)) url.searchParams.set(key, params().get(key)); });
+        if (isEmp() && url.pathname.includes('/client/')) {
+            url.pathname = url.pathname.replace('/client/dashboard.html', '/employee/home.html');
+            if (url.pathname.includes('/client/')) url.searchParams.set('portal', 'employee');
+        }
         a.href = url.href;
     };
+    const keepAll = () => document.querySelectorAll(isEmp() ? 'a[href*=".html"]' : 'a[data-keep]').forEach(keepParams);
 
     // Theme: remembered per browser, follows the system on the first visit.
     const theme = localStorage.getItem('theme') ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
@@ -67,21 +84,42 @@
     function shell(body) {
         const app = body.dataset.app ?? 'client';
         const page = body.dataset.page;
-        const nav = (app === 'admin' ? ADMIN_NAV : CLIENT_NAV).map(([group, items]) => `
+        const emp = isEmp();
+        // Employee pages live in employee/, shared work screens in client/.
+        const [C, E] = app === 'employee' ? ['../client/', ''] : ['', '../employee/'];
+        const groups = emp
+            ? [['', [['home', 'Home', 'home', 0, 0, E], ...(lvl('approve') ? [['approvals', 'Approvals', 'check', 5, 0, E]] : [])]],
+                ...CLIENT_NAV.slice(1).map(([g, items]) => [g, items.filter(([id]) => lvl(PAGE_AREA[id]) >= (id === 'pos' ? 2 : 1)).map(([id, label, ic, count]) => [id, label, ic, count, 0, C])]),
+                ['Me', [['profile', 'My profile', 'user', 0, 0, E]]]].filter(([, items]) => items.length)
+            : app === 'admin' ? ADMIN_NAV : CLIENT_NAV;
+        const nav = groups.map(([group, items]) => `
             ${group ? `<div class="nav-group">${group}</div>` : ''}
-            <nav class="nav">${items.map(([id, label, ic, count, owner]) => `<a data-keep href="${id}.html" class="${id === page ? 'active' : ''}${owner ? ' ' + ['', 'owner-only', 'account-only', 'partner-only'][owner] : ''}">${icon(ic)}${label}${count ? `<span class="count">${count}</span>` : ''}</a>`).join('')}</nav>`).join('');
-        const biz = params().get('business') ?? 'all';
-        const bizName = (BUSINESSES.find(([id]) => id === biz) ?? BUSINESSES[0])[1];
+            <nav class="nav">${items.map(([id, label, ic, count, owner, dir = '']) => `<a data-keep href="${dir}${id}.html" class="${id === page ? 'active' : ''}${owner ? ' ' + ['', 'owner-only', 'account-only', 'partner-only'][owner] : ''}">${icon(ic)}${label}${count ? `<span class="count">${count}</span>` : ''}</a>`).join('')}</nav>`).join('');
+        // Employees only see the businesses of this client they work in; no "All businesses".
+        const bizList = emp ? BUSINESSES.filter(([id]) => id === '12' || id === '18') : BUSINESSES;
+        const biz = params().get('business') ?? (emp ? '12' : 'all');
+        const bizName = (bizList.find(([id]) => id === biz) ?? bizList[0])[1];
+        const preview = emp
+            ? `<div class="seg hide-sm" data-param="dept" id="dept-seg" title="Preview department (?dept=)">${Object.entries(DEPTS).map(([k, [n]]) => `<button data-value="${k}"${k === 'sales' ? ' class="active"' : ''}>${n}</button>`).join('')}</div>`
+            : `<div class="seg hide-sm" data-param="as" title="Preview what each person sees"><button data-value="owner" class="active">Owner</button><button data-value="partner">Partner</button><button data-value="accountant">Accountant</button><button data-value="staff">Staff</button></div>`;
+        const me = emp
+            ? [['Priya Mehta', `${DEPTS[deptKey()][0]} · ${bizName}`], `<a href="${E}profile.html">${icon('user')}My profile</a><a href="${E}choose-business.html">${icon('building')}Switch business</a><a href="${E}login.html">${icon('logout')}Sign out</a>`]
+            : app === 'admin'
+                ? [['Super Admin', 'admin@example.test'], `<a href="login.html">${icon('logout')}Sign out</a>`]
+                : [['Rakesh Sharma', 'Owner · Sharma Group'], `<a href="settings.html?tab=profile">${icon('user')}My profile</a><a href="login.html">${icon('logout')}Sign out</a>`];
+        const bell = app === 'admin' ? ['New client registered · Sharma Group', 'Subscription payment ₹4,999 · City Tea House', 'Cron "housekeeping" failed']
+            : emp ? ['Held bill waiting 40 min · Counter 2', 'Low stock: Paracetamol 500 (4 left)', 'Your return request R-118 was approved']
+            : ['Low stock: Paracetamol 500 (4 left)', 'Payment received ₹1,250 · Link PL-0042', 'Subscription renews in 7 days'];
         const top = app === 'admin'
             ? `<div class="row"><span class="badge info">Super admin</span><span class="muted hide-sm">v1 · local</span></div>`
             : `<div class="dropdown">
                    <button class="biz-switch" data-toggle="#biz-menu">${icon('building')}<span>${bizName}</span>${icon('chev')}</button>
-                   <div class="dropdown-menu" id="biz-menu" hidden style="left:0;right:auto">${BUSINESSES.map(([id, name]) => `<button data-biz="${id}">${id === 'all' ? icon('grid') : icon('building')}${name}${id === biz ? ' ' + icon('check') : ''}</button>`).join('')}</div>
+                   <div class="dropdown-menu" id="biz-menu" hidden style="left:0;right:auto">${emp ? '<div class="t-sub" style="padding:6px 10px">My businesses</div>' : ''}${bizList.map(([id, name]) => `<button data-biz="${id}">${id === 'all' ? icon('grid') : icon('building')}${name}${id === biz ? ' ' + icon('check') : ''}</button>`).join('')}</div>
                </div>
-               <div class="seg hide-sm" data-param="as" title="Preview what each person sees"><button data-value="owner" class="active">Owner</button><button data-value="partner">Partner</button><button data-value="accountant">Accountant</button><button data-value="staff">Staff</button></div>
-               <form class="quick-sale" action="pos.html" data-keep-form>
+               ${preview}
+               ${!emp || lvl('sales') >= 2 ? `<form class="quick-sale" action="${C}pos.html" data-keep-form>
                    ${icon('phone')}<input name="mobile" inputmode="tel" maxlength="10" placeholder="Customer mobile to start a sale…" autocomplete="off"><kbd>/</kbd>
-               </form>`;
+               </form>` : ''}`;
 
         body.insertAdjacentHTML('afterbegin', `
             <aside class="side"><div class="brand"><div class="brand-mark">${app === 'admin' ? 'A' : 'B'}</div>${app === 'admin' ? 'BizDesk Admin' : 'BizDesk'}</div>${nav}</aside>
@@ -94,17 +132,14 @@
                         <button class="icon-btn" data-toggle="#bell" title="Notifications">${icon('bell')}<span class="dot">3</span></button>
                         <div class="dropdown-menu" id="bell" hidden style="width:320px">
                             <div class="row between" style="padding:6px 10px"><b>Notifications</b><a href="#">Mark all read</a></div>
-                            ${app === 'admin'
-                                ? ['New client registered · Sharma Group', 'Subscription payment ₹4,999 · City Tea House', 'Cron "housekeeping" failed'].map((t) => `<a href="#">${icon('bell')}<span>${t}<br><small>2 min ago</small></span></a>`).join('')
-                                : ['Low stock: Paracetamol 500 (4 left)', 'Payment received ₹1,250 · Link PL-0042', 'Subscription renews in 7 days'].map((t) => `<a href="#">${icon('bell')}<span>${t}<br><small>5 min ago</small></span></a>`).join('')}
+                            ${bell.map((t) => `<a href="#">${icon('bell')}<span>${t}<br><small>${app === 'admin' ? 2 : 5} min ago</small></span></a>`).join('')}
                         </div>
                     </div>
                     <div class="dropdown">
-                        <button class="icon-btn" data-toggle="#me" style="border:0;background:none"><span class="avatar">${app === 'admin' ? 'SA' : 'RS'}</span></button>
+                        <button class="icon-btn" data-toggle="#me" style="border:0;background:none"><span class="avatar">${me[0][0].split(' ').map((w) => w[0]).join('')}</span></button>
                         <div class="dropdown-menu" id="me" hidden>
-                            <div style="padding:8px 10px"><b>${app === 'admin' ? 'Super Admin' : 'Rakesh Sharma'}</b><br><small>${app === 'admin' ? 'admin@example.test' : 'Owner · Sharma Group'}</small></div>
-                            ${app === 'admin' ? '' : `<a href="settings.html?tab=profile">${icon('user')}My profile</a>`}
-                            <a href="${app === 'admin' ? 'login.html' : 'login.html'}">${icon('logout')}Sign out</a>
+                            <div style="padding:8px 10px"><b>${me[0][0]}</b><br><small>${me[0][1]}</small></div>
+                            ${me[1]}
                         </div>
                     </div>
                 </div>
@@ -114,6 +149,8 @@
     function wire() {
         const body = document.body;
         if (body.dataset.layout !== 'auth' && body.dataset.layout !== 'bare') shell(body);
+        // Copyright always names the platform company (Admin → System config → Brand); clients cannot change or hide it.
+        if (body.dataset.layout !== 'bare') (document.querySelector('.main') ?? body).insertAdjacentHTML('beforeend', `<footer class="app-foot">${COPYRIGHT}</footer>`);
         body.innerHTML = body.innerHTML.replace(/<i data-i="([a-z]+)"><\/i>/g, (_, n) => icon(n));
         viewAs(body);
 
@@ -177,11 +214,11 @@
         if (params().get('modal')) document.getElementById(params().get('modal'))?.removeAttribute('hidden');
         scanner();
         document.querySelectorAll('svg[data-ean]').forEach(drawEan13);
-        document.querySelector('[data-keep-form]')?.addEventListener('submit', (e) => {
-            const biz = params().get('business');
-            if (biz) e.target.insertAdjacentHTML('beforeend', `<input type="hidden" name="business" value="${biz}">`);
-        });
-        document.querySelectorAll('a[data-keep]').forEach(keepParams);
+        document.querySelectorAll('[data-keep-form]').forEach((f) => f.addEventListener('submit', (e) => {
+            ['business', ...(isEmp() ? ['dept'] : [])].forEach((key) => { if (params().get(key)) e.target.insertAdjacentHTML('beforeend', `<input type="hidden" name="${key}" value="${params().get(key)}">`); });
+            if (isEmp()) e.target.insertAdjacentHTML('beforeend', '<input type="hidden" name="portal" value="employee">');
+        }));
+        keepAll();
     }
 
     // Classes each preview hides: .owner-only = money (a whole column on a <th>), .partner-only = staff / settings / integrations, .account-only = billing, partners, deleting, keys.
@@ -193,14 +230,19 @@
                 if (th.classList.contains(cls)) table.querySelectorAll('tbody tr, tfoot tr').forEach((tr) => tr.children[i]?.classList.add(cls));
             }));
         });
-        const as = { employee: 'staff', partner: 'partner', accountant: 'accountant', staff: 'staff' }[params().get('as')] ?? 'owner';
+        // Employee: the department decides; Accounts has money on, so it previews like the accountant.
+        const as = isEmp() ? (lvl('money') ? 'accountant' : 'staff') : { employee: 'staff', partner: 'partner', accountant: 'accountant', staff: 'staff' }[params().get('as')] ?? 'owner';
         body.dataset.as = as;
+        // data-for="sales management": shown only to those departments (employee home, approvals).
+        if (isEmp()) document.querySelectorAll('[data-for]').forEach((el) => { el.style.display = el.dataset.for.split(' ').includes(deptKey()) ? '' : 'none'; });
         // data-owner-page = money page (open to accountant), ="partner" = staff / settings, ="account" = owner only.
         const page = body.dataset.ownerPage;
-        if (page !== undefined && HIDES[as].includes({ account: 'account-only', partner: 'partner-only' }[page] ?? 'owner-only')) {
-            document.querySelector('.main').innerHTML = `<div class="card empty" style="margin-top:40px">${icon('lock')}<h2 class="mt-s">Your access does not include this area</h2><p>Ask the owner to add it to your access. The API answers 403 here.</p><a class="btn mt" href="dashboard.html?as=${as}">Back to dashboard</a></div>`;
+        // Employee: a client page whose area the department lacks (dashboard, businesses, subscription have none) or an employee page with data-area.
+        const noArea = isEmp() && (body.dataset.area || (body.dataset.app !== 'employee' && body.dataset.page)) && !lvl(body.dataset.area ?? PAGE_AREA[body.dataset.page]);
+        if (noArea || (page !== undefined && HIDES[as].includes({ account: 'account-only', partner: 'partner-only' }[page] ?? 'owner-only'))) {
+            document.querySelector('.main').innerHTML = `<div class="card empty" style="margin-top:40px">${icon('lock')}<h2 class="mt-s">Your access does not include this area</h2><p>Ask the owner to add it to your access. The API answers 403 here.</p>${isEmp() ? `<a class="btn mt" href="${body.dataset.app === 'employee' ? '' : '../employee/'}home.html">Back to home</a>` : `<a class="btn mt" href="dashboard.html?as=${as}">Back to dashboard</a>`}</div>`;
         }
-        document.querySelector('[data-param="as"]')?.addEventListener('click', () => setTimeout(() => location.reload(), 0));
+        document.querySelector('[data-param="as"], #dept-seg')?.addEventListener('click', () => setTimeout(() => location.reload(), 0));
     }
 
     // Same shortcuts on every page; a page binds one with data-key="F2" (input → focus, anything else → click).
@@ -280,6 +322,6 @@
         svg.dataset.ean = code;
     }
 
-    window.Design = { icon, params, setParam, toast, drawEan13, eanCheck };
+    window.Design = { icon, params, setParam, toast, drawEan13, eanCheck, AREAS, DEPTS };
     document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', wire) : wire();
 })();

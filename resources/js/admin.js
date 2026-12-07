@@ -40,37 +40,6 @@ document.querySelectorAll('input[type="password"]').forEach((input) => {
     wrapper.appendChild(toggle);
 });
 
-// Push: only when the server printed the FCM config. The Firebase SDK is downloaded on demand, so pages stay light for everyone else.
-const fcmMeta = document.querySelector('meta[name="fcm-config"]');
-const enableBox = document.querySelector('[data-push-enable]');
-
-async function registerPush() {
-    const config = JSON.parse(fcmMeta.content);
-    const [{ initializeApp }, { getMessaging, getToken }] = await Promise.all([import('@firebase/app'), import('@firebase/messaging')]);
-    const worker = await navigator.serviceWorker.register(`/firebase-messaging-sw.js?config=${encodeURIComponent(JSON.stringify(config))}`);
-    const token = await getToken(getMessaging(initializeApp(config)), { vapidKey: config.vapidKey, serviceWorkerRegistration: worker });
-
-    await fetch(fcmMeta.dataset.registerUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
-        body: JSON.stringify({ device_token: token, device_name: navigator.userAgentData?.platform ? `${navigator.userAgentData.brands?.[0]?.brand ?? 'Browser'} on ${navigator.userAgentData.platform}` : 'Web browser' }),
-    });
-}
-
-if (fcmMeta && 'serviceWorker' in navigator && 'Notification' in window) {
-    if (Notification.permission === 'granted') {
-        registerPush().catch(() => {});
-    } else if (Notification.permission === 'default' && enableBox) {
-        enableBox.classList.remove('d-none');
-        enableBox.querySelector('button').addEventListener('click', async () => {
-            if (await Notification.requestPermission() === 'granted') {
-                await registerPush();
-                enableBox.classList.add('d-none');
-            }
-        });
-    }
-}
-
 // Forms with a frequency select show only the fields of the chosen frequency (data-frequency-field="weekly monthly").
 document.querySelectorAll('[data-frequency]').forEach((select) => {
     const sync = () => select.form.querySelectorAll('[data-frequency-field]').forEach((field) => {
@@ -80,7 +49,7 @@ document.querySelectorAll('[data-frequency]').forEach((select) => {
     sync();
 });
 
-// [data-reveal="#id"] buttons show / hide a panel (e.g. the New config form) and focus its first field.
+// [data-reveal="#id"] buttons show / hide a panel (e.g. the New cron form) and focus its first field.
 document.querySelectorAll('[data-reveal]').forEach((button) => button.addEventListener('click', () => {
     const panel = document.querySelector(button.dataset.reveal);
     panel.hidden = ! panel.hidden;

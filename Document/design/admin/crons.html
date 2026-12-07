@@ -4,27 +4,235 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cron jobs · BizDesk Admin</title>
 <link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+.out { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--bg-2); border: 1px solid var(--line); font: 12px/1.6 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; }
+tr.paused td { opacity: .55; }
+.ok-t { color: var(--ok); } .bad-t { color: var(--bad); }
+.days { display: flex; gap: 6px; flex-wrap: wrap; }
+.days .chip { padding: 4px 10px; }
+.modal.wide { width: min(860px, 100%); }
+</style>
 </head>
 <body data-app="admin" data-page="crons">
 <main class="main">
     <div class="page-head">
-        <div><div class="crumbs">Platform / Cron jobs</div><h1>Cron jobs</h1></div>
-        <div class="actions"><a class="btn primary" href="http://127.0.0.1:8000/admin/crons">Open live page <i data-i="arrow"></i></a></div>
+        <div><div class="crumbs">Platform / Cron jobs</div><h1>Cron jobs</h1><div class="sub">Crons in the registry run on their schedule; any other Artisan command can be run once from “Run a command”. Times are Asia/Kolkata.</div></div>
+        <div class="actions"><a class="btn" href="http://127.0.0.1:8000/admin/crons">Open live page <i data-i="arrow"></i></a><button class="btn primary" data-modal="#cron-form" data-key="Alt+N"><i data-i="plus"></i>Add new cron</button></div>
     </div>
 
-    <div class="card" style="max-width:820px">
-        <div class="card-head"><h2><i data-i="clock"></i> Already built in the live admin panel</h2><span class="badge ok"><i data-i="check"></i>Live</span></div>
-        <p class="muted" style="margin-top:0">This page exists in the Blade + Bootstrap panel, so it is not redesigned here. It already uses the same light / dark theme and sidebar.</p>
-        <ul style="padding-left:20px;margin:0;line-height:1.8">
-                <li>Registry of scheduled Artisan commands with stats (registered, active, successful / failed runs today), next run and last run per cron.</li>
-                <li>Add / edit a cron: name, command (autocomplete from Artisan), frequency (every N minutes, hourly, daily at, weekly days, monthly days, or a cron expression).</li>
-                <li>Run now, pause / resume (also in bulk), delete; “Run a command” runs any other Artisan command once — run, edit and re-run need the password re-confirmation.</li>
-                <li>Run history and logs with filters (cron, status, trigger, date range), duration and memory; a run page streams output (refreshes every 3 s) with Stop and Re-run.</li>
-        </ul>
-        <div class="row mt"><a class="btn" href="http://127.0.0.1:8000/admin/crons"><i data-i="globe"></i>http://127.0.0.1:8000/admin/crons</a></div>
+    <div class="grid g4 mb">
+        <div class="card kpi"><div class="label">Registered crons</div><div class="value">4</div><div class="delta">3 seeded · 1 added here</div></div>
+        <div class="card kpi"><div class="label">Active</div><div class="value">3</div><div class="delta">1 paused</div></div>
+        <div class="card kpi"><div class="label">Successful runs today</div><div class="value">14</div><div class="delta up">avg 1.8 s</div></div>
+        <div class="card kpi"><div class="label">Failed runs today</div><div class="value">1</div><div class="delta down">passport:purge · 03:30</div></div>
     </div>
 
-    <div class="design-note"><b>Design note.</b> Exists: GET /admin/crons → <code>admin.crons.index</code>, <code>admin.crons.show</code>, <code>admin.crons.logs</code>, <code>admin.crons.logs.show</code> (<code>resources/views/admin/crons/</code>). Tables <code>crons</code>, <code>cron_logs</code> via <code>CronService</code>; runs go to the <code>long</code> queue. Filters on the logs page live in the query string (cron, status, trigger, from, to).</div>
+    <div class="tabs" data-tabs="tab">
+        <button data-tab="crons"><i data-i="clock"></i> Registered crons<span class="count">4</span></button>
+        <button data-tab="logs"><i data-i="activity"></i> Run logs<span class="count">128</span></button>
+        <button data-tab="run"><i data-i="zap"></i> Run a command</button>
+    </div>
+
+    <section class="pane" data-pane-of="tab" data-pane="crons">
+        <div class="card flush">
+            <div class="card-head"><h2>Registry</h2><span class="muted">crons</span>
+                <div class="actions"><button class="btn sm"><i data-i="x"></i>Pause selected</button><button class="btn sm"><i data-i="refresh"></i>Resume selected</button></div>
+            </div>
+            <div class="table-wrap"><table>
+                <thead><tr><th style="width:1%"></th><th>Cron</th><th>Schedule</th><th>Next run</th><th>Last run</th><th>Runs</th><th></th></tr></thead>
+                <tbody>
+                    <tr><td><input type="checkbox"></td>
+                        <td><a class="t-main" href="#" data-modal="#cron-detail">Housekeeping (stuck runs, old logs)</a><div class="t-sub mono">app:housekeeping</div></td>
+                        <td><span class="mono">15 3 * * *</span><div class="t-sub">Daily · 03:15</div></td>
+                        <td>08 Dec 2026, 03:15</td>
+                        <td><span class="badge ok">success</span><div class="t-sub">23 h ago · 2.4 s</div></td>
+                        <td class="nowrap"><span class="ok-t">31 ✓</span> · <span class="bad-t">0 ✗</span><div class="t-sub">avg 2.1 s</div></td>
+                        <td class="num nowrap"><button class="btn sm primary" data-modal="#confirm"><i data-i="zap"></i>Run now</button> <a class="btn sm ghost" href="?tab=logs&amp;cron_master_id=2">Logs</a> <button class="btn sm ghost" data-modal="#cron-form"><i data-i="edit"></i></button> <button class="btn sm ghost">Pause</button> <button class="btn sm ghost bad-t"><i data-i="trash"></i></button></td></tr>
+                    <tr><td><input type="checkbox"></td>
+                        <td><a class="t-main" href="#" data-modal="#cron-detail">Clean up old one-time codes</a><div class="t-sub mono">otp:cleanup</div></td>
+                        <td><span class="mono">20 3 * * *</span><div class="t-sub">Daily · 03:20</div></td>
+                        <td>08 Dec 2026, 03:20</td>
+                        <td><span class="badge ok">success</span><div class="t-sub">23 h ago · 140 ms</div></td>
+                        <td class="nowrap"><span class="ok-t">31 ✓</span> · <span class="bad-t">0 ✗</span><div class="t-sub">avg 160 ms</div></td>
+                        <td class="num nowrap"><button class="btn sm primary" data-modal="#confirm"><i data-i="zap"></i>Run now</button> <a class="btn sm ghost" href="?tab=logs&amp;cron_master_id=1">Logs</a> <button class="btn sm ghost" data-modal="#cron-form"><i data-i="edit"></i></button> <button class="btn sm ghost">Pause</button> <button class="btn sm ghost bad-t"><i data-i="trash"></i></button></td></tr>
+                    <tr><td><input type="checkbox"></td>
+                        <td><a class="t-main" href="#" data-modal="#cron-detail">Purge expired OAuth tokens</a><div class="t-sub mono">passport:purge</div></td>
+                        <td><span class="mono">30 3 * * *</span><div class="t-sub">Daily · 03:30</div></td>
+                        <td>08 Dec 2026, 03:30</td>
+                        <td><span class="badge bad">failed</span><div class="t-sub">10 h ago · 4.1 s</div></td>
+                        <td class="nowrap"><span class="ok-t">29 ✓</span> · <span class="bad-t">2 ✗</span><div class="t-sub">avg 1.2 s</div></td>
+                        <td class="num nowrap"><button class="btn sm primary" data-modal="#confirm"><i data-i="zap"></i>Run now</button> <a class="btn sm ghost" href="?tab=logs&amp;cron_master_id=3">Logs</a> <button class="btn sm ghost" data-modal="#cron-form"><i data-i="edit"></i></button> <button class="btn sm ghost">Pause</button> <button class="btn sm ghost bad-t"><i data-i="trash"></i></button></td></tr>
+                    <tr class="paused"><td><input type="checkbox"></td>
+                        <td><a class="t-main" href="#" data-modal="#cron-detail">Weekly cache prune</a> <span class="badge">Paused</span><div class="t-sub mono">cache:prune-stale-tags</div></td>
+                        <td><span class="mono">0 2 * * 0</span><div class="t-sub">Weekly · Sun 02:00</div></td>
+                        <td class="faint">—</td>
+                        <td><span class="faint">Never</span></td>
+                        <td class="nowrap"><span class="ok-t">0 ✓</span> · <span class="bad-t">0 ✗</span><div class="t-sub">avg —</div></td>
+                        <td class="num nowrap"><button class="btn sm primary" data-modal="#confirm"><i data-i="zap"></i>Run now</button> <a class="btn sm ghost" href="?tab=logs&amp;cron_master_id=4">Logs</a> <button class="btn sm ghost" data-modal="#cron-form"><i data-i="edit"></i></button> <button class="btn sm ghost">Resume</button> <button class="btn sm ghost bad-t"><i data-i="trash"></i></button></td></tr>
+                </tbody>
+            </table></div>
+            <div class="pager">Delete keeps the run history. Run now and Edit ask for your password if not confirmed in the last 15 min.</div>
+        </div>
+
+        <div class="card flush mt">
+            <div class="card-head"><h2>Recent runs</h2><div class="actions"><a class="btn sm ghost" href="?tab=logs">All cron logs <i data-i="arrow"></i></a></div></div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>#</th><th>Command</th><th>Trigger</th><th>Status</th><th>Started</th><th>Duration</th><th>By</th><th></th></tr></thead>
+                <tbody>
+                    <tr><td><a href="?modal=run-log">412</a></td><td><span class="mono">about --only=environment</span><div class="t-sub">Ad-hoc command</div></td><td>Manual</td><td><span class="badge info">running</span></td><td class="nowrap">07 Dec, 13:42:05</td><td>—</td><td>Super Admin</td><td class="num"><button class="btn sm ghost bad-t" data-modal="#run-log">Stop</button></td></tr>
+                    <tr><td><a href="?modal=run-log">411</a></td><td><span class="mono">passport:purge</span><div class="t-sub">Purge expired OAuth tokens</div></td><td>Schedule</td><td><span class="badge bad">failed</span></td><td class="nowrap">07 Dec, 03:30:00</td><td>4.1 s</td><td>Scheduler</td><td class="num"><button class="btn sm ghost" data-modal="#confirm">Re-run</button></td></tr>
+                    <tr><td><a href="?modal=run-log">410</a></td><td><span class="mono">otp:cleanup</span><div class="t-sub">Clean up old one-time codes</div></td><td>Schedule</td><td><span class="badge ok">success</span></td><td class="nowrap">07 Dec, 03:20:00</td><td>140 ms</td><td>Scheduler</td><td class="num"><button class="btn sm ghost" data-modal="#confirm">Re-run</button></td></tr>
+                    <tr><td><a href="?modal=run-log">409</a></td><td><span class="mono">app:housekeeping</span><div class="t-sub">Housekeeping (stuck runs, old logs)</div></td><td>Schedule</td><td><span class="badge ok">success</span></td><td class="nowrap">07 Dec, 03:15:00</td><td>2.4 s</td><td>Scheduler</td><td class="num"><button class="btn sm ghost" data-modal="#confirm">Re-run</button></td></tr>
+                    <tr><td><a href="?modal=run-log">408</a></td><td><span class="mono">queue:retry all</span><div class="t-sub">Ad-hoc command</div></td><td>Manual</td><td><span class="badge">stopped</span></td><td class="nowrap">06 Dec, 18:02:11</td><td>12.0 s</td><td>Super Admin</td><td class="num"><button class="btn sm ghost" data-modal="#confirm">Re-run</button></td></tr>
+                </tbody>
+            </table></div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="logs">
+        <div class="row mb">
+            <div class="seg" data-param="view"><button data-value="all" class="active">All runs</button><button data-value="master">By cron</button></div>
+            <span class="t-sub">“By cron” lists each cron (and ad-hoc commands) with its run totals.</span>
+        </div>
+        <div class="grid g4 mb" style="grid-template-columns:repeat(5,minmax(0,1fr))">
+            <div class="card kpi"><div class="label">Success</div><div class="value">121</div></div>
+            <div class="card kpi"><div class="label">Failed</div><div class="value">4</div></div>
+            <div class="card kpi"><div class="label">Running</div><div class="value">1</div></div>
+            <div class="card kpi"><div class="label">Queued</div><div class="value">0</div></div>
+            <div class="card kpi"><div class="label">Stopped</div><div class="value">2</div></div>
+        </div>
+        <div class="card flush">
+            <div class="toolbar">
+                <select data-url="cron_master_id"><option value="">All crons</option><option value="-1">Ad-hoc commands</option><option value="2">Housekeeping</option><option value="1">Clean up old one-time codes</option><option value="3">Purge expired OAuth tokens</option><option value="4">Weekly cache prune</option></select>
+                <select data-url="status"><option value="">Any status</option><option value="success">Success</option><option value="failed">Failed</option><option value="running">Running</option><option value="queued">Queued</option><option value="stopped">Stopped</option></select>
+                <select data-url="trigger_type"><option value="">Any trigger</option><option value="schedule">Scheduler</option><option value="manual">Manual</option></select>
+                <input type="date" data-url="from" title="From"><input type="date" data-url="to" title="To">
+                <div class="grow"><input data-url="command" placeholder="Search command…"></div>
+            </div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>#</th><th>Command</th><th>Trigger</th><th>Status</th><th>Started</th><th>Duration</th><th>Memory</th><th>By</th><th></th></tr></thead>
+                <tbody>
+                    <tr><td><a href="?tab=logs&amp;modal=run-log">412</a></td><td><span class="mono">about --only=environment</span><div class="t-sub">Ad-hoc command</div></td><td>Manual</td><td><span class="badge info">running</span></td><td class="nowrap">07 Dec 2026, 13:42:05</td><td>—</td><td>—</td><td>Super Admin</td><td></td></tr>
+                    <tr><td><a href="?tab=logs&amp;modal=run-log">411</a></td><td><span class="mono">passport:purge</span><div class="t-sub"><a href="#" data-modal="#cron-detail">Purge expired OAuth tokens</a></div></td><td>Schedule</td><td><span class="badge bad">failed</span></td><td class="nowrap">07 Dec 2026, 03:30:00</td><td>4.1 s</td><td>38 MB</td><td>Scheduler</td><td class="num"><button class="btn sm ghost" data-modal="#confirm">Re-run</button></td></tr>
+                    <tr><td><a href="?tab=logs&amp;modal=run-log">410</a></td><td><span class="mono">otp:cleanup</span><div class="t-sub"><a href="#" data-modal="#cron-detail">Clean up old one-time codes</a></div></td><td>Schedule</td><td><span class="badge ok">success</span></td><td class="nowrap">07 Dec 2026, 03:20:00</td><td>140 ms</td><td>22 MB</td><td>Scheduler</td><td class="num"><button class="btn sm ghost" data-modal="#confirm">Re-run</button></td></tr>
+                    <tr><td><a href="?tab=logs&amp;modal=run-log">409</a></td><td><span class="mono">app:housekeeping</span><div class="t-sub"><a href="#" data-modal="#cron-detail">Housekeeping (stuck runs, old logs)</a></div></td><td>Schedule</td><td><span class="badge ok">success</span></td><td class="nowrap">07 Dec 2026, 03:15:00</td><td>2.4 s</td><td>31 MB</td><td>Scheduler</td><td class="num"><button class="btn sm ghost" data-modal="#confirm">Re-run</button></td></tr>
+                    <tr><td><a href="?tab=logs&amp;modal=run-log">408</a></td><td><span class="mono">queue:retry all</span><div class="t-sub">Ad-hoc command</div></td><td>Manual</td><td><span class="badge">stopped</span></td><td class="nowrap">06 Dec 2026, 18:02:11</td><td>12.0 s</td><td>27 MB</td><td>Super Admin</td><td class="num"><button class="btn sm ghost" data-modal="#confirm">Re-run</button></td></tr>
+                    <tr><td><a href="?tab=logs&amp;modal=run-log">407</a></td><td><span class="mono">passport:purge</span><div class="t-sub"><a href="#" data-modal="#cron-detail">Purge expired OAuth tokens</a></div></td><td>Manual</td><td><span class="badge ok">success</span></td><td class="nowrap">06 Dec 2026, 11:20:43</td><td>980 ms</td><td>36 MB</td><td>Super Admin</td><td class="num"><button class="btn sm ghost" data-modal="#confirm">Re-run</button></td></tr>
+                </tbody>
+            </table></div>
+            <div class="pager">Showing 1–6 of 128 <button class="btn sm">Next <i data-i="chev"></i></button></div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="run">
+        <div class="grid g-side">
+            <div class="card">
+                <div class="card-head"><h2><i data-i="zap"></i> Run a command</h2></div>
+                <p class="muted" style="margin-top:0">Runs any <span class="mono">php artisan</span> command once, on a queue worker (<span class="mono">long</span> queue), in every environment; it does not need to be a registered cron and every run is logged. Shell commands and commands that wipe data or never finish are refused.</p>
+                <div class="field"><label>Command</label><input class="mono" list="artisan" value="about --only=environment" placeholder="about --only=environment"><div class="hint">Autocomplete lists every Artisan command except blocked ones.</div></div>
+                <datalist id="artisan"><option value="about"><option value="app:housekeeping"><option value="otp:cleanup"><option value="passport:purge"><option value="queue:retry"><option value="cache:prune-stale-tags"></datalist>
+                <div class="field err mt"><label>Refused example</label><input class="mono" value="migrate:fresh --seed"><div class="hint bad-t">[migrate:fresh] is blocked from the admin panel: it can wipe data, expose secrets, change code or never finish.</div></div>
+                <div class="row mt" style="justify-content:flex-end"><button class="btn primary" data-modal="#confirm"><i data-i="zap"></i>Run now</button></div>
+            </div>
+            <div class="card">
+                <h3>Server setup</h3>
+                <p class="muted">Crons fire from one server cron entry, and runs need a queue worker:</p>
+                <pre class="out">* * * * * cd /var/www/bizdesk &amp;&amp; php artisan schedule:run</pre>
+                <pre class="out mt-s">php artisan queue:work --queue=critical,notifications,default,reports,long --timeout=3600</pre>
+                <p class="t-sub">--timeout must exceed your longest command run from here; the default 60 s kills longer runs.</p>
+                <hr>
+                <h3>Always refused</h3>
+                <p class="t-sub">Shell characters (only letters, numbers, spaces and <span class="mono">: _ - . = , / @ % +</span> pass), <span class="mono">make:*</span>, <span class="mono">install:*</span>, <span class="mono">db:wipe</span>, <span class="mono">migrate:fresh</span>, <span class="mono">key:generate</span>, <span class="mono">down</span>, <span class="mono">queue:work</span>, options <span class="mono">--env</span>, <span class="mono">--database</span>, <span class="mono">--path</span>, <span class="mono">--seed</span>.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Add / edit cron -->
+    <div class="modal-back" id="cron-form" hidden><div class="modal" style="width:min(680px,100%)">
+        <div class="row between mb"><h2>New cron</h2><button class="btn sm ghost" data-close><i data-i="x"></i></button></div>
+        <div class="form-grid">
+            <div class="field"><label>Name</label><input placeholder="Nightly cache prune" value="Weekly cache prune"></div>
+            <div class="field"><label>Artisan command</label><input class="mono" list="artisan" value="cache:prune-stale-tags"></div>
+            <div class="field full"><label>Frequency</label>
+                <div class="seg"><button>Daily</button><button class="active">Weekly</button><button>Monthly</button><button>Custom (cron expression)</button></div></div>
+            <div class="field"><label>At</label><input type="time" value="02:00"><div class="hint">Daily, weekly and monthly</div></div>
+            <div class="field"><label>Days of the month</label><input value="1,15" disabled><div class="hint">Monthly only, e.g. 1,15</div></div>
+            <div class="field full"><label>Days of the week</label>
+                <div class="days"><span class="chip active">Sun</span><span class="chip">Mon</span><span class="chip">Tue</span><span class="chip">Wed</span><span class="chip">Thu</span><span class="chip">Fri</span><span class="chip">Sat</span></div></div>
+            <div class="field full"><label>Cron expression</label><input class="mono" value="*/15 * * * *" disabled><div class="hint">Custom only · minute hour day-of-month month day-of-week</div></div>
+            <div class="field full">
+                <label class="check"><input type="checkbox" checked> Skip a tick while the previous run is still going</label>
+                <label class="check"><input type="checkbox" checked> Run as a separate process</label>
+                <label class="check"><input type="checkbox"> Switch off after the first run</label>
+            </div>
+        </div>
+        <div class="alert info"><i data-i="clock"></i><div class="grow">Resolves to <span class="mono">0 2 * * 0</span> · next run Sun 13 Dec 2026, 02:00 Asia/Kolkata.</div></div>
+        <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-modal="#confirm" data-close>Register cron</button></div>
+    </div></div>
+
+    <!-- Cron detail -->
+    <div class="modal-back" id="cron-detail" hidden><div class="modal wide">
+        <div class="row between mb"><h2>Purge expired OAuth tokens</h2><button class="btn sm ghost" data-close><i data-i="x"></i></button></div>
+        <div class="grid g4 mb">
+            <div class="card kpi"><div class="label">Total runs</div><div class="value">31</div></div>
+            <div class="card kpi"><div class="label">Success rate</div><div class="value">93.5%</div></div>
+            <div class="card kpi"><div class="label">Avg duration</div><div class="value">1.2 s</div></div>
+            <div class="card kpi"><div class="label">Last duration</div><div class="value">4.1 s</div></div>
+        </div>
+        <div class="grid g2">
+            <div>
+                <div class="row between mb"><h3>Schedule</h3><span class="badge ok">Active</span></div>
+                <dl class="dl"><dt>Command</dt><dd class="mono">passport:purge</dd><dt>Expression</dt><dd class="mono">30 3 * * *</dd><dt>Frequency</dt><dd>Daily</dd><dt>Options</dt><dd>Skip overlap · Background</dd>
+                    <dt>Runs</dt><dd><span class="badge ok">29 success</span> <span class="badge bad">2 failed</span> <span class="badge">0 stopped</span></dd></dl>
+                <div class="row mt"><button class="btn sm primary" data-modal="#confirm"><i data-i="zap"></i>Run now</button><button class="btn sm" data-modal="#cron-form"><i data-i="edit"></i>Edit</button><button class="btn sm">Pause</button><a class="btn sm ghost" href="audit-log.html?module=cron&amp;record_id=3"><i data-i="activity"></i>Audit trail</a></div>
+            </div>
+            <div>
+                <h3>Next runs</h3>
+                <div class="list-item"><span class="grow">08 Dec 2026, 03:30</span><span class="t-sub">Asia/Kolkata</span></div>
+                <div class="list-item"><span class="grow">09 Dec 2026, 03:30</span><span class="t-sub">Asia/Kolkata</span></div>
+                <div class="list-item"><span class="grow">10 Dec 2026, 03:30</span><span class="t-sub">Asia/Kolkata</span></div>
+                <div class="list-item"><span class="grow">11 Dec 2026, 03:30</span><span class="t-sub">Asia/Kolkata</span></div>
+                <div class="list-item"><span class="grow">12 Dec 2026, 03:30</span><span class="t-sub">Asia/Kolkata</span></div>
+            </div>
+        </div>
+    </div></div>
+
+    <!-- Run log with output -->
+    <div class="modal-back" id="run-log" hidden><div class="modal wide">
+        <div class="row between mb"><h2>Run #411 <span class="badge bad">failed</span></h2><button class="btn sm ghost" data-close><i data-i="x"></i></button></div>
+        <div class="grid" style="grid-template-columns:260px minmax(0,1fr)">
+            <div>
+                <div class="mono mb">passport:purge</div>
+                <dl class="dl" style="grid-template-columns:100px 1fr"><dt>Cron</dt><dd>Purge expired OAuth tokens</dd><dt>Trigger</dt><dd>Schedule · Scheduler</dd><dt>Queued</dt><dd>07 Dec 2026, 03:30:00</dd><dt>Started</dt><dd>07 Dec 2026, 03:30:01</dd><dt>Finished</dt><dd>07 Dec 2026, 03:30:05</dd><dt>Duration</dt><dd>4.10 s</dd><dt>Peak memory</dt><dd>38 MB</dd><dt>Process id</dt><dd>48211</dd></dl>
+                <button class="btn primary block mt" data-modal="#confirm"><i data-i="refresh"></i>Re-run this command</button>
+                <button class="btn block mt-s bad-t" title="Shown while queued or running">Stop run</button>
+            </div>
+            <div>
+                <h3>Output</h3>
+                <div class="alert bad"><i data-i="alert"></i><div class="grow">SQLSTATE[HY000] [2002] Connection refused (Connection: mysql, SQL: delete from `oauth_refresh_tokens` where `expires_at` &lt; …)</div></div>
+                <p class="t-sub">While queued or running this view refreshes every 3 s (no JS polling).</p>
+                <pre class="out">Purging expired tokens…
+
+   Illuminate\Database\QueryException
+
+  SQLSTATE[HY000] [2002] Connection refused
+  at vendor/laravel/framework/src/Illuminate/Database/Connection.php:825
+
+  1   vendor/laravel/passport/src/Console/PurgeCommand.php:48
+  2   vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php:36</pre>
+            </div>
+        </div>
+    </div></div>
+
+    <!-- Password re-confirmation -->
+    <div class="modal-back" id="confirm" hidden><div class="modal" style="width:min(440px,100%)">
+        <h2>Confirm your password</h2>
+        <p class="muted">Running, editing and re-running commands needs your password if you have not confirmed it in the last 15 minutes.</p>
+        <div class="field"><label>Password</label><div class="eye"><input type="password" value="secret-password" autocomplete="current-password"><button type="button" data-eye><i data-i="eye"></i></button></div></div>
+        <div class="row mt" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Confirm</button></div>
+    </div></div>
+
+    <div class="design-note"><b>Design note.</b> Live routes: GET /admin/crons → <code>admin.crons.index</code> (<code>?edit=</code> opens the form), <code>admin.crons.show</code>, GET /admin/crons/logs → <code>admin.crons.logs</code> (<code>?view=master</code>, <code>cron_master_id</code> (−1 = ad-hoc), <code>status</code>, <code>trigger_type</code>, <code>from</code>, <code>to</code>, <code>command</code>), <code>admin.crons.logs.show</code> (meta refresh 3 s while queued / running), <code>logs.stop</code>, <code>logs.rerun</code>, <code>run</code>, <code>run-command</code>, <code>toggle</code>, <code>bulk-status</code>, <code>destroy</code>. ConfirmAdminPassword on store / update / run / rerun / run-command (+ throttle 10 per min). Tables <code>crons</code>, <code>cron_logs</code> via <code>CronService</code> (<code>BLOCKED_COMMANDS</code>, output capped at 64 KB); runs go to the <code>long</code> queue. Audit: <code>cron</code> (created / updated / paused / resumed / bulk_* / deleted), <code>cron_run</code> (run_now / command_run / rerun / stopped). In the live panel detail and run output are full pages; here they are dialogs.</div>
 </main>
 </body>
 </html>

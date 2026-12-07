@@ -25,7 +25,8 @@ final class SmsHandler
     public function isReady(): bool
     {
         return match ((bool) $this->systemConfig->setting('APP_SETTINGS', 'sms.enabled', false) ? $this->systemConfig->setting('APP_SETTINGS', 'sms.provider') : null) {
-            'log' => true,
+            // The log provider writes codes in plain text to storage/logs, so production never treats it as ready.
+            'log' => ! app()->isProduction(),
             'twilio' => filled(config('services.twilio.sid')) && filled(config('services.twilio.token')) && filled($this->systemConfig->setting('APP_SETTINGS', 'sms.sender')),
             default => false,
         };
@@ -46,7 +47,7 @@ final class SmsHandler
         }
 
         $sid = (string) config('services.twilio.sid');
-        $response = Http::asForm()->timeout(10)->withBasicAuth($sid, (string) config('services.twilio.token'))
+        $response = Http::asForm()->timeout(10)->withoutRedirecting()->withBasicAuth($sid, (string) config('services.twilio.token'))
             ->post("https://api.twilio.com/2010-04-01/Accounts/{$sid}/Messages.json", ['To' => $phone, 'From' => $this->systemConfig->setting('APP_SETTINGS', 'sms.sender'), 'Body' => $message]);
 
         if ($response->failed()) {

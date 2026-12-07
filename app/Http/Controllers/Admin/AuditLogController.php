@@ -12,7 +12,7 @@ use Illuminate\View\View;
 
 /**
  * @author  Rajeev Prakash
- * @purpose Admin panel Audit log: every super-admin action and sign-in attempt from z_application_log, filterable.
+ * @purpose Admin panel Audit log: every super-admin action and sign-in attempt from application_logs, filterable.
  */
 final class AuditLogController extends Controller
 {
@@ -38,7 +38,8 @@ final class AuditLogController extends Controller
             ->when($filters['from'] ?? null, fn ($q, $from) => $q->where('created_at', '>=', $from . ' 00:00:00'))
             ->when($filters['to'] ?? null, fn ($q, $to) => $q->where('created_at', '<=', $to . ' 23:59:59'))
             ->latest('application_log_id')
-            ->paginate(25)
+            // Next / previous only: a COUNT over the ever-growing trail on every page is the slowest part of the page.
+            ->simplePaginate(25)
             ->withQueryString();
 
         return view('admin.audit-log.index', [

@@ -36,7 +36,7 @@ Artisan::command('admin:create {email} {name} {--phone= : Mobile with country co
 
 // Manual verification from the server shell, for an admin whose email is trusted without the emailed link.
 Artisan::command('admin:verify {email}', function (string $email) {
-    $admin = Admin::query()->where('email', mb_strtolower(trim($email)))->first();
+    $admin = Admin::query()->where('email', Admin::lower($email))->first();
 
     if ($admin === null) {
         $this->error("No admin account is registered with {$email}.");
@@ -66,5 +66,5 @@ Artisan::command('otp:cleanup', function () {
     return 0;
 })->purpose('Delete expired / used one-time codes older than 10 days (RETENTION.otps_days)');
 
-// Every active row in `crons` (registered from the admin panel) joins the scheduler; run `php artisan schedule:run` every minute from the server cron.
+// Every active row in `cron_masters` (registered from the admin panel) joins the scheduler; run `php artisan schedule:run` every minute from the server cron.
 app(CronService::class)->registerSchedule(Schedule::getFacadeRoot());

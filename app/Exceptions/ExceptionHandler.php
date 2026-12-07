@@ -181,7 +181,9 @@ final class ExceptionHandler
     /** Status comes only from the thrown code: throw new Exception('Not allowed', 403); code 0 or unknown is a 500. */
     private function genericResponse(Throwable $exception, ?string $message): JsonResponse
     {
-        $status = $this->validStatus((int) $exception->getCode() ?: 500);
+        // Only the app's own exceptions choose a 4xx code and message; a vendor one (e.g. an HTTP client error carrying a provider's status) is a 500.
+        $own = $exception::class === \Exception::class || str_starts_with($exception::class, 'App\\');
+        $status = $own ? $this->validStatus((int) $exception->getCode() ?: 500) : 500;
 
         if ($status === 422) {
             return $this->respondValidationError(['general' => [$exception->getMessage()]]);

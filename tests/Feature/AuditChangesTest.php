@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\ApplicationLog;
-use App\Models\Cron;
+use App\Models\CronMaster;
 use Tests\TestCase;
 
 /** The audit trail keeps only what changed, per field path. */
@@ -29,7 +29,7 @@ final class AuditChangesTest extends TestCase
 
     public function test_model_diff_looks_inside_json_columns(): void
     {
-        $cron = new Cron();
+        $cron = new CronMaster();
         $cron->setRawAttributes(['name' => 'Nightly', 'schedule_config' => '{"time":"02:00"}', 'updated_at' => '2026-12-01 00:00:00'], true);
         $cron->setRawAttributes(['name' => 'Nightly', 'schedule_config' => '{"time":"03:00"}', 'updated_at' => '2026-12-07 00:00:00']);
         $cron->syncChanges();

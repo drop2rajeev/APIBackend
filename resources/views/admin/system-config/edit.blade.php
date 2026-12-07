@@ -24,14 +24,10 @@
         <div class="col-lg-4">
             <div class="sa-card p-4 mb-3">
                 <h2 class="sa-card-title mb-2">Details</h2>
-                <div class="sa-kv"><span class="sa-muted">Type</span><span class="fw-semibold">{{ $config->is_system ? 'System (used by the app)' : 'Custom' }}</span></div>
                 <div class="sa-kv"><span class="sa-muted">Created</span><span class="fw-semibold">{{ $config->created_at?->format('d M Y, H:i') }}</span></div>
                 <div class="sa-kv"><span class="sa-muted">Updated</span><span class="fw-semibold">{{ $config->updated_at?->format('d M Y, H:i') }}</span></div>
-                <a href="{{ route('admin.audit-log', ['module' => 'system_config', 'record_id' => $config->config_id]) }}" class="btn sa-btn-ghost w-100 mt-3">Audit trail</a>
+                <a href="{{ route('admin.audit-log', ['module' => 'system_config', 'record_id' => $config->system_config_id]) }}" class="btn sa-btn-ghost w-100 mt-3">Audit trail</a>
                 <form method="POST" action="{{ route('admin.system-config.refresh', $config) }}" class="mt-2">@csrf<button class="btn sa-btn-ghost w-100">Refresh cache from DB</button></form>
-                @unless ($config->is_system)
-                    <form method="POST" action="{{ route('admin.system-config.destroy', $config) }}" class="mt-2" onsubmit="return confirm('Delete {{ $config->config_key }}?')">@csrf @method('DELETE')<button class="btn sa-btn-ghost sa-btn-danger-ghost w-100">Delete config</button></form>
-                @endunless
             </div>
             <div class="sa-card p-4">
                 <h2 class="sa-card-title mb-1">Secrets (env)</h2>

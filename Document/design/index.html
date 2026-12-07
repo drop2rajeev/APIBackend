@@ -17,8 +17,21 @@
 <div class="wrap">
     <div class="row between">
         <div><h1 style="font-size:30px">Page designs <span class="gradient-text" style="background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent">BizDesk</span></h1>
-            <p class="muted">Static mockups of every client (Vue.js) and super-admin page. “BizDesk” is a placeholder name. Light / dark toggle on every page; tabs, filters and business stay in the URL, so a refresh keeps the view. Press <kbd>?</kbd> on any page for keyboard shortcuts; a barcode scanner works anywhere. The top-bar switch previews what Owner / Partner / Accountant / Staff see (<code>?as=</code>).</p></div>
+            <p class="muted">Static mockups of every client / owner and employee (Vue.js) and super-admin page. “BizDesk” is a placeholder name. Light / dark toggle on every page; tabs, filters and business stay in the URL, so a refresh keeps the view. Press <kbd>?</kbd> on any page for keyboard shortcuts; a barcode scanner works anywhere. The top-bar switch previews what Owner / Partner / Accountant / Staff see (<code>?as=</code>).</p></div>
         <button class="icon-btn" data-theme-toggle title="Light / dark"><i data-i="moon"></i></button>
+    </div>
+
+    <h2 class="group">Platform overview</h2>
+    <div class="grid g3">
+        <div class="card"><div class="card-head"><h2><i data-i="shield"></i> Super admin</h2><span class="badge">Blade + Bootstrap</span></div>
+            <dl class="dl" style="grid-template-columns:90px 1fr"><dt>URL</dt><dd><code>/admin</code> · session guard <code>admin</code></dd><dt>Who</dt><dd>Platform team (<code>admins</code> table)</dd><dt>Sign in</dt><dd>Email + password, optional Google / GitHub; no sign-up</dd><dt>Areas</dt><dd>Clients, businesses, plans &amp; subscriptions, templates, notifications, crons, queue, apps, config, maintenance, audit</dd></dl>
+            <a class="btn sm mt" href="admin/login.html">Open admin <i data-i="arrow"></i></a></div>
+        <div class="card"><div class="card-head"><h2><i data-i="crown"></i> Client / owner</h2><span class="badge">Vue.js</span></div>
+            <dl class="dl" style="grid-template-columns:90px 1fr"><dt>API</dt><dd><code>/api/v1/client</code></dd><dt>Who</dt><dd>Owner (account holder) and partners</dd><dt>Sign in</dt><dd>Email + password (or OTP / Google), no code</dd><dt>Areas</dt><dd>All businesses, dashboard, sales, stock, purchases, money, reports, employees, subscription, settings</dd></dl>
+            <a class="btn sm mt" href="client/dashboard.html">Open owner app <i data-i="arrow"></i></a></div>
+        <div class="card"><div class="card-head"><h2><i data-i="users"></i> Employee</h2><span class="badge">Vue.js</span></div>
+            <dl class="dl" style="grid-template-columns:90px 1fr"><dt>API</dt><dd><code>/api/v1/employee</code></dd><dt>Who</dt><dd>Staff in one or more businesses of a client</dd><dt>Sign in</dt><dd>Business code + email + password; session bound to that client</dd><dt>Areas</dt><dd>From the department (Sales counter, Warehouse, Accounts, Management or custom); money only if switched on</dd></dl>
+            <a class="btn sm mt" href="employee/login.html">Open employee app <i data-i="arrow"></i></a></div>
     </div>
 
     <h2 class="group">Client app — sign-up &amp; onboarding</h2>
@@ -67,6 +80,30 @@
         <a href="client/settings.html?tab=templates">Settings · templates<small class="muted">Invoice, credit note, email, SMS</small></a>
         <a href="client/settings.html?tab=barcode">Settings · barcode &amp; printing</a>
         <a href="client/settings.html?tab=commission">Settings · commission</a>
+    </div>
+
+    <h2 class="group">Employee app</h2>
+    <p class="muted">Same Vue app, employee shell: nav from the department (<code>?dept=sales|warehouse|accounts|management</code>, switch in the top bar). Shared work screens are the client pages opened with <code>?portal=employee</code>; an area the department lacks shows the 403 card.</p>
+    <div class="pages">
+        <a href="employee/login.html">Staff sign in<small class="muted">Business code + email + password</small></a>
+        <a href="employee/choose-business.html">Choose business<small class="muted">Works in 2+ businesses of this client</small></a>
+        <a href="employee/home.html?dept=sales">Home · Sales counter<small class="muted">Start a sale, held bills, my sales</small></a>
+        <a href="employee/home.html?dept=warehouse">Home · Warehouse<small class="muted">Receive goods, reorder, counts, expiry</small></a>
+        <a href="employee/home.html?dept=accounts">Home · Accounts<small class="muted">Dues, payments, expenses, cash (money on)</small></a>
+        <a href="employee/home.html?business=12&amp;dept=management">Home · Management<small class="muted">Approvals, today’s sales, returns</small></a>
+        <a href="employee/approvals.html?dept=management">Approvals<small class="muted">Discounts, returns, stock, cancel, held bills</small></a>
+        <a href="employee/profile.html?tab=access">My profile · My access<small class="muted">Profile, security, access grid, notifications</small></a>
+        <a href="client/expenses.html?portal=employee&amp;dept=sales">No access (403)<small class="muted">Sales counter opening Expenses</small></a>
+    </div>
+    <div class="grid g4 mt">
+        <div class="card"><div class="t-main mb">Sales counter</div><div class="list">
+            <a class="list-item" href="client/pos.html?portal=employee&amp;dept=sales">New sale (POS)</a><a class="list-item" href="client/orders.html?portal=employee&amp;dept=sales">Orders</a><a class="list-item" href="client/returns.html?portal=employee&amp;dept=sales">Returns</a><a class="list-item" href="client/customers.html?portal=employee&amp;dept=sales">Customers</a><a class="list-item" href="client/products.html?portal=employee&amp;dept=sales">Products (view)</a><a class="list-item" href="client/stock.html?portal=employee&amp;dept=sales">Stock (view)</a><a class="list-item" href="client/payments.html?portal=employee&amp;dept=sales">Payments</a><a class="list-item" href="client/payment-links.html?portal=employee&amp;dept=sales">Payment links</a></div></div>
+        <div class="card"><div class="t-main mb">Warehouse</div><div class="list">
+            <a class="list-item" href="client/stock.html?portal=employee&amp;dept=warehouse">Stock</a><a class="list-item" href="client/purchases.html?tab=new&amp;portal=employee&amp;dept=warehouse">Receive goods</a><a class="list-item" href="client/products.html?portal=employee&amp;dept=warehouse">Products</a><a class="list-item" href="client/barcode-labels.html?portal=employee&amp;dept=warehouse">Barcode labels</a><a class="list-item" href="client/vendors.html?portal=employee&amp;dept=warehouse">Vendors (view)</a><a class="list-item" href="client/orders.html?portal=employee&amp;dept=warehouse">Orders (view)</a></div></div>
+        <div class="card"><div class="t-main mb">Accounts <span class="badge ok">money</span></div><div class="list">
+            <a class="list-item" href="client/reports.html?portal=employee&amp;dept=accounts">Reports</a><a class="list-item" href="client/payments.html?portal=employee&amp;dept=accounts">Payments</a><a class="list-item" href="client/expenses.html?portal=employee&amp;dept=accounts">Expenses</a><a class="list-item" href="client/purchases.html?portal=employee&amp;dept=accounts">Purchases</a><a class="list-item" href="client/vendors.html?portal=employee&amp;dept=accounts">Vendors</a><a class="list-item" href="client/commissions.html?portal=employee&amp;dept=accounts">Commissions</a></div></div>
+        <div class="card"><div class="t-main mb">Management</div><div class="list">
+            <a class="list-item" href="client/pos.html?portal=employee&amp;dept=management">New sale</a><a class="list-item" href="client/orders.html?portal=employee&amp;dept=management">Orders</a><a class="list-item" href="client/returns.html?portal=employee&amp;dept=management">Returns</a><a class="list-item" href="client/stock.html?portal=employee&amp;dept=management">Stock</a><a class="list-item" href="client/purchases.html?portal=employee&amp;dept=management">Purchases</a><a class="list-item" href="client/reports.html?portal=employee&amp;dept=management">Reports (no money)</a></div></div>
     </div>
 
     <h2 class="group">Super admin panel</h2>

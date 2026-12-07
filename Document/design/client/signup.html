@@ -48,8 +48,8 @@
             </div>
             <div class="field">
                 <label>Referral code <span class="faint">(optional)</span></label>
-                <div class="input-group"><input class="mono" data-url="ref" placeholder="e.g. KAPOOR10"><span class="addon"><i data-i="gift"></i></span></div>
-                <div class="hint">Prefilled from an invite link like <code>signup.html?ref=KAPOOR10</code>.</div>
+                <div class="input-group"><input class="mono" data-url="ref" maxlength="10" style="text-transform:uppercase" placeholder="e.g. K7M2QXH9PA"><span class="addon"><i data-i="gift"></i></span></div>
+                <div class="hint">Filled in automatically from an invite link like <code>signup.html?ref=K7M2QXH9PA</code>; you can also type it. <span class="up">✓ Valid code</span> — we never show whose code it is.</div>
             </div>
             <div class="field"><label class="check"><input type="checkbox" checked> I accept the <a href="#">Terms of service</a> and <a href="#">Privacy policy</a></label></div>
 
@@ -58,7 +58,7 @@
 
             <div class="field err mt"><label>Example validation</label><input value="anita.v@example.test"><div class="hint">This email is already registered — <a href="login.html">sign in</a> instead.</div></div>
 
-            <div class="design-note"><b>Design note.</b> <code>POST /api/v1/auth/register</code> {name, email, mobile, password, referral_code?, accept_terms} → emails a 6-digit code (<code>OtpHandler::TYPE_VERIFY_EMAIL</code>) and a link, then opens <code>verify.html</code>. Referral code is read from <code>?ref=</code> and stays in the URL. Email and mobile are unique per person — the same login is later invited as an employee to other businesses.</div>
+            <div class="design-note"><b>Design note.</b> <code>POST /api/v1/auth/register</code> {name, email, mobile, password, referral_code? (10 system-generated chars, matched in upper case; unknown code → 422 “Code not found” on that field only, sign-up still possible without it; only recorded as <code>users.referrer_user_id</code>, never changed later, <b>no commission or reward</b> — a referral programme can be added later), accept_terms} → emails a 6-digit code (<code>OtpHandler::TYPE_VERIFY_EMAIL</code>) and a link, then opens <code>verify.html</code>. Referral code is read from <code>?ref=</code> and stays in the URL. Email and mobile are unique per person — the same login is later invited as an employee to other businesses.</div>
         </div>
     </div>
 </div>

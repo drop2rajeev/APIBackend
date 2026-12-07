@@ -51,13 +51,13 @@ final class JobMonitorService
     /** @throws Exception 404 when the failed job no longer exists */
     public function retry(string $uuid): void
     {
-        $this->pushBack($uuid, null);
+        $this->pushBack($this->failedJob($uuid), null);
     }
 
     /** @throws Exception 422 when the edited payload is invalid, 404 when the failed job no longer exists */
     public function retryEdited(string $uuid, string $editedJson): void
     {
-        $this->pushBack($uuid, $editedJson);
+        $this->pushBack($this->failedJob($uuid), $editedJson);
     }
 
     public function delete(string $uuid): void
@@ -70,9 +70,10 @@ final class JobMonitorService
     {
         $count = 0;
 
-        foreach (FailedJob::query()->orderBy('id')->limit(self::RETRY_BATCH)->pluck('uuid') as $uuid) {
+        // One read for the whole batch; each job then costs only its conditional delete + push.
+        foreach (FailedJob::query()->orderBy('id')->limit(self::RETRY_BATCH)->get(['uuid', 'connection', 'queue', 'payload']) as $job) {
             try {
-                $this->pushBack($uuid, null);
+                $this->pushBack($job, null);
                 $count++;
             } catch (Exception $e) {
                 // Already retried by another admin: skip it instead of failing the whole batch.
@@ -87,21 +88,13 @@ final class JobMonitorService
 
     public function flushAll(): int
     {
-        $count = FailedJob::query()->count();
-        app('queue.failer')->flush();
-
-        return $count;
+        return FailedJob::query()->delete();
     }
 
     /** Push the stored (or edited) payload back on its original connection / queue with fresh retry fields, then forget the failure (V3 pushBack). */
-    private function pushBack(string $uuid, ?string $editedJson): void
+    private function pushBack(object $job, ?string $editedJson): void
     {
-        $job = app('queue.failer')->find($uuid);
-
-        if (! $job) {
-            throw new Exception('Failed job not found.', 404);
-        }
-
+        $uuid = $job->uuid;
         $original = json_decode($job->payload, true) ?: [];
         $payload = $editedJson === null ? $original : $this->validateEditedPayload($editedJson, $original);
         $payload['uuid'] = (string) Str::uuid();
@@ -117,6 +110,12 @@ final class JobMonitorService
 
             Queue::connection($job->connection)->pushRaw(json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), $job->queue);
         });
+    }
+
+    /** @throws Exception 404 when the failed job no longer exists */
+    private function failedJob(string $uuid): object
+    {
+        return app('queue.failer')->find($uuid) ?? throw new Exception('Failed job not found.', 404);
     }
 
     /**

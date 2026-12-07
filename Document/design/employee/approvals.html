@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approvals · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+    .req td { vertical-align: top; }
+    .req .actions { display: flex; gap: 6px; justify-content: flex-end; }
+    .req .actions .btn { min-height: 38px; }
+    .seg { flex-wrap: wrap; }
+</style>
+</head>
+<body data-app="employee" data-page="approvals" data-area="approve">
+<main class="main">
+    <div class="page-head">
+        <div><h1>Approvals</h1><div class="sub">Requests from your team that need an OK from someone with Approve access</div></div>
+    </div>
+
+    <div class="card flush">
+        <div class="toolbar">
+            <div class="seg" data-param="type">
+                <button data-value="all" class="active">All</button>
+                <button data-value="discount" data-for="management">Discount over limit</button>
+                <button data-value="return" data-for="management">Returns</button>
+                <button data-value="stock" data-for="management warehouse">Stock adjustments</button>
+                <button data-value="cancel" data-for="management">Cancel order</button>
+                <button data-value="held" data-for="management">Discard held bill</button>
+                <button data-value="expense" data-for="accounts">Expenses</button>
+            </div>
+            <div class="seg" data-param="status"><button data-value="waiting" class="active">Waiting</button><button data-value="approved">Approved</button><button data-value="rejected">Rejected</button></div>
+            <div class="grow"><input data-url="q" placeholder="Search by person, order or product…"></div>
+        </div>
+        <div class="table-wrap"><table class="req">
+            <thead><tr><th>Request</th><th>Asked by</th><th>Details</th><th></th></tr></thead>
+            <tbody>
+                <tr data-type="discount" data-for="management">
+                    <td><span class="badge warn"><i data-i="percent"></i>Discount</span><div class="t-main mt-s">18% off · bill ₹2,600</div><div class="t-sub">Limit for Sales counter: 10%</div></td>
+                    <td><div class="t-main">Neha Gupta</div><div class="t-sub">Shop counter · 4 min ago</div></td>
+                    <td class="t-sub">Customer Anita Verma, regular buyer, asked for the old price.<br>Draft bill, not confirmed yet.</td>
+                    <td><div class="actions"><button class="btn primary" onclick="Design.toast('Approved · Neha can confirm the bill')"><i data-i="check"></i>Approve</button><button class="btn" data-modal="#reject"><i data-i="x"></i>Reject</button></div></td>
+                </tr>
+                <tr data-type="return" data-for="management">
+                    <td><span class="badge info"><i data-i="refresh"></i>Return</span><div class="t-main mt-s"><a href="../client/returns.html?q=R-121">R-121</a> · 2 items · ₹420</div><div class="t-sub">from <a href="../client/order.html?id=2031">ORD/2026-27/2031</a></div></td>
+                    <td><div class="t-main">Neha Gupta</div><div class="t-sub">Shop counter · 25 min ago</div></td>
+                    <td class="t-sub">Wrong strength given. Refund as credit note. Items back on shelf.</td>
+                    <td><div class="actions"><button class="btn primary" onclick="Design.toast('Return approved')"><i data-i="check"></i>Approve</button><button class="btn" data-modal="#reject"><i data-i="x"></i>Reject</button></div></td>
+                </tr>
+                <tr data-type="stock" data-for="management warehouse">
+                    <td><span class="badge"><i data-i="layers"></i>Stock</span><div class="t-main mt-s">−6 Dolo 650 · damaged</div><div class="t-sub">Main godown · batch DL1182</div></td>
+                    <td><div class="t-main">Arjun Singh</div><div class="t-sub">Warehouse · 1 h ago</div></td>
+                    <td class="t-sub">Strip torn while unloading. Photo attached.</td>
+                    <td><div class="actions"><button class="btn primary" onclick="Design.toast('Stock adjusted')"><i data-i="check"></i>Approve</button><button class="btn" data-modal="#reject"><i data-i="x"></i>Reject</button></div></td>
+                </tr>
+                <tr data-type="stock" data-for="management warehouse">
+                    <td><span class="badge"><i data-i="layers"></i>Stock count</span><div class="t-main mt-s">Shelf A · 3 differences</div><div class="t-sub">Counted 412 · system 418</div></td>
+                    <td><div class="t-main">Vikas Rao</div><div class="t-sub">Warehouse · 2 h ago</div></td>
+                    <td class="t-sub">Paracetamol −4, Cetirizine −3, ORS +1.</td>
+                    <td><div class="actions"><button class="btn primary" onclick="Design.toast('Count applied')"><i data-i="check"></i>Approve</button><button class="btn" data-modal="#reject"><i data-i="x"></i>Reject</button></div></td>
+                </tr>
+                <tr data-type="cancel" data-for="management">
+                    <td><span class="badge bad"><i data-i="x"></i>Cancel order</span><div class="t-main mt-s"><a href="../client/order.html?id=2036">ORD/2026-27/2036</a> · ₹3,240</div><div class="t-sub">Paid by UPI → refund needed</div></td>
+                    <td><div class="t-main">Kavita Joshi</div><div class="t-sub">Shop counter · 2 h ago</div></td>
+                    <td class="t-sub">Customer changed mind before delivery.</td>
+                    <td><div class="actions"><button class="btn primary" onclick="Design.toast('Order cancelled · number kept')"><i data-i="check"></i>Approve</button><button class="btn" data-modal="#reject"><i data-i="x"></i>Reject</button></div></td>
+                </tr>
+                <tr data-type="held" data-for="management">
+                    <td><span class="badge warn"><i data-i="clock"></i>Held bill</span><div class="t-main mt-s">Suresh Electricals · ₹14,800</div><div class="t-sub">12 items · held 42 min</div></td>
+                    <td><div class="t-main">Amit</div><div class="t-sub">Main godown · 10 min ago</div></td>
+                    <td class="t-sub">Customer left, will come tomorrow. Discard?</td>
+                    <td><div class="actions"><button class="btn primary" onclick="Design.toast('Held bill discarded')"><i data-i="check"></i>Discard</button><button class="btn" data-modal="#reject"><i data-i="x"></i>Keep</button></div></td>
+                </tr>
+                <tr data-type="expense" data-for="accounts">
+                    <td><span class="badge"><i data-i="card"></i>Expense</span><div class="t-main mt-s">Electricity bill · ₹4,320</div><div class="t-sub">November · bill attached</div></td>
+                    <td><div class="t-main">Arjun Singh</div><div class="t-sub">today 10:12</div></td>
+                    <td class="t-sub">Paid from cash drawer.</td>
+                    <td><div class="actions"><button class="btn primary" onclick="Design.toast('Expense approved')"><i data-i="check"></i>Approve</button><button class="btn" data-modal="#reject"><i data-i="x"></i>Reject</button></div></td>
+                </tr>
+                <tr data-type="expense" data-for="accounts">
+                    <td><span class="badge"><i data-i="card"></i>Expense</span><div class="t-main mt-s">Delivery fuel · ₹650</div><div class="t-sub">no bill</div></td>
+                    <td><div class="t-main">Neha Gupta</div><div class="t-sub">yesterday 18:40</div></td>
+                    <td class="t-sub">Two home deliveries.</td>
+                    <td><div class="actions"><button class="btn primary" onclick="Design.toast('Expense approved')"><i data-i="check"></i>Approve</button><button class="btn" data-modal="#reject"><i data-i="x"></i>Reject</button></div></td>
+                </tr>
+            </tbody>
+        </table></div>
+        <div class="pager"><i data-i="shield"></i>Every decision — who, when, approve or reject, reason — is written to the order / stock audit log and cannot be edited.</div>
+    </div>
+
+    <div class="modal-back" id="reject" hidden>
+        <div class="modal">
+            <div class="row between mb"><h2>Reject request</h2><button class="btn sm ghost" data-close><i data-i="x"></i></button></div>
+            <div class="field"><label>Reason (the person who asked sees it)</label>
+                <select><option>Above what we allow</option><option>Not enough proof</option><option>Talk to me first</option><option>Other</option></select></div>
+            <div class="field"><label>Note</label><textarea rows="3" placeholder="Optional, in plain words">Give 10% max, it is already on offer.</textarea></div>
+            <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-close>Back</button><button class="btn danger" data-close onclick="Design.toast('Rejected · Neha is told why')"><i data-i="x"></i>Reject</button></div>
+        </div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Shown only to people with Approve on at least one area (nav item hidden otherwise; page answers 403). Each person sees only the request types their Approve areas cover: Sales → discount over limit, discard held bill; Orders &amp; returns → returns, cancel order; Stock → adjustments and count differences; Expenses → expense claims (money viewers). API: <code>GET /api/v1/employee/approvals?type=&amp;status=&amp;q=</code>, <code>POST /approvals/{id}/approve</code>, <code>POST /approvals/{id}/reject</code> {reason, note}. The approver must still hold the level at decision time (checked server-side; nobody approves their own request). Each decision is one insert-only <code>application_logs</code> row on the order or stock record (<code>discount_changed</code> with approver, <code>return_approved</code> / <code>return_rejected</code>, <code>cancelled</code>, stock <code>adjusted</code>) and the requester gets a push. Filters live in <code>?type=&amp;status=&amp;q=</code>.</div>
+</main>
+<script>
+    // Mockup only: the type filter hides other rows.
+    addEventListener('DOMContentLoaded', () => {
+        const filter = () => { const t = Design.params().get('type') ?? 'all'; document.querySelectorAll('[data-type]').forEach((r) => { r.hidden = t !== 'all' && r.dataset.type !== t; }); };
+        filter();
+        document.querySelector('[data-param="type"]').addEventListener('click', () => setTimeout(filter));
+    });
+</script>
+</body>
+</html>

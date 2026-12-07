@@ -19,6 +19,6 @@ class Otp extends Model
 
     protected function casts(): array
     {
-        return ['expires_at' => 'datetime', 'used_at' => 'datetime'];
+        return ['expires_at' => 'datetime', 'used_at' => 'datetime', 'verified_at' => 'datetime', 'verification_used_at' => 'datetime'];
     }
 }

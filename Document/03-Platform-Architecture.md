@@ -9,7 +9,7 @@
 
 | Layer | Choice | Why |
 |---|---|---|
-| App server | **Laravel Octane + FrankenPHP** (`octane:start --workers=auto --max-requests=1000`); PHP-FPM + nginx works unchanged until Octane is installed | Framework boots once per worker, not per request → ~5–15 ms framework overhead instead of ~40–80 ms, so one small server carries more traffic (lower bill). Single binary, HTTP/2 + HTTP/3, its own TLS. |
+| App server | **Laravel Octane + FrankenPHP** (`octane:start --workers=auto --max-requests=1000`), behind nginx; no PHP-FPM | Framework boots once per worker, not per request → ~5–15 ms framework overhead instead of ~40–80 ms, so one small server carries more traffic (lower bill). Single binary, HTTP/2 + HTTP/3, its own TLS. |
 | PHP | 8.4, OPcache on, `opcache.validate_timestamps=0` in production, preload | No file stat / recompile per request. |
 | Autoload | `composer install --no-dev --classmap-authoritative` | No filesystem lookups for classes. |
 | Caches | `php artisan optimize` (config, routes, events) on every deploy | Config and routes loaded from one cached file. |
@@ -38,7 +38,7 @@
 | Validation, business rules, DB writes, Redis reads | In the request |
 | Email, Push, WhatsApp, SMS | `notifications` queue |
 | Gateway webhook processing, subscription activation | `critical` queue (webhook endpoint only verifies + enqueues, answers 200 fast) |
-| Invoice / commercial invoice PDF | `default` queue → file path saved → push notification "Invoice ready" (or generated on first download if < 1 s) |
+| Invoice / commercial invoice PDF | `default` queue → file path saved → push notification "Invoice ready" (or generated on first download if < 1 s); dompdf with remote loading, PHP and JS off, chroot to an empty folder; template HTML cleaned by a `symfony/html-sanitizer` allowlist (no `url()`, no `position`), platform copyright appended after cleaning |
 | Excel/CSV exports, large reports | `reports` queue → notification with download link |
 | Daily summaries, low-stock / expiry scan, subscription reminders, data purge | Scheduler → jobs |
 
@@ -61,7 +61,7 @@
 | `reports` | 4 | exports, large reports |
 | `long` | own worker | panel "Run now" / any command (up to 1 h) |
 
-- How many workers and which queues each one serves is **only server config** (Supervisor `numprocs` + `--queue=` list, §8.3): same code on a 2 GB box (1 + 1 workers) or a large one (6 + 2). The panel's Queue jobs page replaces Horizon's dashboard.
+- How many workers and which queues each one serves is **only server config** (Supervisor `numprocs` + `--queue=` list, §8.3): same code on a 2 GB box (1 + 1 workers) or a large one (6 + 2). Monitoring is the panel's Queue jobs page.
 - Every job: `$tries`, `backoff()` (e.g. 10 s, 60 s, 300 s), `$timeout`, idempotent (safe to run twice), `ShouldBeUnique` where duplicates hurt (payments).
 - Jobs dispatched inside a DB transaction use `->afterCommit()`.
 
@@ -69,7 +69,7 @@
 
 ## 3. Super admin control panel
 
-All from the panel (no server shell needed), all audited in `z_application_log`.
+All from the panel (no server shell needed), all audited in `application_logs`.
 
 ### 3.0 Audit trail (built 2026-12-07)
 Admin panel → **Audit log** (`/admin/audit-log`), model `ApplicationLog::record()`; filters: area, action, admin, record #, dates; 25 per page, newest first. Cron detail and config edit pages link to their own trail.
@@ -112,7 +112,7 @@ No app can call the API without a client the super admin created → "no app wit
 ### 3.3 System config (built 2026-12-02, V3 SystemConfig pattern)
 Admin panel → **System Config** (`/admin/system-config`), table `system_configs`, model `App\Models\SystemConfig`.
 - **Read:** `SystemConfig::setting('KEY', 'dot.path', $default)` / `getValue('KEY')` — served by the `CachedModel` trait (24 h, dropped on every save).
-- **Small-table cache (`App\Traits\CachedModel`):** `system_configs`, `crons`, `plans` read through `Model::cached()` — one Redis read and one hydrate per request, 0 DB queries while warm (measured ≈0.03 ms per `setting()` call vs ≈0.24 ms for one DB query); dropped on model save / delete, `flushCache()` after mass updates.
+- **Small-table cache (`App\Traits\CachedModel`):** `system_configs`, `cron_masters`, `plans` read through `Model::cached()` — one Redis read and one hydrate per request, 0 DB queries while warm (measured ≈0.03 ms per `setting()` call vs ≈0.24 ms for one DB query); dropped on model save / delete, `flushCache()` after mass updates.
 - **Seed:** `php artisan db:seed` → `SystemConfigSeeder` (V3 style: method map, pick configs interactively, `--no-interaction` = all). Env values are first-run defaults; a value already stored (changed in the panel) is kept on re-seed.
 - **Two seeded rows (system, cannot be deleted), merged 2026-12-07 to keep the app easy to follow:**
   | Key | Sections |
@@ -125,14 +125,14 @@ Admin panel → **System Config** (`/admin/system-config`), table `system_config
 - Error alerts fall back to `config/services.php` env values when the DB itself cannot be read, so an outage still alerts.
 
 ### 3.4 Cron jobs and commands (built 2026-12-02, modelled on V3Backend's CronMaster)
-Admin panel → **Cron jobs** (`/admin/crons`), tables `crons` + `cron_logs`, one `CronService`. Pages: list (bulk pause / resume), **cron detail** (success rate, averages, next 5 runs, run history), **cron logs, two ways**: *By cron* (every master cron with its totals → "View logs" shows only that cron's runs, plus an ad-hoc row) and *All runs* (filters: cron / ad-hoc, status, trigger, dates, command search; status counts); each cron in the list also has a **Logs** button, **run page** (live output, Stop).
+Admin panel → **Cron jobs** (`/admin/crons`), tables `cron_masters` + `cron_logs`, one `CronService`. Pages: list (bulk pause / resume), **cron detail** (success rate, averages, next 5 runs, run history), **cron logs, two ways**: *By cron* (every master cron with its totals → "View logs" shows only that cron's runs, plus an ad-hoc row) and *All runs* (filters: cron / ad-hoc, status, trigger, dates, command search; status counts); each cron in the list also has a **Logs** button, **run page** (live output, Stop).
 - **Register a cron:** name, Artisan command, frequency (daily / weekly / monthly at a time, or a custom 5-field expression), skip-overlap, run in background, one-time. Pause / resume / edit / delete; run totals and average duration per cron.
-- **Scheduler:** `routes/console.php` registers every active row with Laravel's scheduler (`Cron::cached()`, dropped on any change), so a new cron needs no deploy. Overlap lock = 2× the cron's own interval (a crashed run cannot block an every-5-minutes cron for a day). Output is stored per run.
+- **Scheduler:** `routes/console.php` registers every active row with Laravel's scheduler (`CronMaster::cached()`, dropped on any change), so a new cron needs no deploy. Overlap lock = 2× the cron's own interval (a crashed run cannot block an every-5-minutes cron for a day). Output is stored per run.
 - **Register form** opens from "+ Add new cron" (and on Edit / validation errors).
 - **Re-run** from any finished log (all logs, run page, cron detail, recent runs): queues the logged command again as a new manual run, linked to its cron while that cron still exists. Ad-hoc commands need no registration and run in every environment.
 - **Run now / run any command:** queued; the worker starts a separate `php artisan` process **without a shell** (argument array), stores its PID, saves output every second (live on the run page) and peak memory. **Stop** = SIGTERM, then SIGKILL after 5 s; a queued run is simply cancelled (V3 stopRunLog). Long commands need a worker with a large `--timeout`.
 - **Safety:** only registered Artisan commands; characters limited to letters, digits, spaces and `: _ - . = , / @ % +` (no shell chaining); each word is shell-quoted when the scheduler builds the command line; destructive / never-ending commands are blocked (`migrate:fresh`, `db:wipe`, `key:generate`, `down`, `tinker`, `queue:work` …).
-- **Hardened 2026-12-07 (review):** blocked also `config:show`, `env`, `passport:install`, `passport:client`, `schema:dump`, `vendor:publish`, `storage:unlink`, families `make:` `install:` `stub:` `lang:` `boost:`, and the options `--path --realpath --database --env --seed --seeder --prune` (they reach other files, databases or print secrets); `passport:purge` is allowed so expired tokens can be purged by a cron. The worker claims a run atomically (`queued → running` in one UPDATE, so Cancel can't be lost); **Stop** only marks the row, and the worker that owns the process stops it (SIGTERM, SIGKILL after 5 s) — no signal or sleep in the web request; the scheduler hook closes only its own `schedule` log; run totals are one atomic UPDATE.
+- **Hardened 2026-12-07 (review):** blocked also `config:show`, `env`, `passport:install`, `passport:client`, `schema:dump`, `vendor:publish`, `storage:unlink`, families `make:` `install:` `stub:` `lang:` `boost:`, and the options `--path --realpath --database --env --seed --seeder --prune` (they reach other files, databases or print secrets); `passport:purge` is not offered (housekeeping purges tokens). The worker claims a run atomically (`queued → running` in one UPDATE, so Cancel can't be lost); **Stop** only marks the row, and the worker that owns the process stops it (SIGTERM, SIGKILL after 5 s) — no signal or sleep in the web request; the scheduler hook closes only its own `schedule` log; run totals are one atomic UPDATE.
 - **Worker timeout:** panel runs are queued closures, so the worker's `--timeout` caps them (default 60 s kills longer runs and orphans the child): run it with `--timeout` above the longest command, e.g. 3600.
 - **Server:** one cron entry `* * * * * cd <app> && php artisan schedule:run` + a queue worker.
 
@@ -141,8 +141,6 @@ Admin panel → **Queue jobs** (`/admin/jobs`), `JobMonitorService`, models `Que
 - **Live:** waiting / delayed / running per queue (one grouped query), jobs list per queue, **delete a waiting job**.
 - **Failed:** stats + filters (queue, job class, dates), detail (exception, payload), **retry**, **retry with an edited payload**, **delete**, **retry all**, **delete all** — same semantics as `queue:retry` / `queue:forget` / `queue:flush`.
 - **Edited payload guard (stricter than V3):** valid JSON, structural keys kept, job class unchanged, and **no PHP class that the original serialized command did not already contain** (blocks object-injection gadget chains).
-- Horizon tabs (completed jobs, throughput, workers) and the Pulse server dashboard come with Redis.
-
 - Retry is forget-then-push in one transaction (a double click or a second admin gets "already retried"); **Retry all** handles the oldest 200 per click (2 s rule).
 
 ### 3.5a Admin session security (2026-12-07)
@@ -157,19 +155,19 @@ Admin panel → **Queue jobs** (`/admin/jobs`), `JobMonitorService`, models `Que
 - **Password confirmation (`ConfirmAdminPassword`):** re-enter the password, valid 15 min, before: system config add / save / delete, maintenance save, app register / rotate / revoke / restore, cron add / edit / run now / re-run, run a command, retry a failed job with an edited payload, delete all failed jobs. Afterwards the admin returns to the page they were on and repeats the action.
 
 ### 3.5b Housekeeping and retention (2026-12-07)
-`php artisan app:housekeeping` (`CronService::housekeeping()`), seeded as a daily cron at 03:15, next to `passport:purge` at 03:30:
+`php artisan app:housekeeping` (`CronService::housekeeping()`), seeded as a daily cron at 03:15 (it also deletes dead API sign-ins, replacing `passport:purge`, which needs the auth-code table this app does not create):
 - Fails runs whose worker died: a manual run writes a heartbeat every second (output + `updated_at`), so `running` with no heartbeat for 5 min → failed; a scheduled run → failed after 24 h.
 - Deletes, in batches of 1000, rows older than `APP_SETTINGS.retention` (days): `cron_logs_days` 90, `failed_jobs_days` 30, `notifications_days` 180, `audit_days` 365 (admin-panel audit areas only).
 
 ### 3.5c One-time codes (OTP) and SMS — Handlers (2026-12-07)
 `app/Handlers/` holds reusable, cross-module functionality any module calls directly (no Service / Repository around it), reached without imports through the `UsesHandlers` trait: `$this->otpHandler->generate(...)`, `$this->smsHandler->send(...)`, `$this->notificationHandler->notifyEmail(...)`, `$this->systemConfig->setting(...)`, constants as `$this->otpHandler::TYPE_ADMIN_LOGIN`:
-- **`OtpHandler`** — every OTP in the app; generation and checking only, never sending. Types are constants (`TYPE_ADMIN_LOGIN`, `TYPE_USER_LOGIN`, `TYPE_VERIFY_EMAIL`, `TYPE_VERIFY_PHONE`, `TYPE_RESET_PASSWORD`, `TYPE_CONFIRM_ACTION`; list `TYPES`). `generate(recipient, type, length = 6, expiryMinutes = 5)` returns the code after the 30-second resend and 10-per-hour limits; `isValid(...)` checks without using it; `verify(..., clear: true)` uses it and clears every live code of that recipient + type; `clear(...)`; `secondsUntilNextOtp(...)`. Five wrong codes clear them all. Codes are stored hashed (`otps.code`). The caller writes the message and sends it with `NotificationHandler` (`secret: $otp` masks it in the log).
+- **`OtpHandler`** — every OTP in the app; generation and checking only, never sending. Types are constants (`TYPE_ADMIN_LOGIN`, `TYPE_ADMIN_RESET_PASSWORD`, `TYPE_USER_LOGIN`, `TYPE_VERIFY_EMAIL`, `TYPE_VERIFY_PHONE`, `TYPE_RESET_PASSWORD`, `TYPE_CONFIRM_ACTION`; list `TYPES`). `generate(recipient, type, length = 6, expiryMinutes = 5)` returns the code after the 30-second resend and 10-per-hour limits; `isValid(...)` checks without using it; `verify(..., clear: true)` uses it and clears every live code of that recipient + type; `clear(...)`; `secondsUntilNextOtp(...)`. `generate(...)` returns `['code' => …, 'verification_id' => UUID]`: the caller sends the code and returns the id to the app with `try_after_seconds` (resend gives a new id). **Two-step actions** (send → verify → act, e.g. sign-up: verify mobile, then register; forgot password → new password): step 1 `verifyForNextStep(recipient, type, verification_id, code)` — the code verifies only its own id, then is used up (`verified_at`); step 2 `useVerificationId(recipient, type, verification_id)` — true once, within `VERIFICATION_MINUTES` (10) of `verified_at`, only for the same recipient + type, one atomic UPDATE (two simultaneous submits: one wins). A one-step `verify()` spends the id too. Only `otps.verification_signature` (HMAC of recipient + type + id with the app key, unique index) is stored, so a leaked table gives no usable id; call step 2 inside the action's DB transaction so a failed action keeps the id usable. Five wrong codes clear them all. Codes are stored hashed (`otps.code_hash`), compared in constant time (`hash_equals`). **DB budget (tested):** send = 1 insert; verify = 1 read of the live codes (a handful, on the `recipient, type, expires_at` index) + 1 update (another only when older live codes exist); step 2 = 1 update; resend countdown = 0 (the Redis cooldown key holds its end time); cleanup = 1 `DELETE … LIMIT 1000` per batch on `created_at` (a row older than the retention is always dead, since no code lives longer than a day). The caller writes the message and sends it with `NotificationHandler` (`secret: $otp` masks it in the log).
   - Length per call: `send($owner, $type, $channel, $length = 6)`, 4–10 digits (e.g. 6 for login, 8 for a password step); `verify()` needs no length. Valid 5 min; a new code only after **30 s** (atomic cache gate + countdown on the button); **any live code** of the type works, once — using one voids the others; 5 wrong codes void all live codes.
   - Stored only as HMAC-SHA256 (app key, bound to owner + type) in `otps`; delivery is queued on `notifications` with the code **encrypted** in the job payload.
-  - Channels: `verify_email` → email, `verify_phone` → SMS, `login` → `LOGIN.otp` per platform (`otp.admin`, `otp.user`: email / sms on or off); SMS only when `APP_SETTINGS.sms` is ready and the owner has a phone.
+  - Channels: `verify_email` → email, `verify_phone` → SMS (only after the email is verified), `login` → `LOGIN.otp` per platform (`otp.admin`, `otp.user`: email / sms on or off); SMS only when `APP_SETTINGS.sms` is ready and the owner has a phone.
 - **Cleanup:** `php artisan otp:cleanup` (`OtpHandler::cleanup()`), seeded as a daily cron at 03:20, deletes codes older than `APP_SETTINGS.retention.otps_days` (default 10) that are expired or used, 1000 per batch.
 - **`NotificationHandler`** — `notifyEmail(subject, to, body, cc, bcc, from, emailType, replace, attachments, async, event, secret)`, `notifySms(to, message, …)`, `notifyPush(title, body, adminIds, data, link, …)`, `notifyAdmins(...)`. Default = queue: a `notifications` row is written at once (`queued`, one per admin for push), the encrypted job runs after commit on the `notifications` queue and turns that same row into `sent` / `failed` (attempt count, provider, error); `notify()` does the same synchronously. `secret:` (an OTP) is masked in the row, so a code is never readable in `notifications`, `jobs` or `failed_jobs`. Outside production every email goes only to `MAIL_TEST_TO`.
-- **`SmsHandler`** — one SMS through the `APP_SETTINGS.sms` provider: `log` (development, writes to storage/logs) or `twilio` (`TWILIO_SID` / `TWILIO_TOKEN` in env, sender in `APP_SETTINGS.sms`). MSG91 / Gupshup join as new `match` arms.
+- **`SmsHandler`** — one SMS through the `APP_SETTINGS.sms` provider: `log` (development only, refused in production) or `twilio` (`TWILIO_SID` / `TWILIO_TOKEN` in env, sender in `APP_SETTINGS.sms`). MSG91 / Gupshup join as new `match` arms. Platform SMS goes to +91 numbers only, with per-IP and global daily caps that alert the admins when hit.
 - **Admin panel:** "Sign in with a one-time code" on the login page when `LOGIN.otp.admin` has a channel on → email + channel → 6-digit code page with resend countdown. Shares the per-email lockout with password login; audited (`otp_sent`, `login` method `otp_email` / `otp_sms`). Admin phone: `php artisan admin:create email name --phone=+91…`.
 - **Apps (client / employee):** same handler with `TYPE_LOGIN` and a `User` once the API login module is built.
 
@@ -178,7 +176,7 @@ What the super admin sees and controls, built with the super-admin module (needs
 
 **Key rules that make control possible**
 - Every app key is built with `redis_key(group, …)`; the **first segment is the group** (`systemConfig`, `plans`, `client`, `user`, `business`, `error-alert` …). The group list is the key registry in the `system-config-redis` skill.
-- App cache keys live in the **`cache` Redis connection (DB 1)**, separate from queues / Horizon / locks (DB 0). "Clear cache" can then never delete a queued job. (The helpers move to `Redis::connection('cache')` when this is built.)
+- App cache keys live in the **`cache` Redis connection (DB 1)**, separate from locks and throttle keys (DB 0); queued jobs live in the database. "Clear cache" can then never drop a lock or a rate limit. (The helpers move to `Redis::connection('cache')` when this is built.)
 - Never `FLUSHALL` / `FLUSHDB` from the app; deletes are by key or by group pattern with `SCAN` (`redis_forget_pattern`).
 
 **Admin panel pages (`/admin/cache/*`)**
@@ -191,7 +189,7 @@ What the super admin sees and controls, built with the super-admin module (needs
 | Delete key | one key | O(1) |
 | Clear group | all keys of a group, e.g. after a manual DB change | SCAN in a queued job for big groups |
 | Clear all app cache | every group in the `cache` connection only | queued job |
-Every delete / clear is written to `z_application_log` (who, what, how many keys).
+Every delete / clear is written to `application_logs` (who, what, how many keys).
 
 ---
 
@@ -210,6 +208,7 @@ Worker
   → channel driver (NotificationChannelContract::send(Notification $n))
       EmailChannel     → Laravel Mail (SMTP / SES)
       PushChannel      → FCM HTTP v1 (Android, iOS, Web) to the user's active device tokens
+                         (token_uri fixed to https://oauth2.googleapis.com/token, access token cached per integration)
       WhatsAppChannel  → provider driver: Gupshup | Twilio | MSG91 (active + fallback chosen in config)
       SmsChannel       → provider driver: MSG91 | Twilio | Gupshup (active + fallback chosen in config)
   → update the row: status sent / failed, provider id, error, attempts, sent_at
@@ -219,7 +218,8 @@ Worker
 - **Client panel shows only `channel = push`** for the logged-in user: list (cursor-paginated), unread count, mark read / mark all read. Unread count is kept in Redis `user:{id}:unread_push` (increment on send, reset on read) → the bell icon costs no DB query.
 - Push to devices: one push row per **user**; the job fans out to every non-revoked `oauth_access_tokens.push_token` of that user and stores the per-device result in `meta`. Tokens FCM reports as invalid are cleared.
 - New channel later (Telegram, in-app voice …) = one new class implementing `NotificationChannelContract` + a config entry.
-- Templates per event + channel in `NOTIFICATION_TEMPLATES` config (title/body with `{placeholders}`).
+- Every email / SMS / push text lives in the `templates` table, rendered by the placeholder-only renderer (`{{key}}` from a fixed list, `@if(key)`, `@items` — never Blade, never eval). System events (OTP, verify email, password reset) use platform templates only; clients cannot copy them.
+- A client's own SMS / email / push credentials live in `client_integrations`, encrypted with the dedicated `INTEGRATIONS_KEY` encrypter (not `APP_KEY`), masked in responses, never logged. Calls to client hosts follow the outbound rules in §8.6.
 - WhatsApp / SMS cost money → can be limited per plan (`plans` limits) and switched per business.
 
 ### Providers (decided)
@@ -239,13 +239,10 @@ Each provider is one driver class behind a per-channel contract (`SmsProviderCon
   "whatsapp": { "enabled": true, "provider": "gupshup", "fallback": "twilio" }
 }
 ```
-If the active provider fails after its retries, the job retries once on the fallback; the row records which provider delivered it. Credentials stay in `.env` only.
+If the active provider fails after its retries, the job retries once on the fallback; the row records which provider delivered it. Platform credentials stay in `.env` only.
 
-### Retention (decided: 6 months or 500 per user)
-`NOTIFICATION_RETENTION` config: `{ "months": 6, "max_per_user": 500 }`. A daily job, in small batches:
-1. deletes rows older than 6 months;
-2. per user, keeps only the newest 500 rows (older ones deleted even if under 6 months).
-Rows without a user (e.g. SMS to a walk-in customer) follow the 6-month rule only. When volume grows, the table can be range-partitioned by month.
+### Retention
+`app:housekeeping` deletes rows older than `APP_SETTINGS.retention.notifications_days` (180) in batches of 1000 (§3.5b). When volume grows, the table can be range-partitioned by month.
 
 ---
 
@@ -260,7 +257,7 @@ Rows without a user (e.g. SMS to a walk-in customer) follow the 6-month rule onl
 | Thin framework coupling | business rules live in services; controllers/requests are thin adapters, so a framework upgrade touches little |
 | Yearly upgrade rhythm | follow Laravel's yearly major; Rector + Pint + tests make upgrades mechanical |
 | Data growth | indexes lead with `business_id`; ledgers append-only; summary tables for dashboards; retention + partitioning for logs/notifications; read replica ready |
-| Observability | slow-request log, Horizon dashboard, failed jobs, activity log |
+| Observability | slow-request log, admin Queue jobs page, failed jobs, audit log |
 | Tests | each module ships feature tests incl. tenant isolation; CI blocks merges on failure |
 
 ---
@@ -278,7 +275,7 @@ Rows without a user (e.g. SMS to a walk-in customer) follow the 6-month rule onl
 | 1 | App server | **Laravel Octane** (FrankenPHP server) |
 | 2 | SMS / WhatsApp | **Twilio, MSG91, Gupshup** — all three as drivers, active + fallback per channel set by super admin |
 | 3 | Push | **FCM** for Android, iOS, Web |
-| 4 | Notification retention | **6 months or 500 rows per user**, whichever comes first |
+| 4 | Notification retention | `APP_SETTINGS.retention.notifications_days` (180) |
 
 ---
 
@@ -290,24 +287,24 @@ Rows without a user (e.g. SMS to a walk-in customer) follow the 6-month rule onl
 | Piece | Local | AWS (start) | GCP (start) | Paid service we do **not** buy at start |
 |---|---|---|---|---|
 | Server | your machine | **EC2 `t4g.small`** (2 vCPU ARM, 2 GB) → `t4g.medium` (4 GB); or **Lightsail 2 GB** (IPv4 + 3 TB transfer included) | **Compute Engine `e2-small`** → `e2-medium` | Elastic Beanstalk, ECS / Fargate, App Runner, Cloud Run |
-| Web | `php artisan serve` | nginx (TLS with a free Cloudflare origin certificate, serves `public/build` directly) → Octane on `127.0.0.1:8000` (or PHP-FPM) | same | ALB / Cloud Load Balancer, ACM, NAT Gateway |
-| Database | MySQL / PostgreSQL | MySQL 8 on the VM (gp3 disk) | same (pd-balanced disk) | RDS / Aurora / Cloud SQL |
-| Cache | `CACHE_STORE=database` (or local Redis) | Redis on the VM, `maxmemory 128mb` | same | ElastiCache / Memorystore |
+| Web | `php artisan serve` | nginx (TLS with a free Cloudflare origin certificate, serves `public/build` directly) → Octane on `127.0.0.1:8000`; real IP from `CF-Connecting-IP` (`real_ip_header`), trusted proxies set in the app | same | ALB / Cloud Load Balancer, ACM, NAT Gateway |
+| Database | MySQL / PostgreSQL | MySQL 8 on the VM (gp3 disk), bound to `127.0.0.1` | same (pd-balanced disk) | RDS / Aurora / Cloud SQL |
+| Cache | `CACHE_STORE=database` (or local Redis) | Redis on the VM, `127.0.0.1` + `requirepass`, `maxmemory 128mb` | same | ElastiCache / Memorystore |
 | Queue + workers | `php artisan queue:work` in a terminal | database queue + Supervisor (§8.3) | same | SQS, Pub/Sub, Horizon |
 | Scheduler | `php artisan schedule:work` | one crontab line | same | EventBridge, Cloud Scheduler |
-| Files | `storage/app` | local disk; S3 only once there is a 2nd app server | local disk; GCS later | EFS / Filestore |
+| Files | `storage/app` (private disk) | private S3 bucket, random file names; no `public/storage` symlink (§8.6) | private GCS bucket | EFS / Filestore |
 | Email | `MAIL_MAILER=log` | SES (≈ $0.10 / 1000) | SES or any SMTP | — |
 | Logs | `storage/logs` | `LOG_STACK=daily`, `LOG_DAILY_DAYS=14` on disk | same | CloudWatch Logs / Cloud Logging ingestion |
 | CDN / DNS / DDoS | — | **Cloudflare free** in front (TLS, caching of static assets, cuts egress) | same | CloudFront, Cloud Armor |
-| Backups | — | nightly `mysqldump` (server crontab) → S3 with a 30-day lifecycle rule + weekly EBS snapshot (Data Lifecycle Manager) | → GCS Nearline + snapshot schedule | AWS Backup / managed DB backups |
-| Deploy | — | GitHub Actions (free minutes) → SSH → `deploy` script (§8.4) | same | CodePipeline / Cloud Build |
+| Backups | — | nightly `mysqldump` (server crontab) encrypted with an `age` public key (private key off the box) → private S3 bucket (Block Public Access, versioning + Object Lock, 30-day lifecycle; the VM role may only `PutObject`) + weekly EBS snapshot (Data Lifecycle Manager) | → GCS Nearline + snapshot schedule | AWS Backup / managed DB backups |
+| Deploy | — | GitHub Actions (free minutes) builds the artefact → AWS SSM Run Command (GitHub OIDC role) runs the `deploy` script (§8.4); no open port 22 | same | CodePipeline / Cloud Build |
 
 Rough monthly bill at start (list prices, check your region before buying): **AWS ≈ $15–20** (t4g.small ≈ $12 + 30 GB gp3 ≈ $2.4 + public IPv4 ≈ $3.6) or **Lightsail ≈ $12**; **GCP ≈ $15** (e2-small ≈ $12 + 30 GB disk ≈ $3). Next size up (4 GB) ≈ $25–30. A 1- or 3-year Savings Plan / committed use cuts the VM ≈ 30–40 %.
 
 ### 8.2 Bill traps (switch on a budget alert on day one — AWS Budgets / GCP Billing budget, free)
 | Trap | Cost if left on | Avoid by |
 |---|---|---|
-| NAT Gateway (private subnet) | ≈ $32 / month + per GB | VM in a public subnet with a strict security group (22 from your IP only, 80 / 443 from Cloudflare) |
+| NAT Gateway (private subnet) | ≈ $32 / month + per GB | VM in a public subnet with a strict security group (80 / 443 from Cloudflare only, no port 22: shell and deploys via AWS SSM) |
 | Load balancer | ≈ $16–20 / month each | none until there are 2 app servers |
 | Managed DB / Redis | ≈ $12–60 / month each | on the VM until CPU or RAM is the limit |
 | Public IPv4 addresses | ≈ $3.6 / month each (idle Elastic IPs too) | one IP, release unused ones |
@@ -347,19 +344,19 @@ stopwaitsecs=3610
 Crontab (`crontab -u www-data -e`): `* * * * * cd /var/www/apibackend && php artisan schedule:run >> /dev/null 2>&1` — every cron itself is managed in the admin panel.
 - Workers exit after `--max-time` / `--memory` and Supervisor restarts them: memory never creeps, a deploy is picked up within the hour (the deploy script restarts them at once).
 - The `long` queue is re-offered after `DB_QUEUE_RETRY_AFTER` (90 s), but a run is claimed atomically (`queued → running`), so a second delivery does nothing.
-- Memory on a 2 GB VM: MySQL `innodb_buffer_pool_size=512M`, Redis `maxmemory 128mb` + `allkeys-lru` (cache only, the queue is in the DB), Octane `--workers=2`, 1 + 1 queue workers, 1 GB swap file as a safety net.
+- Memory on a 2 GB VM: MySQL `innodb_buffer_pool_size=512M`, Redis `maxmemory 128mb` + `allkeys-lru` (the queue is in the DB; alert on `evicted_keys` > 0, because eviction also drops throttle keys), Octane `--workers=2`, 1 + 1 queue workers, 1 GB swap file as a safety net.
 
 ### 8.4 Deploy (same on AWS, GCP, any VM)
+CI (GitHub Actions) runs the tests, `composer audit` and `npm audit` (must report 0), builds the admin assets and the Vue app, and ships one built artefact; the server never runs `npm` or package install scripts. On the VM (via SSM, or a self-hosted runner that pulls):
 ```sh
-git pull --ff-only
-composer install --no-dev --classmap-authoritative --no-interaction
-npm ci && npm run build          # admin panel assets only
+tar -xzf release.tgz -C /var/www/apibackend   # code owned by the deploy user; www-data writes only storage/ and bootstrap/cache
+composer install --no-dev --classmap-authoritative --no-interaction --no-scripts
 php artisan migrate --force
 php artisan optimize             # config, routes, events, views cached
 php artisan queue:restart        # workers finish their current job, then reload
-php artisan octane:reload        # or: systemctl reload php8.4-fpm
+php artisan octane:reload
 ```
-`.env` per server: `APP_ENV=production`, `APP_DEBUG=false`, `CACHE_STORE=redis`, `QUEUE_CONNECTION=database`, `SESSION_DRIVER=database`, `LOG_STACK=daily`, `MAIL_MAILER=ses` (or `smtp`), secrets as listed in `.env.example`. Local keeps `CACHE_STORE=database`, `MAIL_MAILER=log`.
+`.env` per server: `APP_ENV=production`, `APP_DEBUG=false`, `LOG_LEVEL=warning`, `SESSION_SECURE_COOKIE=true`, `CACHE_STORE=redis`, `REDIS_PASSWORD`, `QUEUE_CONNECTION=database`, `SESSION_DRIVER=database`, `LOG_STACK=daily`, `MAIL_MAILER=ses` (or `smtp`), `INTEGRATIONS_KEY`, secrets as listed in `.env.example`. `php.ini`: `zend.exception_ignore_args=On`. Local keeps `CACHE_STORE=database`, `MAIL_MAILER=log`.
 
 ### 8.5 When to grow (only when a metric says so)
 | Signal | Step | Extra cost |
@@ -369,3 +366,9 @@ php artisan octane:reload        # or: systemctl reload php8.4-fpm
 | Queue backlog in the panel | raise `numprocs`, or a 2nd VM running only workers (same code, no web) | ≈ +$12 |
 | One server is not enough / must survive a server loss | 2+ app VMs + load balancer, files on S3 / GCS, Redis on its own VM | LB ≈ +$18 |
 Nothing in the code changes at any step: only `.env` (DB host, Redis host, filesystem disk) and Supervisor counts.
+
+### 8.6 Security baseline
+- **Headers** (one middleware): CSP (nonce on the admin panel), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, HSTS. CORS allows only the Vue app origin(s).
+- **EC2:** IMDSv2 required, hop limit 1.
+- **Outbound calls to client hosts** (SMTP, SMS, webhooks): resolve once, refuse private / loopback / link-local / `169.254.169.254`, connect to that pinned IP; SMTP ports 25 / 465 / 587 / 2525 only; otherwise HTTPS only, `withoutRedirecting()`, short timeouts; a failed test answers a generic error code, never the remote reply.
+- **Files:** logos and uploads on private storage (S3 in AWS, local disk locally) with random names. Logos are small and served through the app's own URL with a long cache (or a data URI in emails / PDFs); private documents through short-lived signed URLs; invoice links in SMS use a random 32-character token route with a rate limit.
