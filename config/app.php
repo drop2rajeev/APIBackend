@@ -15,6 +15,9 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // Laravel's default prefix of routes/api.php; ExceptionHandler uses it to spot API requests.
+    'api_prefix' => 'api',
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

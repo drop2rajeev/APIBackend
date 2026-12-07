@@ -49,4 +49,10 @@ return [
         ],
     ],
 
+    'api_error_alert' => [
+        'google_chat' => [
+            'webhook_url' => env('API_ERROR_ALERT_WEBHOOK_URL'),
+        ],
+    ],
+
 ];
