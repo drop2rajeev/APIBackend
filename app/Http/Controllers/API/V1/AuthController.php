@@ -47,6 +47,21 @@ final class AuthController extends Controller
         }
     }
 
+    /** Hidden testing tool: data is true only when the API cleared every limit; the frontends clear their waits only then. */
+    public function clearLimits(): JsonResponse
+    {
+        try {
+            return $this->respondSuccess($this->authService->clearLimits(), 'Every sign-in lock and wait is cleared.');
+        } catch (Throwable $exception) {
+            return $this->respondException($exception, 'Could not clear the limits.');
+        }
+    }
+
+    public function socialProviders(): JsonResponse
+    {
+        return $this->respondSuccess($this->authService->socialProviders());
+    }
+
     public function socialRedirect(Request $request, string $provider): JsonResponse
     {
         try {

@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\ApiException;
 use App\Handlers\NotifyHandler;
 use App\Models\Admin;
 use App\Models\PersonalAccessToken;
 use App\Models\User;
-use Exception;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -47,51 +48,53 @@ final class AuthService extends BaseService
 
     private const INVALID_CREDENTIALS = 'Invalid sign-in details.';
 
-    /** Wrong passwords per account (any IP) within LOGIN_LOCK_SECONDS before sign-in waits; Google / GitHub and forgot-password stay open, so a lock never shuts the owner out. */
-    private const MAX_FAILED_LOGINS = 10;
+    /** Wrong passwords per account (any IP) before sign-in locks for LOGIN_LOCK_SECONDS; Google / GitHub and forgot-password stay open, so a lock never shuts the owner out. */
+    private const MAX_FAILED_LOGINS = 4;
 
-    private const LOGIN_LOCK_SECONDS = 900;
+    private const LOGIN_LOCK_SECONDS = 300;
 
     private const SOCIAL_STATE_MINUTES = 10;
+
+    /** Emails (reset link, verify link) per address: the next one only after EMAIL_GAP_SECONDS; EMAIL_MAX_SENDS within EMAIL_LOCK_SECONDS lock it for EMAIL_LOCK_SECONDS. */
+    private const EMAIL_GAP_SECONDS = 30;
+
+    private const EMAIL_MAX_SENDS = 3;
+
+    private const EMAIL_LOCK_SECONDS = 300;
 
     /**
      * @return array{person: Admin|User, tokens: array}
      *
-     * @throws Exception 401 on any wrong detail (never says which), 403 email not verified yet (a new link is sent)
+     * @throws ApiException 401 on any wrong detail (never says which), 403 email not verified yet (a new link is sent), 429 locked (with Retry-After)
      */
     public function login(string $audience, string $email, string $password, array $device): array
     {
         // Counted for every email, with or without an account, so the lock itself never reveals one.
-        $failureKey = "login-failures:{$audience}:".sha1($email);
+        $failureKey = $this->loginFailureKey($audience, $email);
 
-        if (RateLimiter::tooManyAttempts($failureKey, self::MAX_FAILED_LOGINS)) {
-            $minutes = (int) ceil(RateLimiter::availableIn($failureKey) / 60);
-
-            throw new Exception("Too many wrong attempts. Try again in {$minutes} minutes, or reset your password.", 429);
+        if (RateLimiter::tooManyAttempts("{$failureKey}:lock", 1)) {
+            $this->throwLoginLocked(RateLimiter::availableIn("{$failureKey}:lock"));
         }
 
         $person = $this->findUser($audience, $email);
 
         if ($person === null || $person->password === null) {
             $this->spendHashTime($password);
-            RateLimiter::hit($failureKey, self::LOGIN_LOCK_SECONDS);
-
-            throw new Exception(self::INVALID_CREDENTIALS, 401);
+            $this->failLogin($failureKey);
         }
 
         if (! Hash::check($password, $person->password) || ! $this->maySignIn($person)) {
-            RateLimiter::hit($failureKey, self::LOGIN_LOCK_SECONDS);
-
-            throw new Exception(self::INVALID_CREDENTIALS, 401);
+            $this->failLogin($failureKey);
         }
 
         RateLimiter::clear($failureKey);
 
         // Only after the right password, so it never tells a stranger the account exists.
         if ($person->email_verified_at === null) {
+            $this->limitEmails('verify-email', $audience, $email, 'Please verify your email first. We have sent a link to it');
             $this->sendVerifyEmail($person);
 
-            throw new Exception('Please verify your email first. We have sent a new link to it.', 403);
+            throw new ApiException('Please verify your email first. We have sent a link to it.', 403);
         }
 
         return $this->startSession($person, $device);
@@ -130,8 +133,16 @@ final class AuthService extends BaseService
                 'email' => $data['email'],
                 'password' => $data['password'],
             ]);
+            // Counts as the first link, so a sign-in right after cannot send a second at once.
+            $this->limitEmails('verify-email', 'user', $user->email);
             $this->sendVerifyEmail($user);
         });
+    }
+
+    /** @return list<string> */
+    public function socialProviders(): array
+    {
+        return array_values(array_filter(array_keys(self::SOCIAL_PROVIDERS), $this->isSocialAvailable(...)));
     }
 
     /**
@@ -139,7 +150,7 @@ final class AuthService extends BaseService
      *
      * @return array{url: string, state: string}
      *
-     * @throws Exception 404 when the provider is switched off or not configured
+     * @throws ApiException 404 when the provider is switched off or not configured
      */
     public function socialRedirect(string $audience, string $provider): array
     {
@@ -159,7 +170,7 @@ final class AuthService extends BaseService
      *
      * @return array{person: Admin|User, tokens: array}
      *
-     * @throws Exception 401 when the code fails or no account may be used
+     * @throws ApiException 401 when the code fails or no account may be used
      */
     public function socialLogin(string $audience, string $provider, string $state, array $device): array
     {
@@ -169,7 +180,7 @@ final class AuthService extends BaseService
         try {
             $socialUser = $socialProvider->user();
         } catch (Throwable) {
-            throw new Exception('Sign-in with '.ucfirst($provider).' failed. Please try again.', 401);
+            throw new ApiException('Sign-in with '.ucfirst($provider).' failed. Please try again.', 401);
         }
 
         $email = Str::lower(trim((string) $socialUser->getEmail()));
@@ -178,22 +189,22 @@ final class AuthService extends BaseService
         $isGoogleUnverified = $provider === 'google' && ! ($socialUser->user['email_verified'] ?? false);
 
         if ($email === '' || $isGoogleUnverified) {
-            throw new Exception('Your '.ucfirst($provider).' account has no verified email.', 401);
+            throw new ApiException('Your '.ucfirst($provider).' account has no verified email.', 401);
         }
 
         $person = $this->findUser($audience, $email);
 
         if ($person === null && $audience === 'user') {
             $name = trim((string) ($socialUser->getName() ?: Str::before($email, '@')));
-            $person = User::query()->create([
+            // Two sign-ups racing for one email: the loser hits the unique key and takes the winner's row, not a 409.
+            $person = User::query()->createOrFirst(['email' => $email], [
                 'name' => Str::limit($name, 100, ''),
-                'email' => $email,
                 'email_verified_at' => now(),
             ]);
         }
 
         if ($person === null || ! $this->maySignIn($person)) {
-            throw new Exception('No account can sign in with this email.', 401);
+            throw new ApiException('No account can sign in with this email.', 401);
         }
 
         // The provider proved the email; a password set before that came from whoever registered it, maybe not the owner.
@@ -204,13 +215,13 @@ final class AuthService extends BaseService
         return $this->startSession($person, $device);
     }
 
-    /** Swaps both tokens of the sign-in; the old refresh token stops working at once. */
+    /** Swaps both tokens of the sign-in; the old refresh token stops working at once, even for a second request racing this one. */
     public function refresh(Admin|User $person, PersonalAccessToken $refreshToken, array $device): array
     {
         if (! $this->maySignIn($person) || $person->email_verified_at === null) {
             $person->tokens()->delete();
 
-            throw new Exception(self::INVALID_CREDENTIALS, 401);
+            throw new ApiException(self::INVALID_CREDENTIALS, 401);
         }
 
         // The device carries over; only fields the app sent again replace it.
@@ -220,7 +231,15 @@ final class AuthService extends BaseService
         ];
 
         return DB::transaction(function () use ($person, $refreshToken, $device): array {
-            $person->tokens()->where('name', $refreshToken->name)->delete();
+            // Ids up to the refresh token = this pair only, never the pair a racing refresh just made; 0 rows = already used.
+            $usedRows = $person->tokens()
+                ->where('name', $refreshToken->name)
+                ->where($refreshToken->getKeyName(), '<=', $refreshToken->getKey())
+                ->delete();
+
+            if ($usedRows === 0) {
+                throw new ApiException(self::INVALID_CREDENTIALS, 401);
+            }
 
             return $this->startSession($person, $device, $refreshToken->name);
         });
@@ -241,18 +260,21 @@ final class AuthService extends BaseService
     /** Same answer and the same request work (one queued job) whether an account matches or not; the lookup and token run on the worker. */
     public function sendResetLink(string $audience, string $email): void
     {
+        // Counted per email whether or not an account matches, so the limit reveals nothing.
+        $this->limitEmails('reset-password', $audience, $email, 'Please wait before asking for another reset link');
+
         // Encrypted: the jobs table must not hold who asked.
         $sealed = Crypt::encrypt([$audience, $email]);
         dispatch(static fn () => app(self::class)->deliverResetLink(...Crypt::decrypt($sealed)))->onQueue(NotifyHandler::QUEUE);
     }
 
-    /** Runs on the worker; the link always goes to the email, one a minute per account. Public because the queued closure calls it. */
+    /** Runs on the worker; sendResetLink() already limited how often. Public because the queued closure calls it. */
     public function deliverResetLink(string $audience, string $email): void
     {
         $person = $this->findUser($audience, $email);
         $tokens = $this->passwordBroker($audience)->getRepository();
 
-        if ($person === null || $tokens->recentlyCreatedToken($person)) {
+        if ($person === null) {
             return;
         }
 
@@ -276,7 +298,7 @@ final class AuthService extends BaseService
         );
     }
 
-    /** @throws Exception 422 when the link is wrong or expired */
+    /** @throws ApiException 422 when the link is wrong or expired */
     public function resetPassword(string $audience, array $data): void
     {
         $status = $this->passwordBroker($audience)->reset(
@@ -285,26 +307,29 @@ final class AuthService extends BaseService
                 'token' => $data['token'],
                 'password' => $data['password'],
             ],
-            function (Admin|User $person, string $password): void {
+            function (Admin|User $person, string $password) use ($audience): void {
                 $person->forceFill(['password' => $password])->save();
-                // A new password signs every device out.
+                // A new password signs every device out and lifts the wrong-password lock, as its message promises.
                 $person->tokens()->delete();
+                $failureKey = $this->loginFailureKey($audience, $person->email);
+                RateLimiter::clear($failureKey);
+                RateLimiter::clear("{$failureKey}:lock");
             },
         );
 
         if ($status !== PasswordBroker::PASSWORD_RESET) {
-            throw new Exception('This reset link is invalid or has expired.', 422);
+            throw new ApiException('This reset link is invalid or has expired.', 422);
         }
     }
 
-    /** @throws Exception 404 unknown account, 403 the link was not made for this email */
+    /** @throws ApiException 404 unknown account, 403 the link was not made for this email */
     public function verifyEmail(string $audience, int $id, string $hash): void
     {
         $person = $this->personQuery($audience)->find($id)
-            ?? throw new Exception('Account not found.', 404);
+            ?? throw new ApiException('Account not found.', 404);
 
         if (! hash_equals(sha1($person->email), $hash)) {
-            throw new Exception('This verification link is not valid.', 403);
+            throw new ApiException('This verification link is not valid.', 403);
         }
 
         if (! $person->hasVerifiedEmail()) {
@@ -399,6 +424,8 @@ final class AuthService extends BaseService
                 'name' => $sessionId,
                 'token' => hash('sha256', $plain),
                 'abilities' => [$ability],
+                // Signing in is a use: the token's first request then skips the last_used_at write.
+                'last_used_at' => now(),
                 'expires_at' => now()->addMinutes($minutes),
             ]);
 
@@ -415,6 +442,65 @@ final class AuthService extends BaseService
     private function spendHashTime(string $password): void
     {
         Hash::needsRehash(self::DUMMY_HASH) ? Hash::make($password) : Hash::check($password, self::DUMMY_HASH);
+    }
+
+    /**
+     * Reserves one email send for this address or refuses with 429 + Retry-After; never touches the DB.
+     *
+     * @throws ApiException 429 within EMAIL_GAP_SECONDS of the last send, or while locked after EMAIL_MAX_SENDS
+     */
+    private function limitEmails(string $purpose, string $audience, string $email, string $message = 'Please wait'): void
+    {
+        $key = "email-limit:{$purpose}:{$audience}:".sha1($email);
+
+        foreach (["{$key}:lock", "{$key}:gap"] as $waitKey) {
+            if (RateLimiter::tooManyAttempts($waitKey, 1)) {
+                $seconds = max(1, RateLimiter::availableIn($waitKey));
+
+                throw new ApiException("{$message}. Try again in ".waitText($seconds).'.', 429, ['Retry-After' => $seconds]);
+            }
+        }
+
+        RateLimiter::hit("{$key}:gap", self::EMAIL_GAP_SECONDS);
+
+        if (RateLimiter::hit("{$key}:sends", self::EMAIL_LOCK_SECONDS) >= self::EMAIL_MAX_SENDS) {
+            RateLimiter::clear("{$key}:sends");
+            RateLimiter::hit("{$key}:lock", self::EMAIL_LOCK_SECONDS);
+        }
+    }
+
+    /**
+     * Counts one wrong try (same for every email, so it reveals no account) and tells how many are left, as banks do.
+     *
+     * @throws ApiException 401 with the tries left, or 429 once the last one is used
+     */
+    private function failLogin(string $failureKey): never
+    {
+        $triesLeft = self::MAX_FAILED_LOGINS - RateLimiter::hit($failureKey, self::LOGIN_LOCK_SECONDS);
+
+        if ($triesLeft <= 0) {
+            RateLimiter::clear($failureKey);
+            RateLimiter::hit("{$failureKey}:lock", self::LOGIN_LOCK_SECONDS);
+            $this->throwLoginLocked(self::LOGIN_LOCK_SECONDS);
+        }
+
+        $tries = $triesLeft === 1 ? '1 attempt' : "{$triesLeft} attempts";
+        $minutes = intdiv(self::LOGIN_LOCK_SECONDS, 60);
+
+        throw new ApiException(self::INVALID_CREDENTIALS." {$tries} left before sign-in is locked for {$minutes} minutes.", 401);
+    }
+
+    /** @throws ApiException 429 with Retry-After */
+    private function throwLoginLocked(int $seconds): never
+    {
+        $seconds = max(1, $seconds);
+
+        throw new ApiException('Too many wrong attempts. Sign-in is locked; try again in '.waitText($seconds).', or reset your password.', 429, ['Retry-After' => $seconds]);
+    }
+
+    private function loginFailureKey(string $audience, string $email): string
+    {
+        return "login-failures:{$audience}:".sha1($email);
     }
 
     private function audienceOf(Admin|User $person): string
@@ -434,27 +520,31 @@ final class AuthService extends BaseService
         return ! $person instanceof Admin || $person->is_active;
     }
 
-    /** @throws Exception 404 */
-    private function socialProvider(string $audience, string $provider): AbstractProvider
+    /** Enabled and configured: the sign-in page shows only these buttons. */
+    private function isSocialAvailable(string $provider): bool
     {
         $config = config("services.socialite.{$provider}");
 
-        $isAvailable = isset(self::SOCIAL_PROVIDERS[$provider])
+        return isset(self::SOCIAL_PROVIDERS[$provider])
             && ! empty($config['enabled'])
             && ! empty($config['client_id'])
             && ! empty($config['client_secret']);
+    }
 
-        if (! $isAvailable) {
-            throw new Exception('This sign-in method is not available.', 404);
+    /** @throws ApiException 404 */
+    private function socialProvider(string $audience, string $provider): AbstractProvider
+    {
+        if (! $this->isSocialAvailable($provider)) {
+            throw new ApiException('This sign-in method is not available.', 404);
         }
 
         $redirectUrl = $this->frontendUrl($audience)."/auth/{$provider}/callback";
 
-        return Socialite::buildProvider(self::SOCIAL_PROVIDERS[$provider], [...$config, 'redirect' => $redirectUrl])
+        return Socialite::buildProvider(self::SOCIAL_PROVIDERS[$provider], [...config("services.socialite.{$provider}"), 'redirect' => $redirectUrl])
             ->stateless();
     }
 
-    /** @throws Exception 401 when the state is not one this API issued for this portal and provider in the last few minutes */
+    /** @throws ApiException 401 when the state is not one this API issued for this portal and provider in the last few minutes, or was used already */
     private function checkSocialState(string $audience, string $provider, string $state): void
     {
         try {
@@ -468,8 +558,9 @@ final class AuthService extends BaseService
             && ($issued['provider'] ?? null) === $provider
             && ($issued['expires_at'] ?? 0) >= now()->getTimestamp();
 
-        if (! $isValid) {
-            throw new Exception('This sign-in has expired. Please start again.', 401);
+        // Single use: the first callback claims the nonce until the state expires, so a replayed state is refused.
+        if (! $isValid || ! Cache::add('social-state:'.sha1((string) ($issued['nonce'] ?? '')), true, $issued['expires_at'] - now()->getTimestamp() + 1)) {
+            throw new ApiException('This sign-in has expired. Please start again.', 401);
         }
     }
 

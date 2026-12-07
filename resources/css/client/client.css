@@ -1,0 +1,10 @@
+/* Client portal styles the shared design.css lacks: the inline <style> blocks of Document/design/client auth pages. */
+.g-logo { font-weight: 800; font-size: 16px; background: conic-gradient(from -45deg, #ea4335 0 25%, #4285f4 0 50%, #34a853 0 75%, #fbbc05 0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero-list { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 12px; max-width: 480px; }
+.hero-list li { display: flex; gap: 10px; align-items: flex-start; color: var(--muted); }
+.hero-list li svg { color: var(--brand-2); margin-top: 2px; }
+.hero-list b { color: var(--text); }
+.mail-orb, .done-orb { width: 72px; height: 72px; display: grid; place-items: center; margin-bottom: 18px; }
+.mail-orb { border-radius: 22px; background: var(--grad); color: #fff; box-shadow: var(--glow); }
+.done-orb { border-radius: 50%; background: var(--ok-bg); color: var(--ok); }
+.mail-orb svg, .done-orb svg { width: 32px; height: 32px; }

@@ -26,7 +26,8 @@ return [
 
     'allowed_headers' => ['*'],
 
-    'exposed_headers' => [],
+    // Lets the frontends read when a 429 may retry.
+    'exposed_headers' => ['Retry-After'],
 
     // Browsers cache the preflight for a day: one OPTIONS call instead of one per request.
     'max_age' => 86400,

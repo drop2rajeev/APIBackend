@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Traits\UsesHandlers;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * @author  Rajeev Gupta
@@ -16,6 +17,12 @@ use Illuminate\Support\Collection;
 abstract class BaseService
 {
     use UsesHandlers;
+
+    /** Testing only (its route exists only on local / staging): every lock, wait and per-IP count lives in the cache, so emptying it clears them all. */
+    public function clearLimits(): bool
+    {
+        return Cache::flush();
+    }
 
     /** One WHERE per condition (['status' => 'paid', 'total >=' => 100, 'id' => [1, 2], 'type !=' => null]); keys are columns, so write them in code, never from the request. */
     protected function applyFilters(Builder $builder, array $conditions): Builder

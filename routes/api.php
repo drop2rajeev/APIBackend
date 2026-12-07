@@ -9,15 +9,16 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->name('v1.')->group(function (): void {
     // Sign-in of client / employee portal users.
     Route::prefix('auth')->name('auth.')->group(function (): void {
-        Route::post('login', [V1\AuthController::class, 'login'])->middleware('throttle:5,1,user-login')->name('login');
-        Route::post('register', [V1\AuthController::class, 'register'])->middleware('throttle:5,1,user-register')->name('register');
-        Route::post('forgot-password', [V1\AuthController::class, 'forgotPassword'])->middleware('throttle:5,1,user-forgot-password')->name('forgot-password');
-        Route::post('reset-password', [V1\AuthController::class, 'resetPassword'])->middleware('throttle:5,1,user-reset-password')->name('reset-password');
-        Route::get('social/{provider}/redirect', [V1\AuthController::class, 'socialRedirect'])->middleware('throttle:10,1,user-social-redirect')->name('social.redirect');
-        Route::post('social/{provider}/callback', [V1\AuthController::class, 'socialCallback'])->middleware('throttle:10,1,user-social-callback')->name('social.callback');
-        Route::get('verify-email/{id}/{hash}', [V1\AuthController::class, 'verifyEmail'])->middleware(['signed', 'throttle:6,1,user-verify-email'])->whereNumber('id')->name('verify-email');
+        Route::post('login', [V1\AuthController::class, 'login'])->middleware('throttle:auth-login')->name('login');
+        Route::post('register', [V1\AuthController::class, 'register'])->middleware('throttle:auth-email')->name('register');
+        Route::post('forgot-password', [V1\AuthController::class, 'forgotPassword'])->middleware('throttle:auth-email')->name('forgot-password');
+        Route::post('reset-password', [V1\AuthController::class, 'resetPassword'])->middleware('throttle:auth-email')->name('reset-password');
+        Route::get('social/providers', [V1\AuthController::class, 'socialProviders'])->middleware('throttle:auth-page')->name('social.providers');
+        Route::get('social/{provider}/redirect', [V1\AuthController::class, 'socialRedirect'])->middleware('throttle:auth-social')->name('social.redirect');
+        Route::post('social/{provider}/callback', [V1\AuthController::class, 'socialCallback'])->middleware('throttle:auth-social')->name('social.callback');
+        Route::get('verify-email/{id}/{hash}', [V1\AuthController::class, 'verifyEmail'])->middleware(['signed', 'throttle:auth-verify'])->whereNumber('id')->name('verify-email');
 
-        Route::post('refresh', [V1\AuthController::class, 'refresh'])->middleware(['auth:sanctum', 'abilities:user-refresh', 'throttle:10,1,user-refresh'])->name('refresh');
+        Route::post('refresh', [V1\AuthController::class, 'refresh'])->middleware(['auth:sanctum', 'abilities:user-refresh', 'throttle:auth-refresh'])->name('refresh');
 
         Route::middleware(['auth:sanctum', 'abilities:user'])->group(function (): void {
             Route::get('my-profile', [V1\AuthController::class, 'myProfile'])->name('my-profile');
@@ -38,4 +39,9 @@ Route::name('client.')->group(function (): void {
 
 Route::name('employee.')->group(function (): void {
     require __DIR__.'/employee.php';
+});
+
+// Testing-only tools; dev.php itself registers them only on a local / staging setup.
+Route::name('dev.')->group(function (): void {
+    require __DIR__.'/dev.php';
 });

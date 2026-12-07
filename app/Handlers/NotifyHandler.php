@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Handlers;
 
+use App\Exceptions\ApiException;
 use App\Models\Notification;
 use App\Models\PersonalAccessToken;
 use App\Models\User;
@@ -63,12 +64,12 @@ final class NotifyHandler
 
         foreach ([...$to, ...$cc, ...$bcc] as $email) {
             if (! isValidEmail($email)) {
-                throw new Exception('Invalid email: '.$email, 422);
+                throw new ApiException('Invalid email: '.$email, 422);
             }
         }
 
         if ($to === []) {
-            throw new Exception('An email needs at least one recipient.', 422);
+            throw new ApiException('An email needs at least one recipient.', 422);
         }
 
         return $this->dispatchMessage([
@@ -400,7 +401,7 @@ final class NotifyHandler
         $number = (string) preg_replace('/[\s\-()]/', '', $number);
 
         if (preg_match('/^\+?\d{8,15}$/', $number) !== 1) {
-            throw new Exception('Invalid phone number: '.$number, 422);
+            throw new ApiException('Invalid phone number: '.$number, 422);
         }
 
         return $number;

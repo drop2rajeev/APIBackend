@@ -79,8 +79,10 @@ class ExceptionHandler
 
         // 6. Throttle / Rate limit (429) — before HttpException, which it extends, or this branch never runs
         elseif ($exception instanceof ThrottleRequestsException) {
-            // Its Retry-After / X-RateLimit-* headers tell the app when to try again.
-            return $this->respondError('Too Many Requests', 429)->withHeaders($exception->getHeaders());
+            // The message names the wait, so the frontends only show it; Retry-After / X-RateLimit-* stay for the countdown.
+            $seconds = max(1, (int) ($exception->getHeaders()['Retry-After'] ?? 60));
+
+            return $this->respondError('Too many requests. Try again in '.waitText($seconds).'.', 429)->withHeaders($exception->getHeaders());
         }
 
         // 7. HTTP Exceptions (404, 403, 500 etc.)
@@ -98,19 +100,20 @@ class ExceptionHandler
 
         // 9. Fallback for unexpected exceptions
         else {
-            // Status comes only from the thrown code: throw an intended user message with its 4xx (422/404/403/409); code 0 is treated as a 500.
-            $statusCode = $this->getValidStatus($exception->getCode() ?: 500);
+            // Only an ApiException picks its status; a library's code (a PDO SQLSTATE, a carrier's 404) never becomes a user answer.
+            $statusCode = $exception instanceof ApiException ? $this->getValidStatus($exception->getCode() ?: 500) : 500;
+            $headers = $exception instanceof ApiException ? $exception->headers : [];
 
             // Handle generic 422 exceptions as ValidationError
             if ($statusCode === 422) {
                 $errors = ['general' => [$exception->getMessage()]];
 
-                return $this->respondValidationError($errors);
+                return $this->respondValidationError($errors)->withHeaders($headers);
             }
 
             // Handle Generic 404, and 409 Exception
             if (in_array($statusCode, [404, 409])) {
-                return $this->respondError($exception->getMessage(), $statusCode);
+                return $this->respondError($exception->getMessage(), $statusCode)->withHeaders($headers);
             }
 
             // Reported with the real exception: respondError() below only carries a message, so with debug off the alert would lose its throw line.
@@ -122,7 +125,7 @@ class ExceptionHandler
                 : ($exception->getMessage() ?: 'Internal Server Error');
             $errorTrace = $this->isDebug ? ['exception' => $this->resolveAppTrace($exception)] : null;
 
-            return $this->respondError($message, $statusCode, $errorTrace);
+            return $this->respondError($message, $statusCode, $errorTrace)->withHeaders($headers);
         }
     }
 
@@ -182,8 +185,9 @@ class ExceptionHandler
             $exception instanceof ThrottleRequestsException => false,
             $exception instanceof HttpException => $exception->getStatusCode() >= 500,
             $exception instanceof QueryException => ! in_array($this->sqlStateOf($exception), self::PGSQL_CLIENT_ERRORS, true),
-            // Code 0 is a crash; 5xx (or any non-4xx) is ours.
-            default => ! ((int) $exception->getCode() >= 400 && (int) $exception->getCode() < 500),
+            // Only an ApiException with a 4xx is the caller's; anything else is ours.
+            $exception instanceof ApiException => ! ($exception->getCode() >= 400 && $exception->getCode() < 500),
+            default => true,
         };
     }
 
@@ -208,7 +212,8 @@ class ExceptionHandler
             $params = $endpoint === null ? [] : request()->all();
             // Credentials and personal data never leave the server, at any depth; matched on whole words of the snake_cased key, so "shipping" is not a "pin".
             array_walk_recursive($params, static function (mixed &$value, int|string $key): void {
-                if (preg_match('/(^|_)(pass|password|pwd|token|secret|otp|pin|cvv|cvc|iban|bic|swift|sort_?code|account_?(no|number)|card|authorization|bearer|jwt|cookie|session|api_?key|private_?key|credentials?|signature|email|phone|mobile|telephone|address|add|city|postcode|zip|dob|birth)(_|\d|$)/', Str::snake((string) $key)) === 1) {
+                // The OAuth code and state sign a person in: exact keys only, so hsn_code stays readable.
+                if (in_array($key, ['code', 'state'], true) || preg_match('/(^|_)(pass|password|pwd|token|secret|otp|pin|cvv|cvc|iban|bic|swift|sort_?code|account_?(no|number)|card|authorization|bearer|jwt|cookie|session|api_?key|private_?key|credentials?|signature|email|phone|mobile|telephone|address|add|city|postcode|zip|dob|birth)(_|\d|$)/', Str::snake((string) $key)) === 1) {
                     $value = '***';
                 }
             });

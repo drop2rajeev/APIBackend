@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\ApiException;
 use App\Exceptions\ExceptionHandler;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
@@ -373,14 +374,14 @@ if (! function_exists('geoIpDetails')) {
     {
         // Only a real IP goes into the URL; ip-api.com serves HTTPS on paid keys only, so it stays http.
         if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
-            throw new Exception('Enter Valid IP Address!', 422);
+            throw new ApiException('Enter Valid IP Address!', 422);
         }
 
         // 3-second cap: file_get_contents had none, so a slow lookup held the request for up to 60 s.
         $response = rescue(static fn () => json_decode(Http::timeout(3)->get("http://ip-api.com/json/{$ip}")->body(), false), null, false);
 
         if (! $response || $response->status == 'fail') {
-            throw new Exception('Enter Valid IP Address!', 422);
+            throw new ApiException('Enter Valid IP Address!', 422);
         }
 
         return $response;
@@ -438,5 +439,20 @@ if (! function_exists('deleteInBatches')) {
         } while ($deleted === $batchSize);
 
         return $total;
+    }
+}
+
+if (! function_exists('waitText')) {
+    /**
+     * @author  Rajeev Gupta
+     *
+     * @purpose A Retry-After as the user reads it: 25 → "25 seconds", 60 → "1 minute", 300 → "5 minutes".
+     */
+    function waitText(int $seconds): string
+    {
+        $seconds = max(1, $seconds);
+        [$count, $unit] = $seconds < 60 ? [$seconds, 'second'] : [(int) ceil($seconds / 60), 'minute'];
+
+        return $count.' '.$unit.($count === 1 ? '' : 's');
     }
 }
