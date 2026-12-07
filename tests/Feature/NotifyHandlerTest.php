@@ -103,7 +103,7 @@ final class NotifyHandlerTest extends TestCase
 
         $row = Notification::query()->findOrFail($this->handler->notifyPush($user, 'Low stock', 'Rice is low', ['product_id' => 7], queue: false));
 
-        $this->assertSame(['sent', 'fcm', $user->id], [$row->status, $row->provider, $row->user_id]);
+        $this->assertSame(['sent', 'fcm', $user->user_id], [$row->status, $row->provider, $row->user_id]);
         $this->assertCount(2, $row->delivery_details);
         Http::assertSentCount(3);
         $this->assertDatabaseMissing('personal_access_tokens', ['push_token' => 'dead-device-2']);

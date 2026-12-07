@@ -12,7 +12,7 @@
 | One file, hierarchy order | The **whole database** (Laravel framework tables, Passport, application) is one migration, read top to bottom: Base · Framework, then LEVEL 0 → 5; a table always comes after the tables it points to. 45 tables. |
 | Not created | `password_reset_tokens` / admin reset tokens (every reset is a code via `OtpHandler`), `admin_devices` (a device = an API sign-in row in `oauth_access_tokens`), `oauth_auth_codes` / `oauth_device_codes` (only `/oauth/token` is served), `job_batches` (no batches). |
 | API only | Every portal — admin, client, employee, later customer — talks to the API; frontends (React admin; Vue.js client + employee, in this repo; the Blade admin is being deleted) hold no data of their own. `sessions` serves only the temporary Blade admin panel. |
-| Owner of each fact | Person facts (name, email, username, phone, birthday) only in `users` / `admins`; shop facts (name, logo, GSTIN, addresses, code) only in `businesses` and `business_addresses`; `clients` keeps account settings only (owner, currency, FY start, status, trial). |
+| Owner of each fact | Person facts (name, email, phone, birthday) only in `users` / `admins`; shop facts (name, logo, GSTIN, addresses, code) only in `businesses` and `business_addresses`; `clients` keeps account settings only (owner, currency, FY start, status, trial). |
 | Names | Every table, column, variable and method name says what it holds or does, without a comment: `code_hash` (not `code`), `product_batch_id`, `system_config_id`, `application_logs`, `cron_masters` + `cron_logs`. No prefixes like `z_` and no abbreviations (`quantity`, never `qty`) except well-known ones: `id`, `gstin`, `hsn_code`, `mrp`, `otp`. |
 | Database | Runs on **MySQL 8 and PostgreSQL**: portable Blueprint types only, JSON columns are `jsonb()`, no MySQL-only SQL. On pgsql `App\Database\CaseInsensitiveQueryBuilder` makes text `=`, `!=`, `IN`, `LIKE` case-insensitive. |
 | Primary key | `{singular}_id`, e.g. `order_id`. |
@@ -21,10 +21,10 @@
 | Comments | Every table and every column has a DB comment explaining it; names are self-explanatory (`quantity`, `date_of_birth`, `reference_id`, `order_type` …). |
 | Dates | `DATETIME`, never `TIMESTAMP` (ends 2038-01-19). Timezone: one source, `config/app.php` → `Asia/Kolkata`; the DB session follows it. |
 | Money / quantity | `DECIMAL(12,2)` / `DECIMAL(12,3)`; rates `DECIMAL(5,2)`. |
-| Emails & usernames | Never stored with a capital letter. Model: the `App\Traits\LowercaseAttributes` trait trims + lowercases every column in the model's `$lowercase` list on set (`Model::lower()` for lookups). DB: the migration's `$lowercase(table, ...columns)` helper adds a CHECK `MD5(col) = MD5(LOWER(col))` on `users.email` / `users.username`, `admins`, `businesses`, `business_addresses.contact_email`, `parties`, `notifications.recipient` — a raw write with a capital fails (422). |
+| Emails | Never stored with a capital letter. Model: the `App\Traits\LowercaseAttributes` trait trims + lowercases every column in the model's `$lowercase` list on set (`Model::lower()` for lookups). DB: the migration's `$lowercase(table, ...columns)` helper adds a CHECK `MD5(col) = MD5(LOWER(col))` on `users.email`, `admins`, `businesses`, `business_addresses.contact_email`, `parties`, `notifications.recipient` — a raw write with a capital fails (422). |
 | Branding | A client shows its own `businesses.name` + `businesses.logo_path` (PNG / JPG / WebP ≤ 1 MB, re-encoded to 256 px WebP, random name, no SVG). The copyright line is always the platform company's: `APP_SETTINGS.brand` (product_name, company_name, website, support_email) set by the super admin, built by `SystemConfig::copyright()`, added by the renderer outside every editable template — no client can change or hide it. |
 | Codes | `users.referral_code` (10) and `businesses.business_code` (6) come from the `UniqueCode` trait: random over `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, unique incl. soft-deleted rows, generated on create, any later change throws. `users.referrer_user_id` is set once at sign-up (typed code or `?ref=` link) and never rewritten; nothing is earned for it. |
-| Username | `users.username`: every person gets one at sign-up, suggested from the name (`rakesh.sharma`, then `rakesh.sharma2` …; one query, free number picked in memory), editable; 3–30 chars `a-z 0-9 . _`, starts with a letter, no `..`, reserved names (admin, support, root …) refused (`User::USERNAME_RULES`). Sign-in accepts email **or** username (an `@` means email); emails are verified before any client / employee route works. |
+| Sign-in ID | Email or a verified phone; there is no username. An `@` means email, 8–15 digits mean phone (`signInColumn()`); emails are verified before any client / employee route works. |
 | Addresses | Clients and warehouses keep their address in their own columns; a business has `business_addresses` and a customer / supplier has `party_addresses` (any number, billing / delivery flags, one default). |
 | Customer lookup | `parties` unique (business_id, phone): the mobile number typed in the client top bar finds exactly one customer. `products` unique (business_id, barcode): one scan finds one product. |
 | Returns / exchange / refund | A return is an order (`order_type = return`, `parent_order_id` = the sale) with `return_status` requested → approved → received → refunded / rejected and `refund_method` cash / bank (money-out `payments`), credit_note (`credit_notes`) or exchange (a new sale whose `parent_order_id` is the return uses its value). Supplier returns mirror it on `purchases`. |
@@ -302,7 +302,6 @@ One login per person: owns a client account (clients.owner_user_id) and/or works
 | `user_id` | bigint |  |  | Primary key |
 | `name` | varchar(100) |  |  | Full name |
 | `email` | varchar(150) |  |  | Login ID; required, unique, always lowercase |
-| `username` | varchar(30) |  |  | Second login ID: suggested from the name at sign-up (rakesh.sharma), editable; a-z 0-9 . _, starts with a letter, always lowercase |
 | `phone` | varchar(20) | yes |  | Mobile number for contact, SMS and WhatsApp |
 | `date_of_birth` | date | yes |  | Birthday, for greetings and offers |
 | `gender` | enum: male,female,other | yes |  | Gender |
@@ -318,7 +317,7 @@ One login per person: owns a client account (clients.owner_user_id) and/or works
 | `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
 | `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
 
-Keys: unique (email) · unique (referral_code) · unique (username)
+Keys: unique (email) · unique (referral_code)
 
 #### 13. `oauth_clients`
 OAuth apps (Passport clients): the personal access client used by /api/v1/auth/login, plus apps managed at Admin -> Apps

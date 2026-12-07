@@ -58,7 +58,6 @@ return new class extends Migration
         Schema::create('admins', function (Blueprint $table) use ($audit) {
             $table->comment('Super admins of the admin panel; created only from the console (no registration)');
             $table->id('admin_id')->comment('Primary key');
-            $table->string('username', 30)->unique()->comment('Sign-in name: lowercase, starts with a letter, a-z 0-9 _ .');
             $table->string('name', 100)->comment('Full name');
             $table->string('email', 150)->unique()->comment('Sign-in email, always lowercase');
             $table->string('phone', 16)->nullable()->unique()->comment('Mobile with country code, digits and an optional +; sign-in only once verified');
@@ -83,7 +82,6 @@ return new class extends Migration
         Schema::create('users', function (Blueprint $table) use ($audit) {
             $table->comment('Every person who signs in to the client / employee portals');
             $table->id('user_id')->comment('Primary key');
-            $table->string('username', 30)->unique()->comment('Sign-in name: lowercase, starts with a letter, a-z 0-9 _ .; suggested from the name at sign-up');
             $table->string('name', 100)->comment('Full name');
             $table->string('email', 150)->unique()->comment('Sign-in email, always lowercase');
             $table->string('phone', 16)->nullable()->unique()->comment('Mobile with country code, digits and an optional +; sign-in only once verified');

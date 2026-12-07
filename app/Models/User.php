@@ -22,12 +22,23 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory;
 
-    /** Letters, digits, _ and . only, starting with a letter: never looks like a phone number or an email. */
-    public const USERNAME_RULES = ['string', 'min:3', 'max:30', 'regex:/^[a-z][a-z0-9_.]*$/'];
-
     protected $primaryKey = 'user_id';
 
     protected $guarded = ['user_id'];
+
+    /** By email or phone in one indexed lookup; a phone counts only once verified. */
+    public static function findUser(string $emailOrPhone): ?self
+    {
+        [$column, $value] = signInColumn($emailOrPhone) ?? [null, null];
+
+        if ($column === null) {
+            return null;
+        }
+
+        $person = self::query()->where($column, $value)->first();
+
+        return $column === 'phone' && $person?->phone_verified_at === null ? null : $person;
+    }
 
     protected function casts(): array
     {

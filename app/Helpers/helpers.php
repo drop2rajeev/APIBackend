@@ -431,3 +431,24 @@ if (! function_exists('deleteInBatches')) {
         return $total;
     }
 }
+
+if (! function_exists('signInColumn')) {
+    /**
+     * @author  Rajeev Gupta
+     *
+     * @purpose Which column a sign-in name means: email (has @) or phone (8–15 digits); null for anything else.
+     *
+     * @return array{0: 'email'|'phone', 1: string}|null
+     */
+    function signInColumn(string $emailOrPhone): ?array
+    {
+        $emailOrPhone = Str::lower(trim($emailOrPhone));
+        $phone = (string) preg_replace('/[\s\-()]/', '', $emailOrPhone);
+
+        return match (true) {
+            str_contains($emailOrPhone, '@') => ['email', $emailOrPhone],
+            preg_match('/^\+?\d{8,15}$/', $phone) === 1 => ['phone', $phone],
+            default => null,
+        };
+    }
+}

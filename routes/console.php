@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\Admin;
-use App\Models\User;
+use App\Services\AuthService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Validator;
@@ -12,11 +12,10 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 // The only way to add a super admin (no registration); the password is typed, never passed on the command line.
-Artisan::command('admin:create {email} {username} {name}', function (string $email, string $username, string $name): int {
-    $data = ['email' => Str::lower(trim($email)), 'username' => Str::lower(trim($username)), 'name' => trim($name), 'password' => $this->secret('Password (min 8 characters)')];
+Artisan::command('admin:create {email} {name}', function (string $email, string $name): int {
+    $data = ['email' => Str::lower(trim($email)), 'name' => trim($name), 'password' => $this->secret('Password (min 8 characters)')];
     $validator = Validator::make($data, [
         'email' => ['required', 'email:rfc', 'max:150', 'unique:admins,email'],
-        'username' => ['required', ...User::USERNAME_RULES, 'unique:admins,username'],
         'name' => ['required', 'string', 'max:100'],
         'password' => ['required', 'string', 'min:8'],
     ]);
@@ -27,9 +26,26 @@ Artisan::command('admin:create {email} {username} {name}', function (string $ema
         return 1;
     }
 
-    // Created verified: the person running the console vouches for the address.
-    $admin = Admin::query()->create([...$validator->validated(), 'email_verified_at' => now()]);
-    $this->info("Admin #{$admin->admin_id} ({$admin->email}) created.");
+    // Unverified until the emailed link is opened (or admin:verify): no admin API answers before that.
+    $admin = Admin::query()->create($validator->validated());
+    app(AuthService::class)->sendVerifyEmail($admin);
+    $this->info("Admin #{$admin->admin_id} ({$admin->email}) created; a verify link was emailed.");
 
     return 0;
 })->purpose('Create a super admin');
+
+// Bypass only: the normal way is the emailed link, exactly as for users.
+Artisan::command('admin:verify {email}', function (string $email): int {
+    $admin = Admin::query()->where('email', Str::lower(trim($email)))->first();
+
+    if ($admin === null) {
+        $this->error('No admin uses this email.');
+
+        return 1;
+    }
+
+    $admin->markEmailAsVerified();
+    $this->info("Admin #{$admin->admin_id} ({$admin->email}) verified.");
+
+    return 0;
+})->purpose('Mark a super admin email as verified');
