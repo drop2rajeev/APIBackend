@@ -6,7 +6,7 @@ description: Use when adding or changing a MySQL table, column, index or migrati
 # Database schema rules (MySQL 8 and PostgreSQL)
 
 ## Structure
-- **One migration file** for the whole database: `database/migrations/0001_01_01_000000_create_database.php` — Laravel framework and Passport tables first, then LEVEL 0 admin → 5 logs, read top to bottom. A new table goes in the right level, after the tables it points to — until the schema is live; after that, changes go in a new migration.
+- **One migration file** for the whole database: `database/migrations/0001_01_01_000000_create_database.php` — Laravel framework and Sanctum tables first, then LEVEL 0 admin → 5 logs, read top to bottom. A new table goes in the right level, after the tables it points to — until the schema is live; after that, changes go in a new migration.
 - Every application table has `created_at`, `updated_at`, `created_by`, `updated_by` (use the file's `$adminAudit` / `$userAudit` closures) and **every column and table has a `->comment()`**.
 - Foreign key columns end with the key they point to (`owner_user_id`, `customer_party_id` …); only `created_by` / `updated_by` are exempt.
 - Clear column names (`quantity`, `date_of_birth`, `reference_id`, `order_type`), never bare `qty`, `type`, `ref_id`.

@@ -41,7 +41,6 @@ Source: `Document/03-Platform-Architecture.md`.
 
 ## Super admin runtime controls
 - Maintenance = `APP_SETTINGS.maintenance` read by `CheckMaintenance` (first middleware); super admin and allowed apps bypass. Never rely on `php artisan down` (needs shell, blocks the admin too).
-- Apps = Passport OAuth clients managed by the AppClient module; secret shown once, rotate/revoke via API.
 - Config = SystemConfig module; every change audited in `application_logs`; no secrets in the DB.
 - Queue jobs = Admin → Queue jobs (`JobMonitorService`): live counts, delete waiting, failed retry / edited retry (class-locked) / delete / retry all / flush. Never weaken the edited-payload class check.
 - Crons = `cron_masters` / `cron_logs` + `CronService` (admin panel → Cron jobs). A new scheduled task is registered there, not hard-coded in `routes/console.php`. Commands run via Artisan only, never a shell: keep the character allowlist, the per-word `escapeshellarg` and the blocked list in `CronService` when changing it.

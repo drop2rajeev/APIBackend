@@ -18,12 +18,12 @@ Design: `Document/03-Platform-Architecture.md` §4. Table: `notifications` in `D
 ## Admin notifications (admin panel bell)
 - `NotificationHandler::notifyAdmins(event, title, body, payload)` writes one push row per active, verified admin (`notifications.admin_id`) and queues delivery on `notifications` (afterCommit).
 - Triggers live on the models (`Client::created`, `SubscriptionPayment` created / updated to `paid`), so every flow notifies exactly once.
-- Devices = API sign-ins: `oauth_access_tokens.push_token` (+ device_id / type / name), sent at login. Admin push goes to live sign-ins of an app whose provider is `admins` (never a users-app token with the same numeric id); no devices table. The temporary Blade panel has no browser push.
+- Devices = Sanctum sign-ins: `personal_access_tokens.push_token` (+ device type / name), sent at login. Admin push goes only to live tokens whose `tokenable_type` is `App\Models\Admin` (a user token with the same numeric id never matches); no devices table.
 - No device or FCM not configured → the row is `failed` with the reason, but the bell still shows it. Invalid tokens (FCM 404 / UNREGISTERED) are deleted.
 - The Firebase JS SDK is lazy-loaded only when FCM is configured and push is enabled — keep it that way (lightweight).
 
 ## Push
-- One row per user; the job fans out to the user's non-revoked `oauth_access_tokens.push_token` values (FCM HTTP v1) and stores per-device results in `meta`; clear tokens FCM marks invalid.
+- One row per user; the job fans out to the user's live (not expired) `personal_access_tokens.push_token` values (FCM HTTP v1) and stores per-device results in `meta`; clear tokens FCM marks invalid.
 - Increment Redis `user:{id}:unread_push` on send.
 
 ## Client panel
