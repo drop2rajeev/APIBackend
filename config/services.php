@@ -35,19 +35,18 @@ return [
         ],
     ],
 
+    // Sign-in returns to {frontend}/auth/{provider}/callback of the admin or client frontend; register both URLs with the provider.
     'socialite' => [
         'google' => [
             'enabled' => (bool) env('GOOGLE_LOGIN_ENABLED', false),
             'client_id' => env('GOOGLE_CLIENT_ID'),
             'client_secret' => env('GOOGLE_CLIENT_SECRET'),
-            'redirect' => env('GOOGLE_REDIRECT_URI'),
         ],
 
         'github' => [
             'enabled' => (bool) env('GITHUB_LOGIN_ENABLED', false),
             'client_id' => env('GITHUB_CLIENT_ID'),
             'client_secret' => env('GITHUB_CLIENT_SECRET'),
-            'redirect' => env('GITHUB_REDIRECT_URI'),
         ],
     ],
 

@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\ExceptionHandler;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -401,5 +402,32 @@ if (! function_exists('replaceSpecialCharacter')) {
         }
 
         return $string;
+    }
+}
+
+if (! function_exists('deleteInBatches')) {
+    /**
+     * @author  Rajeev Gupta
+     *
+     * @purpose Delete matching rows in batches, one DELETE … LIMIT per batch, so a big purge never locks the table or selects ids first.
+     */
+    function deleteInBatches(Builder $query, int $batchSize = 1000): int
+    {
+        // PostgreSQL / SQLite have no DELETE … LIMIT: each batch targets its rows by the physical row id instead.
+        $rowKey = match ($query->getConnection()->getDriverName()) {
+            'pgsql' => 'ctid',
+            'sqlite' => 'rowid',
+            default => null,
+        };
+        $total = 0;
+
+        do {
+            $deleted = $rowKey === null
+                ? (clone $query)->limit($batchSize)->delete()
+                : $query->getModel()->newQuery()->whereIn($rowKey, (clone $query)->select($rowKey)->limit($batchSize)->toBase())->delete();
+            $total += $deleted;
+        } while ($deleted === $batchSize);
+
+        return $total;
     }
 }

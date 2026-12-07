@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Handlers;
 
 use App\Models\Notification;
+use App\Models\PersonalAccessToken;
 use App\Models\User;
-use App\Traits\DeletesInBatches;
 use Exception;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Database\Eloquent\Model;
@@ -20,7 +20,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
-use Laravel\Sanctum\PersonalAccessToken;
 use Throwable;
 
 /**
@@ -31,8 +30,6 @@ use Throwable;
 #[Singleton]
 final class NotifyHandler
 {
-    use DeletesInBatches;
-
     public const QUEUE = 'notifications';
 
     /** Fixed, never read from the credentials file, so a planted file cannot send the signed key elsewhere. */
@@ -149,7 +146,7 @@ final class NotifyHandler
     /** Rows past the retention window; public because the queued sweep calls it. */
     public function clearExpired(): int
     {
-        return $this->deleteInBatches(Notification::query()->where('created_at', '<', now()->subDays((int) config('services.notification.retention_days', 60))));
+        return deleteInBatches(Notification::query()->where('created_at', '<', now()->subDays((int) config('services.notification.retention_days', 60))));
     }
 
     /** Writes the queued row, then sends on the queue (payload encrypted: it carries the unmasked secret) or right away. */

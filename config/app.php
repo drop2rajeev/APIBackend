@@ -15,6 +15,12 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // Frontends the emailed links (reset password, verify email) and Google / GitHub sign-in return to.
+    'frontend_url' => [
+        'admin' => env('ADMIN_FRONTEND_URL', 'http://localhost:5173'),
+        'client' => env('CLIENT_FRONTEND_URL', 'http://localhost:5174'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

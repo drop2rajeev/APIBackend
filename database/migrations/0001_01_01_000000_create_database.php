@@ -10,7 +10,7 @@ return new class extends Migration
     public function up(): void
     {
         // Who created / last changed the row; NULL for sign-up, the system, a seeder or the console.
-        $audit = static function (Blueprint $table, string $who = 'users.id'): void {
+        $audit = static function (Blueprint $table, string $who = 'users.user_id'): void {
             $table->unsignedBigInteger('created_by')->nullable()->comment("{$who} who created the row; NULL when created by the system");
             $table->unsignedBigInteger('updated_by')->nullable()->comment("{$who} who last changed the row");
         };
@@ -53,15 +53,46 @@ return new class extends Migration
             $table->dateTime('failed_at')->useCurrent()->index()->comment('When it failed for the last time');
         });
 
+        // ── LEVEL 0 · Platform ─────────────────────────────────────────────────
+
+        Schema::create('admins', function (Blueprint $table) use ($audit) {
+            $table->comment('Super admins of the admin panel; created only from the console (no registration)');
+            $table->id('admin_id')->comment('Primary key');
+            $table->string('username', 30)->unique()->comment('Sign-in name: lowercase, starts with a letter, a-z 0-9 _ .');
+            $table->string('name', 100)->comment('Full name');
+            $table->string('email', 150)->unique()->comment('Sign-in email, always lowercase');
+            $table->string('phone', 16)->nullable()->unique()->comment('Mobile with country code, digits and an optional +; sign-in only once verified');
+            $table->dateTime('email_verified_at')->nullable()->comment('When the email was verified');
+            $table->dateTime('phone_verified_at')->nullable()->comment('When the phone was verified; phone sign-in is refused while NULL');
+            $table->string('password')->comment('Hashed password');
+            $table->boolean('is_active')->default(true)->comment('false = cannot sign in');
+            $table->dateTime('created_at')->nullable()->comment('When the row was created');
+            $table->dateTime('updated_at')->nullable()->comment('When the row was last changed');
+            $audit($table, 'admins.admin_id');
+        });
+
+        Schema::create('password_reset_tokens', function (Blueprint $table) {
+            $table->comment('Pending password-reset links (Laravel password broker), one per person; admins are keyed "admin:" + email so both share this table');
+            $table->string('email')->primary()->comment('User email, or "admin:" + admin email');
+            $table->string('token')->comment('Hashed reset token');
+            $table->dateTime('created_at')->nullable()->comment('When the link was sent; it expires after auth.passwords.*.expire minutes');
+        });
+
         // ── LEVEL 1 · People and API sign-ins ──────────────────────────────────
 
         Schema::create('users', function (Blueprint $table) use ($audit) {
             $table->comment('Every person who signs in to the client / employee portals');
-            $table->id()->comment('Primary key');
-            $table->string('name')->comment('Full name');
-            $table->string('email')->unique()->comment('Sign-in email, always lowercase');
+            $table->id('user_id')->comment('Primary key');
+            $table->string('username', 30)->unique()->comment('Sign-in name: lowercase, starts with a letter, a-z 0-9 _ .; suggested from the name at sign-up');
+            $table->string('name', 100)->comment('Full name');
+            $table->string('email', 150)->unique()->comment('Sign-in email, always lowercase');
+            $table->string('phone', 16)->nullable()->unique()->comment('Mobile with country code, digits and an optional +; sign-in only once verified');
             $table->dateTime('email_verified_at')->nullable()->comment('When the email was verified; portal routes refuse access while NULL');
-            $table->string('password')->comment('Hashed password');
+            $table->dateTime('phone_verified_at')->nullable()->comment('When the phone was verified; phone sign-in is refused while NULL');
+            $table->string('password')->nullable()->comment('Hashed password; NULL for an account made by Google / GitHub sign-up until a password is set');
+            $table->date('date_of_birth')->nullable()->comment('Date of birth');
+            $table->date('anniversary')->nullable()->comment('Wedding anniversary');
+            $table->enum('gender', ['male', 'female', 'other'])->nullable()->comment('Gender');
             $table->dateTime('created_at')->nullable()->comment('When the row was created');
             $table->dateTime('updated_at')->nullable()->comment('When the row was last changed');
             $audit($table);
@@ -72,9 +103,9 @@ return new class extends Migration
             $table->id()->comment('Primary key');
             $table->string('tokenable_type')->comment('Model that signed in: App\\Models\\User or App\\Models\\Admin');
             $table->unsignedBigInteger('tokenable_id')->comment('Primary key of that user / admin');
-            $table->text('name')->comment('Token name');
+            $table->string('name', 36)->index()->comment('Sign-in session id (UUID) shared by its access and refresh token');
             $table->string('token', 64)->unique()->comment('SHA-256 hash of the token');
-            $table->text('abilities')->nullable()->comment('JSON list of abilities; ["refresh"] = refresh token');
+            $table->text('abilities')->nullable()->comment('JSON list: ["admin"] / ["user"] = access token, ["admin-refresh"] / ["user-refresh"] = refresh token');
             $table->string('device_id', 191)->nullable()->index()->comment('Id the app gives its device, so a new sign-in on it replaces the old one');
             $table->enum('device_type', ['android', 'ios', 'web'])->nullable()->comment('Kind of device');
             $table->string('device_name', 100)->nullable()->comment('Phone / browser name, shown in signed-in devices');
@@ -91,7 +122,7 @@ return new class extends Migration
         Schema::create('notifications', function (Blueprint $table) use ($audit) {
             $table->comment('Every notification on every channel: queued -> sent / failed; push rows are also the bell feed');
             $table->id('notification_id')->comment('Primary key');
-            $table->unsignedBigInteger('user_id')->nullable()->comment('users.id it was sent to; NULL for an outside contact or an admin');
+            $table->unsignedBigInteger('user_id')->nullable()->comment('users.user_id it was sent to; NULL for an outside contact or an admin');
             $table->unsignedBigInteger('admin_id')->nullable()->comment('admins.admin_id it was sent to');
             $table->enum('channel', ['email', 'sms', 'whatsapp', 'push'])->comment('Delivery channel');
             $table->string('event_name', 50)->comment('Why it was sent: admin_login_otp, low_stock ...');
@@ -117,7 +148,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        foreach (['notifications', 'personal_access_tokens', 'users', 'failed_jobs', 'jobs', 'cache_locks', 'cache'] as $table) {
+        foreach (['notifications', 'personal_access_tokens', 'users', 'password_reset_tokens', 'admins', 'failed_jobs', 'jobs', 'cache_locks', 'cache'] as $table) {
             Schema::dropIfExists($table);
         }
     }
