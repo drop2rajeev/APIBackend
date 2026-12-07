@@ -37,16 +37,49 @@ return [
 
     'socialite' => [
         'google' => [
+            'enabled' => (bool) env('GOOGLE_LOGIN_ENABLED', false),
             'client_id' => env('GOOGLE_CLIENT_ID'),
             'client_secret' => env('GOOGLE_CLIENT_SECRET'),
             'redirect' => env('GOOGLE_REDIRECT_URI'),
         ],
 
         'github' => [
+            'enabled' => (bool) env('GITHUB_LOGIN_ENABLED', false),
             'client_id' => env('GITHUB_CLIENT_ID'),
             'client_secret' => env('GITHUB_CLIENT_SECRET'),
             'redirect' => env('GITHUB_REDIRECT_URI'),
         ],
+    ],
+
+    // NotifyHandler: email goes through config/mail.php; SMS / WhatsApp / push provider is picked here (log = Laravel log only).
+    'notification' => [
+        'sms' => [
+            'provider' => env('SMS_PROVIDER', 'log'),
+            'twilio' => [
+                'sid' => env('TWILIO_SID'),
+                'token' => env('TWILIO_TOKEN'),
+                'from' => env('TWILIO_FROM'),
+            ],
+        ],
+
+        // Twilio account (sid / token) is shared with SMS; only the WhatsApp sender number differs.
+        'whatsapp' => [
+            'provider' => env('WHATSAPP_PROVIDER', 'log'),
+            'twilio' => [
+                'from' => env('TWILIO_WHATSAPP_FROM'),
+            ],
+        ],
+
+        'push' => [
+            'provider' => env('PUSH_PROVIDER', 'log'),
+            // Path of the Firebase service-account JSON file, kept out of git.
+            'fcm_credentials' => env('FCM_CREDENTIALS'),
+        ],
+
+        // Outside production every email goes only here; empty = not sent, logged as failed.
+        'mail_test_to' => env('MAIL_TEST_TO'),
+
+        'retention_days' => (int) env('NOTIFICATION_RETENTION_DAYS', 60),
     ],
 
     'api_error_alert' => [

@@ -8,7 +8,7 @@ description: Use when sending, logging or listing notifications (email, push, Wh
 Design: `Document/03-Platform-Architecture.md` §4. Table: `notifications` in `Document/02-Database-Architecture.md`.
 
 ## Sending
-- Everything sends through `App\Handlers\NotificationHandler` as `$this->notificationHandler->notifyEmail(subject, to, body, cc, bcc, from, emailType, replace, attachments, async, event, secret)`, `->notifySms(to, message, replace, async, event, secret)`, `->notifyPush(title, body, adminIds, data, link, replace, async, event)` (trait `UsesHandlers`); never a channel or provider directly. Default is the queue (`async: true`); `notify()` sends now. Every message is a `notifications` row from the moment it is asked for (`queued`), and the same row becomes `sent` / `failed` (attempts, provider, error). `secret:` (an OTP) is masked in the row; the queued payload is encrypted. Outside production mail goes only to `MAIL_TEST_TO`.
+- Everything sends through `App\Handlers\NotifyHandler` as `$this->notifyHandler->notifyEmail(subject, to, body, cc, bcc, from, emailType, replace, attachments, async, event, secret)`, `->notifySms(to, message, replace, async, event, secret)`, `->notifyPush(title, body, adminIds, data, link, replace, async, event)` (trait `UsesHandlers`); never a channel or provider directly. Default is the queue (`async: true`); `notify()` sends now. Every message is a `notifications` row from the moment it is asked for (`queued`), and the same row becomes `sent` / `failed` (attempts, provider, error). `secret:` (an OTP) is masked in the row; the queued payload is encrypted. Outside production mail goes only to `MAIL_TEST_TO`.
 - Texts come only from the `templates` table via the placeholder-only renderer (`{{key}}` from a fixed list, `@if(key)`, `@items`; never Blade, never eval). OTP / verify email / password reset use platform templates only — clients cannot copy them.
 - Channels = event defaults (`NOTIFICATION_EVENTS`) ∩ enabled platform-wide (`NOTIFICATION_CHANNELS`) ∩ business/user preference.
 - One bulk insert into `notifications` (`status = queued`), then one `SendNotificationJob` per row on the `notifications` queue, `afterCommit()`.
@@ -16,7 +16,7 @@ Design: `Document/03-Platform-Architecture.md` §4. Table: `notifications` in `D
 - **Every** notification on every channel is logged, success or failure. Never send without a row.
 
 ## Admin notifications (admin panel bell)
-- `NotificationHandler::notifyAdmins(event, title, body, payload)` writes one push row per active, verified admin (`notifications.admin_id`) and queues delivery on `notifications` (afterCommit).
+- `NotifyHandler::notifyAdmins(event, title, body, payload)` writes one push row per active, verified admin (`notifications.admin_id`) and queues delivery on `notifications` (afterCommit).
 - Triggers live on the models (`Client::created`, `SubscriptionPayment` created / updated to `paid`), so every flow notifies exactly once.
 - Devices = Sanctum sign-ins: `personal_access_tokens.push_token` (+ device type / name), sent at login. Admin push goes only to live tokens whose `tokenable_type` is `App\Models\Admin` (a user token with the same numeric id never matches); no devices table.
 - No device or FCM not configured → the row is `failed` with the reason, but the bell still shows it. Invalid tokens (FCM 404 / UNREGISTERED) are deleted.

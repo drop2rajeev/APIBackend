@@ -110,8 +110,8 @@ textarea.out { width: 100%; min-height: 240px; color: var(--text); }
                 <h3>Exception</h3>
                 <pre class="out">Twilio\Exceptions\RestException: [HTTP 400] Unable to create record: The number +91 98xxxx1234 is unverified. in vendor/twilio/sdk/src/Twilio/Version.php:88
 #0 app/Handlers/SmsHandler.php(61): Twilio\Version-&gt;exception()
-#1 app/Handlers/NotificationHandler.php(142): App\Handlers\SmsHandler-&gt;send()
-#2 app/Jobs/SendNotification.php(38): App\Handlers\NotificationHandler-&gt;deliver()</pre>
+#1 app/Handlers/NotifyHandler.php(142): App\Handlers\SmsHandler-&gt;send()
+#2 app/Jobs/SendNotification.php(38): App\Handlers\NotifyHandler-&gt;deliver()</pre>
                 <h3 class="mt">Payload</h3>
                 <p class="t-sub">Fix the data and retry. The job class cannot change, and the payload may not introduce a PHP class the original did not use. Secrets (OTP, tokens) show masked.</p>
                 <textarea class="out" spellcheck="false">{

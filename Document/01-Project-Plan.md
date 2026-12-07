@@ -318,7 +318,7 @@ Still open: what a user earns for a referral sign-up.
 6. **Receipts**: every subscription payment emails a GST receipt (template `subscription_receipt`).
 
 ### How sending works with templates and client credentials
-- Callers never write text: `TemplateHandler` (planned, `$this->templateHandler->render(type, event, data, clientId)`) picks the template (business choice → client copy → platform default) and fills `{{placeholders}}`; the result goes to `NotificationHandler::notifyEmail / notifySms / notifyPush` (queued by default, every message logged in `notifications`).
+- Callers never write text: `TemplateHandler` (planned, `$this->templateHandler->render(type, event, data, clientId)`) picks the template (business choice → client copy → platform default) and fills `{{placeholders}}`; the result goes to `NotifyHandler::notifyEmail / notifySms / notifyPush` (queued by default, every message logged in `notifications`).
 - Messages **to a client's customers** use that client's active `client_integrations` row for the channel; when none is active they are not sent (the client is told on the Integrations tab). Messages **to clients and admins** (OTP, verification, reminders, receipts) use the platform providers from `.env`.
 - Documents (invoice, commercial invoice, credit note) render the template HTML from the order / credit-note snapshot to PDF; the row stores which `template_id` was used.
 
