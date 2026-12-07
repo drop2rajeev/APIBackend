@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up your business · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+    .wiz { max-width: 1040px; margin: 0 auto; padding: 28px 24px 48px; }
+    .wiz-top { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+    .steps [data-tab] { cursor: pointer; }
+    .steps div:has(~ .active) { border-color: var(--brand); color: var(--text); }
+    .type-card { padding: 14px; text-align: center; }
+    .type-card svg { width: 26px; height: 26px; color: var(--brand-2); }
+    .type-card.selected { border-color: var(--brand); box-shadow: var(--glow); }
+    a.card { color: var(--text); }
+    .strike { text-decoration: line-through; color: var(--faint); font-size: 14px; margin-left: 6px; font-weight: 500; }
+    .ready-orb { width: 88px; height: 88px; border-radius: 28px; display: grid; place-items: center; background: var(--grad); color: #fff; box-shadow: var(--glow); margin: 0 auto 18px; }
+    .ready-orb svg { width: 40px; height: 40px; }
+</style>
+</head>
+<body data-layout="auth">
+<div class="wiz">
+    <div class="wiz-top">
+        <div class="brand" style="padding:0"><div class="brand-mark">B</div>BizDesk</div>
+        <span class="muted">· Set up your first business</span>
+        <span style="margin-left:auto" class="row"><span class="avatar">RS</span><span class="muted">rakesh@sharmagroup.in</span><a class="btn sm ghost" href="login.html"><i data-i="logout"></i></a></span>
+    </div>
+
+    <div class="steps" data-tabs="step">
+        <div class="done"><i data-i="check"></i> 1 · Account verified</div>
+        <div data-tab="business">2 · Business details</div>
+        <div data-tab="plan">3 · Choose plan</div>
+        <div data-tab="ready">4 · Ready</div>
+    </div>
+
+    <section class="pane" data-pane-of="step" data-pane="business">
+        <div class="grid g-side">
+            <div class="card">
+                <div class="card-head"><h2><i data-i="building"></i> Tell us about your business</h2></div>
+                <label>Business type</label>
+                <div class="grid g4 mb">
+                    <div class="card type-card selected" data-select="btype"><i data-i="shield"></i><div class="t-main mt-s">Pharmacy</div></div>
+                    <div class="card type-card" data-select="btype"><i data-i="zap"></i><div class="t-main mt-s">Electricals</div></div>
+                    <div class="card type-card" data-select="btype"><i data-i="cart"></i><div class="t-main mt-s">Grocery / Café</div></div>
+                    <div class="card type-card" data-select="btype"><i data-i="grid"></i><div class="t-main mt-s">Other retail</div></div>
+                </div>
+                <div class="form-grid">
+                    <div class="field full"><label>Business name</label><input value="Sharma Medicals"></div>
+                    <div class="field"><label>GSTIN <span class="faint">(optional)</span></label><input class="mono" value="08AAPFS4821K1Z6" maxlength="15"><div class="hint">Verified format · state code 08 = Rajasthan</div></div>
+                    <div class="field"><label>Business phone</label><div class="input-group"><span class="addon">+91</span><input value="9829012345" style="flex:1;min-width:0"></div></div>
+                    <div class="field full"><label>Address</label><input value="Shop 4, Gopal Market, Tonk Road"></div>
+                    <div class="field"><label>City</label><input value="Jaipur"></div>
+                    <div class="field"><label>Pincode</label><input value="302015" maxlength="6"></div>
+                    <div class="field"><label>State</label><select><option>Rajasthan (08)</option><option>Delhi (07)</option><option>Maharashtra (27)</option><option>Gujarat (24)</option></select></div>
+                    <div class="field"><label>Currency</label><select><option>₹ INR — Indian Rupee</option></select></div>
+                </div>
+                <div class="row between mt"><span class="faint">You can add more addresses and warehouses later.</span><a class="btn primary" href="onboarding.html?step=plan"><i data-i="arrow"></i>Continue</a></div>
+            </div>
+            <div class="stack">
+                <div class="card">
+                    <h3>What gets created</h3>
+                    <div class="list mt-s">
+                        <div class="list-item"><i data-i="building"></i><div class="grow"><div class="t-main">Business</div><div class="t-sub">You are its owner</div></div></div>
+                        <div class="list-item"><i data-i="layers"></i><div class="grow"><div class="t-main">Warehouse “Main godown”</div><div class="t-sub">Rename or add more later</div></div></div>
+                        <div class="list-item"><i data-i="receipt"></i><div class="grow"><div class="t-main">Invoice series ORD/2026-27/0001</div><div class="t-sub">Restarts every financial year</div></div></div>
+                    </div>
+                </div>
+                <div class="alert info"><i data-i="percent"></i><div class="grow">Intra-state sales get CGST + SGST, other states IGST — decided from the state above and the customer’s address.</div></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="step" data-pane="plan">
+        <div class="row between mb">
+            <div><h2>Choose a plan for Sharma Medicals</h2><div class="muted">Your first business gets 30 days free, once per account. Prices exclude 18% GST.</div></div>
+            <div class="seg" data-param="months"><button data-value="1">1 mo</button><button data-value="3">3 mo</button><button data-value="6">6 mo</button><button data-value="12" class="active">12 mo</button><button data-value="24">24 mo</button><button data-value="48">48 mo</button></div>
+        </div>
+        <div class="grid g4">
+            <div class="card plan selected" data-select="plan">
+                <span class="ribbon badge ok">Recommended</span>
+                <div class="t-main">Free trial</div>
+                <div class="price">₹0</div><div class="muted">30 days · then pick a plan</div>
+                <ul><li>Silver features</li><li>3 users · 2 warehouses</li><li>No card required</li></ul>
+            </div>
+            <div class="card plan" data-select="plan">
+                <div class="t-main">Base</div>
+                <div class="price">₹4,999<span class="strike">₹5,988</span></div><div class="muted">₹417 / month · save 17%</div>
+                <ul><li>3 users</li><li>1 warehouse</li><li>Billing, stock, GST reports</li></ul>
+            </div>
+            <div class="card plan" data-select="plan">
+                <span class="ribbon badge brand">Popular</span>
+                <div class="t-main">Silver</div>
+                <div class="price">₹8,999<span class="strike">₹11,988</span></div><div class="muted">₹750 / month · save 25%</div>
+                <ul><li>5 users</li><li>3 warehouses</li><li>Batches, payment links, barcode labels</li></ul>
+            </div>
+            <div class="card plan" data-select="plan">
+                <div class="t-main">Platinum</div>
+                <div class="price">₹14,999<span class="strike">₹23,988</span></div><div class="muted">₹1,250 / month · save 37%</div>
+                <ul><li>15 users</li><li>10 warehouses</li><li>Vendor payouts, API, priority support</li></ul>
+            </div>
+        </div>
+        <div class="alert ok mt"><i data-i="gift"></i><div class="grow"><b>Trial selected.</b> Nothing to pay today. We remind you 7 days and 1 day before it ends; after that the business is read-only until a plan is bought — your data stays.</div></div>
+        <div class="row between"><a class="btn" href="onboarding.html?step=business">Back</a><a class="btn primary" href="onboarding.html?step=ready"><i data-i="check"></i>Start free trial</a></div>
+    </section>
+
+    <section class="pane" data-pane-of="step" data-pane="ready">
+        <div class="card" style="text-align:center;padding:40px">
+            <div class="ready-orb"><i data-i="zap"></i></div>
+            <h1>Sharma Medicals is ready</h1>
+            <p class="muted">Trial active until <b style="color:var(--text)">6 Jan 2027</b> · Silver features · 3 users · 2 warehouses</p>
+            <div class="grid g3 mt" style="max-width:780px;margin-left:auto;margin-right:auto;text-align:left">
+                <a class="card" href="products.html?business=12&amp;import=1"><i data-i="upload"></i><div class="t-main mt-s">Import products</div><div class="t-sub">CSV / Excel with opening stock and cost</div></a>
+                <a class="card" href="employees.html?business=12"><i data-i="users"></i><div class="t-main mt-s">Invite your staff</div><div class="t-sub">Partners or employees by department</div></a>
+                <a class="card" href="pos.html?business=12"><i data-i="zap"></i><div class="t-main mt-s">Make the first sale</div><div class="t-sub">Type a mobile number and go</div></a>
+            </div>
+            <a class="btn primary lg mt" href="dashboard.html?business=12"><i data-i="home"></i>Open dashboard</a>
+        </div>
+    </section>
+
+    <div class="design-note"><b>Design note.</b> Access: run by the owner when the account is created. Current step in <code>?step=business|plan|ready</code>, duration in <code>?months=</code>. Business: <code>POST /api/v1/client/businesses</code> (creates the business, owner link, “Main godown” and the invoice series in one transaction). Plans: <code>GET /api/v1/client/plans?months=</code> (cached; price + strike price + user / warehouse limits). Trial card shows only while <code>clients.trial_used_at</code> is null — <code>POST /api/v1/client/businesses/{id}/trial</code>; a paid choice goes to <code>subscription.html</code> checkout instead.</div>
+</div>
+</body>
+</html>

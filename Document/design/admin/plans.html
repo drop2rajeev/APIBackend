@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plans &amp; prices · BizDesk Admin</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+.matrix td { vertical-align: top; }
+.cell { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center; }
+.cell input { padding: 6px 8px; text-align: right; }
+.cell .strike { text-decoration: line-through; color: var(--faint); }
+.cell.off input { opacity: .45; }
+.feat { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
+.feat .i { color: var(--ok); } .feat.no { color: var(--faint); } .feat.no .i { color: var(--faint); }
+input.switch { width: 38px; }
+</style>
+</head>
+<body data-app="admin" data-page="plans">
+<main class="main">
+    <div class="page-head">
+        <div><div class="crumbs">Customers / Plans &amp; prices</div><h1>Plans &amp; prices</h1><div class="sub">3 tiers × 6 durations = 18 rows in <span class="mono">plans</span>. Prices exclude GST. Changes apply to new purchases and renewals only.</div></div>
+        <div class="actions"><button class="btn"><i data-i="eye"></i>Preview pricing page</button><button class="btn primary"><i data-i="check"></i>Save prices</button></div>
+    </div>
+
+    <div class="card flush">
+        <div class="card-head"><h2>Price matrix</h2><span class="muted">price · strike price · on / off</span><div class="actions"><span class="t-sub">sort order: Base 1 · Silver 2 · Platinum 3</span></div></div>
+        <div class="table-wrap"><table class="matrix">
+            <thead><tr><th>Duration</th><th>Base</th><th>Silver <span class="badge brand">Popular</span></th><th>Platinum</th></tr></thead>
+            <tbody>
+                <tr><td class="t-main">1 month</td>
+                    <td><div class="cell"><input value="499"><input class="strike" value="599"><input type="checkbox" class="switch" checked></div><div class="t-sub">₹499 / mo · 17% off</div></td>
+                    <td><div class="cell"><input value="799"><input class="strike" value="999"><input type="checkbox" class="switch" checked></div><div class="t-sub">₹799 / mo · 20% off</div></td>
+                    <td><div class="cell"><input value="1,499"><input class="strike" value="1,799"><input type="checkbox" class="switch" checked></div><div class="t-sub">₹1,499 / mo</div></td></tr>
+                <tr><td class="t-main">3 months</td>
+                    <td><div class="cell"><input value="1,347"><input class="strike" value="1,497"><input type="checkbox" class="switch" checked></div><div class="t-sub">₹449 / mo</div></td>
+                    <td><div class="cell"><input value="2,157"><input class="strike" value="2,397"><input type="checkbox" class="switch" checked></div><div class="t-sub">₹719 / mo</div></td>
+                    <td><div class="cell"><input value="4,047"><input class="strike" value="4,497"><input type="checkbox" class="switch" checked></div><div class="t-sub">₹1,349 / mo</div></td></tr>
+                <tr><td class="t-main">6 months</td>
+                    <td><div class="cell"><input value="2,499"><input class="strike" value="2,994"><input type="checkbox" class="switch" checked></div><div class="t-sub">₹417 / mo</div></td>
+                    <td><div class="cell"><input value="3,999"><input class="strike" value="4,794"><input type="checkbox" class="switch" checked></div><div class="t-sub">₹667 / mo</div></td>
+                    <td><div class="cell"><input value="7,499"><input class="strike" value="8,994"><input type="checkbox" class="switch" checked></div><div class="t-sub">₹1,250 / mo</div></td></tr>
+                <tr><td class="t-main">12 months <span class="badge ok">Best seller</span></td>
+                    <td><div class="cell"><input value="3,999"><input class="strike" value="5,988"><input type="checkbox" class="switch" checked></div><div class="t-sub">₹333 / mo · 33% off</div></td>
+                    <td><div class="cell"><input value="5,999"><input class="strike" value="9,588"><input type="checkbox" class="switch" checked></div><div class="t-sub">₹500 / mo · 37% off</div></td>
+                    <td><div class="cell"><input value="11,999"><input class="strike" value="17,988"><input type="checkbox" class="switch" checked></div><div class="t-sub">₹1,000 / mo · 33% off</div></td></tr>
+                <tr><td class="t-main">24 months</td>
+                    <td><div class="cell"><input value="6,999"><input class="strike" value="11,976"><input type="checkbox" class="switch" checked></div><div class="t-sub">₹292 / mo</div></td>
+                    <td><div class="cell"><input value="10,999"><input class="strike" value="19,176"><input type="checkbox" class="switch" checked></div><div class="t-sub">₹458 / mo</div></td>
+                    <td><div class="cell"><input value="20,999"><input class="strike" value="35,976"><input type="checkbox" class="switch" checked></div><div class="t-sub">₹875 / mo</div></td></tr>
+                <tr><td><div class="t-main">48 months</div><div class="t-sub">hidden from new buyers</div></td>
+                    <td><div class="cell off"><input value="11,999"><input class="strike" value="23,952"><input type="checkbox" class="switch"></div><div class="t-sub">inactive · 4 live subs keep it</div></td>
+                    <td><div class="cell off"><input value="19,999"><input class="strike" value="38,352"><input type="checkbox" class="switch"></div><div class="t-sub">inactive</div></td>
+                    <td><div class="cell"><input value="37,999"><input class="strike" value="71,952"><input type="checkbox" class="switch" checked></div><div class="t-sub">₹792 / mo</div></td></tr>
+            </tbody>
+        </table></div>
+    </div>
+
+    <div class="grid g3 mt">
+        <div class="card plan">
+            <div class="card-head"><h2>Base</h2><span class="badge">612 active</span><div class="actions"><button class="btn sm ghost" data-modal="#edit"><i data-i="edit"></i>Edit</button></div></div>
+            <dl class="dl" style="grid-template-columns:130px 1fr"><dt>Max users</dt><dd>3</dd><dt>Max warehouses</dt><dd>1</dd></dl>
+            <hr>
+            <div class="feat"><i data-i="check"></i>POS, orders, invoices</div>
+            <div class="feat"><i data-i="check"></i>Stock &amp; purchases</div>
+            <div class="feat"><i data-i="check"></i>Payment links (own gateway)</div>
+            <div class="feat no"><i data-i="x"></i>Batches &amp; expiry</div>
+            <div class="feat"><i data-i="check"></i>Thermal receipt printing</div>
+            <div class="feat no"><i data-i="x"></i>Barcode labels &amp; scanner</div>
+            <div class="feat no"><i data-i="x"></i>Export invoice</div>
+        </div>
+        <div class="card plan selected">
+            <div class="card-head"><h2>Silver</h2><span class="badge">498 active</span><div class="actions"><button class="btn sm ghost" data-modal="#edit"><i data-i="edit"></i>Edit</button></div></div>
+            <dl class="dl" style="grid-template-columns:130px 1fr"><dt>Max users</dt><dd>10</dd><dt>Max warehouses</dt><dd>3</dd></dl>
+            <hr>
+            <div class="feat"><i data-i="check"></i>Everything in Base</div>
+            <div class="feat"><i data-i="check"></i>Batches &amp; expiry</div>
+            <div class="feat"><i data-i="check"></i>Barcode labels &amp; scanner</div>
+            <div class="feat"><i data-i="check"></i>Custom invoice templates</div>
+            <div class="feat no"><i data-i="x"></i>Export invoice</div>
+            <div class="feat no"><i data-i="x"></i>Push notifications</div>
+        </div>
+        <div class="card plan">
+            <div class="card-head"><h2>Platinum</h2><span class="badge">174 active</span><div class="actions"><button class="btn sm ghost" data-modal="#edit"><i data-i="edit"></i>Edit</button></div></div>
+            <dl class="dl" style="grid-template-columns:130px 1fr"><dt>Max users</dt><dd>Unlimited</dd><dt>Max warehouses</dt><dd>10</dd></dl>
+            <hr>
+            <div class="feat"><i data-i="check"></i>Everything in Silver</div>
+            <div class="feat"><i data-i="check"></i>Export (commercial) invoice</div>
+            <div class="feat"><i data-i="check"></i>Push notifications</div>
+            <div class="feat"><i data-i="check"></i>Multi-currency</div>
+            <div class="feat"><i data-i="check"></i>Priority support</div>
+            <div class="feat"><i data-i="check"></i>API access</div>
+        </div>
+    </div>
+
+    <div class="grid g-side mt">
+        <div class="card">
+            <div class="card-head"><h2><i data-i="clock"></i> Trial settings</h2><span class="muted">APP_SETTINGS → trial</span></div>
+            <div class="form-grid">
+                <div class="field"><label>Trial length</label><div class="input-group"><input value="30"><span class="addon">days</span></div><div class="hint">Given once per client, to its first business only.</div></div>
+                <div class="field"><label>Trial tier (limits &amp; features)</label><select><option>Silver</option><option>Base</option><option>Platinum</option></select></div>
+                <div class="field full"><label class="check"><input type="checkbox" class="switch" checked> Offer a trial to new clients</label></div>
+            </div>
+            <div class="row" style="justify-content:flex-end"><button class="btn primary">Save trial settings</button></div>
+        </div>
+        <div class="card">
+            <h3>Rules shown to clients</h3>
+            <ul class="muted" style="padding-left:18px;margin:10px 0 0">
+                <li>Renewal starts at max(now, current end): early renewals never lose days.</li>
+                <li>On expiry the business turns read-only with a renew prompt.</li>
+                <li>Over-limit after a downgrade: existing users stay, no new ones.</li>
+                <li>Deactivating a price hides it from buyers; live subscriptions keep running.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="modal-back" id="edit" hidden><div class="modal" style="width:min(640px,100%)">
+        <h2>Edit Silver · 12 months</h2>
+        <div class="form-grid mt">
+            <div class="field"><label>Price (excl. GST)</label><div class="input-group"><span class="addon">₹</span><input value="5,999"></div></div>
+            <div class="field"><label>Strike price</label><div class="input-group"><span class="addon">₹</span><input value="9,588"></div><div class="hint">Shown crossed out; empty = no discount badge.</div></div>
+            <div class="field"><label>Max users</label><input value="10"><div class="hint">Empty = unlimited. Applies to every Silver duration.</div></div>
+            <div class="field"><label>Max warehouses</label><input value="3"></div>
+            <div class="field"><label>Sort order</label><input value="2"></div>
+            <div class="field"><label>Active</label><label class="check"><input type="checkbox" class="switch" checked> Available to buy</label></div>
+            <div class="field full"><label>Features</label>
+                <div class="grid g2" style="gap:6px 14px">
+                    <label class="check"><input type="checkbox" checked> pos</label><label class="check"><input type="checkbox" checked> stock</label>
+                    <label class="check"><input type="checkbox" checked> payment_links</label><label class="check"><input type="checkbox" checked> batches</label>
+                    <label class="check"><input type="checkbox" checked> barcode</label><label class="check"><input type="checkbox" checked> thermal_print</label><label class="check"><input type="checkbox" checked> custom_templates</label>
+                    <label class="check"><input type="checkbox"> export_invoice</label><label class="check"><input type="checkbox"> push</label>
+                    <label class="check"><input type="checkbox"> multi_currency</label><label class="check"><input type="checkbox"> api_access</label>
+                </div>
+                <div class="hint mono">{"pos":true,"stock":true,"payment_links":true,"batches":true,"barcode":true,"thermal_print":true,"custom_templates":true}</div>
+            </div>
+        </div>
+        <div class="alert info"><i data-i="activity"></i><div class="grow">Saved to <span class="mono">plans</span>; <span class="mono">model:plans:all</span> is dropped from Redis automatically. Written to the audit log.</div></div>
+        <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Save</button></div>
+    </div></div>
+
+    <div class="design-note"><b>Design note.</b> GET /admin/plans → <code>admin.plans.index</code>; PUT /admin/plans (matrix, one request) → <code>admin.plans.update</code>; PUT /admin/plans/{plan} → <code>admin.plans.update-one</code>. A plan can’t be deleted once a subscription uses it — deactivate instead (delete only for unused rows, ConfirmAdminPassword). Reads <code>plans</code> through <code>Plan::cached()</code> (CachedModel). Trial settings join <code>APP_SETTINGS</code> as a <code>trial</code> section via <code>SystemConfig::setting()</code>. No URL state besides the open modal.</div>
+</main>
+</body>
+</html>

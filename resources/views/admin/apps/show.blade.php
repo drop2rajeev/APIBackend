@@ -39,9 +39,9 @@
             <div class="sa-card p-4">
                 <h2 class="sa-card-title mb-2">Status</h2>
                 <div class="sa-kv"><span class="sa-muted">State</span><span class="sa-badge {{ $app->revoked ? 'sa-badge-failed' : 'sa-badge-success' }}">{{ $app->revoked ? 'Revoked' : 'Active' }}</span></div>
-                <div class="sa-kv"><span class="sa-muted">Live sessions</span><span class="fw-semibold">{{ $usage->sessions ?? 0 }}</span></div>
-                <div class="sa-kv"><span class="sa-muted">Users</span><span class="fw-semibold">{{ $usage->users ?? 0 }}</span></div>
-                <div class="sa-kv"><span class="sa-muted">Devices</span><span class="fw-semibold">{{ $usage->devices ?? 0 }}</span></div>
+                <div class="sa-kv"><span class="sa-muted">Live sessions</span><span class="fw-semibold">{{ $usage['sessions'] ?? 0 }}</span></div>
+                <div class="sa-kv"><span class="sa-muted">Users</span><span class="fw-semibold">{{ $usage['users'] ?? 0 }}</span></div>
+                <div class="sa-kv"><span class="sa-muted">Devices</span><span class="fw-semibold">{{ $usage['devices'] ?? 0 }}</span></div>
                 <div class="sa-kv"><span class="sa-muted">Created</span><span class="fw-semibold">{{ $app->created_at?->format('d M Y, H:i') }}</span></div>
                 @if ($app->confidential())
                     <form method="POST" action="{{ route('admin.apps.rotate', $app->id) }}" class="mt-3" onsubmit="return confirm('Issue a new secret? The current one stops working immediately.')">@csrf<button class="btn sa-btn-ghost w-100">Rotate secret</button></form>

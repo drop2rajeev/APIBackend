@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Businesses · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+    .biz-logo { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; color: #fff; flex: none; }
+    .biz-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0; }
+    .biz-stats div { background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+    .biz-stats b { display: block; font-size: 16px; }
+    .biz-stats span { font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: .05em; }
+    .add-card { display: grid; place-items: center; text-align: center; border-style: dashed; color: var(--muted); min-height: 300px; cursor: pointer; }
+    .add-card svg { width: 30px; height: 30px; color: var(--brand); }
+    .strike { text-decoration: line-through; color: var(--faint); font-size: 13px; margin-left: 6px; font-weight: 500; }
+</style>
+</head>
+<body data-page="businesses" data-owner-page="partner">
+<main class="main">
+    <div class="page-head">
+        <div><h1>Businesses</h1><div class="sub">3 businesses · 5 warehouses · 6 people · owner Rakesh Sharma</div><div class="sub">Partners see only the businesses they are a partner in · plans, billing and adding / deleting businesses stay with the owner</div></div>
+        <div class="actions">
+            <div class="seg" data-param="view"><button data-value="cards" class="active"><i data-i="grid"></i></button><button data-value="table"><i data-i="menu"></i></button></div>
+            <button class="btn primary account-only" data-modal="#add-biz"><i data-i="plus"></i>Add business</button>
+        </div>
+    </div>
+
+    <div class="alert warn"><i data-i="crown"></i><div class="grow"><b>City Tea House</b> trial ends in 7 days (14 Dec 2026). After that it becomes read-only — billing stops, data stays.</div><a class="btn sm account-only" href="subscription.html?business=18">Choose a plan</a></div>
+
+    <div class="grid g4">
+        <div class="card kpi"><div class="label">Today’s sales · all</div><div class="value">₹48,320</div><div class="delta up">▲ 12.4% vs yesterday</div></div>
+        <div class="card kpi account-only"><div class="label">Active plans</div><div class="value">2 + 1 trial</div><div class="delta">next renewal 6 Feb 2027</div></div>
+        <div class="card kpi"><div class="label">Users</div><div class="value">9 / 11</div><div class="delta">seats used across plan limits</div></div>
+        <div class="card kpi"><div class="label">Warehouses</div><div class="value">5 / 6</div><div class="delta down">Electricals is at its limit</div></div>
+    </div>
+
+    <div class="grid g2 mt">
+        <div class="card">
+            <div class="row">
+                <div class="biz-logo" style="background:linear-gradient(135deg,#10b981,#22d3ee)">SM</div>
+                <div class="grow" style="flex:1"><h2>Sharma Medicals <button class="badge mono" style="cursor:pointer" data-copy="SHM7K2" title="System-generated business code for staff sign-in · click to copy">SHM7K2 <i data-i="copy"></i></button></h2><div class="t-sub">Pharmacy · GSTIN 08AAPFS4821K1Z6 · Jaipur, RJ</div></div>
+                <span class="badge ok account-only"><i data-i="crown"></i>Silver</span>
+            </div>
+            <div class="biz-stats">
+                <div><span>Today</span><b>₹26,410</b></div>
+                <div><span>Margin</span><b>19.4%</b></div>
+                <div><span>Users</span><b>4 / 5</b></div>
+                <div><span>Warehouses</span><b>2 / 3</b></div>
+            </div>
+            <div class="row between t-sub account-only"><span>Silver · 12 months · renews 9 Jul 2027</span><b style="color:var(--text)">214 days left</b></div>
+            <div class="bar mt-s account-only"><i style="width:59%"></i></div>
+            <div class="row mt">
+                <a class="btn sm primary" href="dashboard.html?business=12"><i data-i="home"></i>Open</a>
+                <a class="btn sm" href="business.html?business=12"><i data-i="settings"></i>Settings</a>
+                <a class="btn sm" href="employees.html?business=12"><i data-i="users"></i>Staff</a>
+                <button class="btn sm" data-modal="#share" title="Share login details with staff"><i data-i="send"></i>Share</button>
+                <a class="btn sm ghost account-only" style="margin-left:auto" href="subscription.html?business=12">Upgrade</a>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="row">
+                <div class="biz-logo" style="background:linear-gradient(135deg,#f59e0b,#f43f5e)">SE</div>
+                <div class="grow" style="flex:1"><h2>Sharma Electricals <button class="badge mono" style="cursor:pointer" data-copy="SHE4P9" title="System-generated business code for staff sign-in · click to copy">SHE4P9 <i data-i="copy"></i></button></h2><div class="t-sub">Electricals · GSTIN 08AAPFS4821K2Z5 · Jaipur, RJ</div></div>
+                <span class="badge ok account-only"><i data-i="crown"></i>Base</span>
+            </div>
+            <div class="biz-stats">
+                <div><span>Today</span><b>₹17,960</b></div>
+                <div><span>Margin</span><b>30.6%</b></div>
+                <div><span>Users</span><b>2 / 3</b></div>
+                <div><span>Warehouses</span><b class="down">1 / 1</b></div>
+            </div>
+            <div class="row between t-sub account-only"><span>Base · 6 months · renews 6 Feb 2027</span><b style="color:var(--text)">61 days left</b></div>
+            <div class="bar mt-s account-only"><i style="width:33%"></i></div>
+            <div class="row mt">
+                <a class="btn sm primary" href="dashboard.html?business=15"><i data-i="home"></i>Open</a>
+                <a class="btn sm" href="business.html?business=15"><i data-i="settings"></i>Settings</a>
+                <a class="btn sm" href="employees.html?business=15"><i data-i="users"></i>Staff</a>
+                <button class="btn sm" data-modal="#share" title="Share login details with staff"><i data-i="send"></i>Share</button>
+                <a class="btn sm ghost account-only" style="margin-left:auto" href="subscription.html?business=15">Upgrade for more warehouses</a>
+            </div>
+        </div>
+
+        <div class="card" style="border-color:var(--warn)">
+            <div class="row">
+                <div class="biz-logo" style="background:linear-gradient(135deg,#7c5cff,#f472b6)">CT</div>
+                <div class="grow" style="flex:1"><h2>City Tea House <button class="badge mono" style="cursor:pointer" data-copy="CTH2M5" title="System-generated business code for staff sign-in · click to copy">CTH2M5 <i data-i="copy"></i></button></h2><div class="t-sub">Café · GSTIN — · Jaipur, RJ</div></div>
+                <span class="badge warn account-only"><i data-i="clock"></i>Trial</span>
+            </div>
+            <div class="biz-stats">
+                <div><span>Today</span><b>₹3,950</b></div>
+                <div><span>Margin</span><b>32.9%</b></div>
+                <div><span>Users</span><b>3 / 3</b></div>
+                <div><span>Warehouses</span><b>2 / 2</b></div>
+            </div>
+            <div class="row between t-sub account-only"><span>Free trial · started 14 Nov 2026 · ends 14 Dec 2026</span><b class="down">7 days left</b></div>
+            <div class="bar mt-s account-only"><i style="width:77%;background:var(--warn)"></i></div>
+            <div class="row mt">
+                <a class="btn sm primary" href="dashboard.html?business=18"><i data-i="home"></i>Open</a>
+                <a class="btn sm" href="business.html?business=18"><i data-i="settings"></i>Settings</a>
+                <a class="btn sm" href="employees.html?business=18"><i data-i="users"></i>Staff</a>
+                <button class="btn sm" data-modal="#share" title="Share login details with staff"><i data-i="send"></i>Share</button>
+                <a class="btn sm account-only" style="margin-left:auto;border-color:var(--warn);color:var(--warn)" href="subscription.html?business=18"><i data-i="crown"></i>Buy plan</a>
+            </div>
+        </div>
+
+        <div class="card add-card account-only" data-modal="#add-biz">
+            <div>
+                <i data-i="plus"></i>
+                <h3 class="mt-s" style="color:var(--text)">Add another business</h3>
+                <p style="max-width:320px;margin:6px auto 0">Your free trial is already used on City Tea House — a new business starts with a paid plan from <b style="color:var(--text)">₹4,999 / year</b>.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card flush mt">
+        <div class="card-head"><h2>Read-only state</h2><span class="muted">how an expired business looks in this list</span></div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Business</th><th>Plan</th><th>Ended</th><th>What still works</th><th></th></tr></thead>
+            <tbody><tr><td><div class="t-main">Example: Sharma Footwear</div><div class="t-sub">Retail · Jaipur</div></td><td><span class="badge bad"><i data-i="lock"></i>Expired · read-only</span></td><td>20 Nov 2026</td><td class="t-sub">View orders, reports, export data; no new sales, purchases or stock moves</td><td class="num"><a class="btn sm primary account-only" href="subscription.html" data-keep>Renew</a></td></tr></tbody>
+        </table></div>
+    </div>
+
+    <div class="modal-back" id="share" hidden>
+        <div class="modal">
+            <div class="row between mb"><h2><i data-i="send"></i> Share login details with staff</h2><button class="btn sm ghost" data-close><i data-i="x"></i></button></div>
+            <div class="row between" style="padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg-2)"><div><div class="t-sub">Business code · Sharma Medicals</div><div class="mono" style="font-size:26px;font-weight:800;letter-spacing:.25em">SHM7K2</div></div><button class="btn sm" data-copy="SHM7K2"><i data-i="copy"></i>Copy</button></div>
+            <div class="field mt"><label>Message</label><textarea rows="3">Sign in to BizDesk for Sharma Medicals: https://app.bizdesk.example/login?code=SHM7K2 — business code SHM7K2, then your email and password.</textarea></div>
+            <div class="field"><label>Send to</label><input placeholder="Mobile numbers, comma separated" value="90010 44782"></div>
+            <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel <kbd>Esc</kbd></button><button class="btn"><i data-i="phone"></i>SMS</button><button class="btn primary"><i data-i="send"></i>WhatsApp</button></div>
+            <div class="t-sub mt-s">The code is not a secret — it only selects your business; email + password (verified email) still protect the login. It is system generated and never changes.</div>
+        </div>
+    </div>
+
+    <div class="modal-back" id="add-biz" hidden>
+        <div class="modal" style="width:min(680px,100%)">
+            <div class="row between mb"><h2>Add business</h2><button class="btn sm ghost" data-close><i data-i="x"></i></button></div>
+            <div class="alert info"><i data-i="crown"></i><div class="grow">The 30-day trial is once per account and was used on City Tea House. This business needs a plan — you pay on the next screen.</div></div>
+            <div class="form-grid">
+                <div class="field"><label>Business name</label><input placeholder="e.g. Sharma Mobiles"></div>
+                <div class="field"><label>Type</label><select><option>Pharmacy</option><option>Electricals</option><option>Grocery / Café</option><option>Other retail</option></select></div>
+                <div class="field"><label>GSTIN (optional)</label><input class="mono" maxlength="15"></div>
+                <div class="field"><label>State</label><select><option>Rajasthan (08)</option></select></div>
+                <div class="field full"><label class="check"><input type="checkbox" checked> Copy product catalogue and categories from <select style="width:auto;display:inline-block;padding:4px 8px;margin-left:4px"><option>Sharma Electricals</option><option>Sharma Medicals</option></select></label></div>
+            </div>
+            <label>Plan</label>
+            <div class="grid g3 mb">
+                <div class="card plan" data-select="newplan"><div class="t-main">Base</div><div class="price" style="font-size:20px">₹4,999<span class="strike">₹5,988</span></div><div class="t-sub">3 users · 1 warehouse</div></div>
+                <div class="card plan selected" data-select="newplan"><div class="t-main">Silver</div><div class="price" style="font-size:20px">₹8,999<span class="strike">₹11,988</span></div><div class="t-sub">5 users · 3 warehouses</div></div>
+                <div class="card plan" data-select="newplan"><div class="t-main">Platinum</div><div class="price" style="font-size:20px">₹14,999<span class="strike">₹23,988</span></div><div class="t-sub">15 users · 10 warehouses</div></div>
+            </div>
+            <div class="row between"><span class="t-sub">12 months · + 18% GST · change duration at checkout</span><div class="row"><button class="btn" data-close>Cancel</button><a class="btn primary" href="subscription.html?tab=checkout"><i data-i="arrow"></i>Continue to payment</a></div></div>
+        </div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Access: the owner sees every business with plan, billing, add and delete; a partner sees only the businesses they are a partner in, without plan / billing / add / delete (<code>account-only</code>); employees without Business settings access get 403 from every endpoint here and the nav item is hidden. <code>GET /api/v1/client/businesses</code> returns each business with plan, <code>days_left</code>, today’s sales, user / warehouse counts against plan limits (one query + Redis 60 s). Add: <code>POST /api/v1/client/businesses</code> creates it as <code>pending_payment</code> when <code>trial_used_at</code> is set; it becomes active after the subscription payment webhook. View toggle in <code>?view=</code>. Each business has a system-generated, read-only 6-character code (never edited or reused) (SHM7K2 / SHE4P9 / CTH2M5) that employees type at login; “Share” sends <code>login?code=</code> link + code by SMS / WhatsApp via <code>POST /businesses/{id}/share-login</code> (NotificationHandler). Expired business → API answers 402 <code>SUBSCRIPTION_EXPIRED</code> for every write, reads still work.</div>
+</main>
+</body>
+</html>

@@ -73,22 +73,20 @@ return new class extends Migration
 
         // One-time codes of every type (App\Handlers\OtpHandler::TYPES) for admins and users; only a keyed hash of the code is stored.
         Schema::create('otps', function (Blueprint $table) {
-            $table->comment('One-time codes (login, verification ...) sent by email or SMS; the code itself is never stored');
+            $table->comment('One-time codes (sign-in, verification ...) made by OtpHandler; the code itself is never stored');
             $table->id('otp_id')->comment('Primary key');
-            $table->enum('owner_type', ['admin', 'user'])->comment('Whose code: admin = admins.admin_id, user = users.user_id');
-            $table->unsignedBigInteger('owner_id')->comment('admins.admin_id or users.user_id, per owner_type');
-            $table->string('otp_type', 30)->comment('What the code is for: login, verify_email, verify_phone, reset_password, confirm_action');
-            $table->enum('channel', ['email', 'sms'])->comment('Where it was sent');
-            $table->char('code_hash', 64)->comment('HMAC-SHA256 of owner + type + code with the app key; the code (4-10 digits, default 6) is never stored');
+            $table->string('recipient', 191)->comment('Who the code is for: the email (lowercase) or phone the person types back');
+            $table->string('type', 30)->comment('What it is for, one of OtpHandler::TYPES: admin_login, user_login, verify_email, verify_phone, reset_password, confirm_action');
+            $table->char('code', 64)->comment('Hashed code: HMAC-SHA256 of recipient + type + code with the app key; the code (4-10 digits, default 6) is never stored');
             $table->unsignedTinyInteger('attempts')->default(0)->comment('Wrong codes entered against this row');
-            $table->dateTime('expires_at')->comment('Code stops working after this (5 minutes after sending)');
-            $table->dateTime('used_at')->nullable()->comment('When it was used, or voided because another code of the same type was used');
-            $table->string('ip_address', 45)->nullable()->comment('IP address that requested it');
-            $table->dateTime('created_at')->nullable()->comment('When the code was sent');
+            $table->dateTime('expires_at')->comment('Code stops working after this (5 minutes after it was made)');
+            $table->dateTime('used_at')->nullable()->comment('When it was used, or cleared because another code of the same recipient and type was used');
+            $table->string('ip_address', 45)->nullable()->comment('IP address that asked for it');
+            $table->dateTime('created_at')->nullable()->comment('When the code was made');
             $table->dateTime('updated_at')->nullable()->comment('When the row last changed');
-            $table->unsignedBigInteger('created_by')->nullable()->comment('Always NULL: requested by the owner before signing in (owner_type / owner_id say who)');
-            $table->unsignedBigInteger('updated_by')->nullable()->comment('Always NULL: changed only by the owner entering a code');
-            $table->index(['owner_type', 'owner_id', 'otp_type', 'expires_at']);
+            $table->unsignedBigInteger('created_by')->nullable()->comment('Always NULL: asked for before signing in (recipient says who)');
+            $table->unsignedBigInteger('updated_by')->nullable()->comment('Always NULL: changed only by entering a code');
+            $table->index(['recipient', 'type', 'expires_at']);
             $table->index('created_at');
         });
 
@@ -197,10 +195,29 @@ return new class extends Migration
             $table->char('state_code', 2)->nullable()->comment('GST state code (e.g. 09 = Uttar Pradesh)');
             $table->string('pincode', 10)->nullable()->comment('PIN code');
             $table->char('country_code', 2)->default('IN')->comment('ISO country code');
+            $table->char('currency_code', 3)->default('INR')->comment('ISO currency of every amount of this client; INR for all clients today');
             $table->enum('status', ['active', 'suspended'])->default('active')->comment('suspended = blocked by the super admin');
             $table->boolean('trial_used')->default(false)->comment('true once the one free trial has been given (first business)');
             $userAudit($table, createdByRequired: false);
             $table->softDeletesDatetime()->comment('Soft delete: hidden, kept for history');
+        });
+
+        // Platform defaults (client_id NULL, edited by super admins) and each client's customised copies share one table.
+        Schema::create('templates', function (Blueprint $table) use ($userAudit) {
+            $table->comment('Document, email, SMS and push templates; client_id NULL = platform default set by the super admin');
+            $table->id('template_id')->comment('Primary key');
+            $table->foreignId('client_id')->nullable()->comment('clients.client_id owning a customised copy; NULL = platform template')->constrained('clients', 'client_id')->restrictOnDelete();
+            $table->foreignId('parent_template_id')->nullable()->comment('templates.template_id of the platform template this copy started from')->constrained('templates', 'template_id')->nullOnDelete();
+            $table->enum('template_type', ['tax_invoice', 'commercial_invoice', 'credit_note', 'email', 'sms', 'push'])->comment('What it renders');
+            $table->string('event_key', 50)->comment('Event it serves (order_confirmed, payment_link, otp ...); "document" for invoice / credit-note designs');
+            $table->string('name', 100)->comment('Name shown in pickers, e.g. Classic GST invoice');
+            $table->string('subject', 200)->nullable()->comment('Email subject / push title; placeholders allowed');
+            $table->mediumText('body')->comment('HTML (documents, email) or plain text (SMS, push) with {{placeholders}}');
+            $table->string('dlt_template_id', 30)->nullable()->comment('India DLT template id an SMS text is registered under');
+            $table->boolean('is_default')->default(false)->comment('Platform template used when a client has no choice / copy of this type + event');
+            $table->boolean('is_active')->default(true)->comment('false = hidden from pickers, never used');
+            $userAudit($table, createdByRequired: false);
+            $table->index(['template_type', 'event_key', 'client_id']);
         });
 
         // ====================================================================================================
@@ -212,16 +229,34 @@ return new class extends Migration
             $table->id('business_id')->comment('Primary key');
             $table->foreignId('client_id')->comment('clients.client_id owning the business')->constrained('clients', 'client_id')->restrictOnDelete();
             $table->string('name', 150)->comment('Business / shop name');
+            $table->string('business_code', 10)->unique()->comment('System-generated on create, never typed or changed, never reused: 6 random chars without 0/O/1/I/L (e.g. SHM7K2); employees sign in with it + email + password');
             $table->string('business_type', 30)->comment('Kind of business (pharmacy, general, electrical, furniture, cafe, other); drives defaults');
             $table->string('email', 150)->nullable()->comment('Default business email, always lowercase');
             $table->string('phone', 20)->nullable()->comment('Default business phone');
             $table->string('gstin', 15)->nullable()->comment('Business GST number, printed on tax invoices');
             $table->date('started_on')->nullable()->comment('When the business started');
             $table->dateTime('subscription_ends_at')->nullable()->comment('End of the current subscription period; copied from subscriptions for a fast check');
-            $table->jsonb('settings')->nullable()->comment('JSON options: prices_include_tax, allow_negative_stock, invoice footer, logo path ...');
+            $table->jsonb('settings')->nullable()->comment('JSON options: prices_include_tax, allow_negative_stock, invoice footer, logo path, delivery {charge, free_above} ...');
             $table->boolean('is_active')->default(true)->comment('false = business switched off');
             $userAudit($table);
             $table->softDeletesDatetime()->comment('Soft delete: hidden, kept for history');
+        });
+
+        // Credentials the client brings for messages to its own customers and for its own collections; platform secrets stay in .env.
+        Schema::create('client_integrations', function (Blueprint $table) use ($userAudit) {
+            $table->comment('A client\'s own SMS / email / push / payment-gateway account; secrets encrypted, never logged or returned');
+            $table->id('client_integration_id')->comment('Primary key');
+            $table->foreignId('client_id')->comment('clients.client_id')->constrained('clients', 'client_id')->restrictOnDelete();
+            $table->foreignId('business_id')->nullable()->comment('businesses.business_id when only one business uses it (e.g. its own bank account); NULL = all businesses')->constrained('businesses', 'business_id')->restrictOnDelete();
+            $table->enum('channel', ['sms', 'email', 'push', 'payment'])->comment('What it is used for');
+            $table->string('provider', 30)->comment('msg91, twilio, gupshup, smtp, ses, fcm, razorpay, phonepe');
+            $table->text('credentials')->comment('Encrypted JSON (Laravel encrypted cast) of keys / secrets; masked in every response');
+            $table->jsonb('settings')->nullable()->comment('Non-secret options: sender id, from name / address, mode sandbox / live');
+            $table->boolean('is_active')->default(false)->comment('true = used instead of the platform default for this channel');
+            $table->dateTime('last_tested_at')->nullable()->comment('When "Send test" last ran');
+            $table->string('last_test_error')->nullable()->comment('NULL = last test passed');
+            $userAudit($table);
+            $table->index(['client_id', 'channel', 'is_active']);
         });
         DB::statement('ALTER TABLE businesses ADD CONSTRAINT businesses_email_lowercase CHECK (MD5(email) = MD5(LOWER(email)))');
 
@@ -307,12 +342,26 @@ return new class extends Migration
             $table->unique(['business_id', 'name']);
         });
 
+        // A department is a named, editable access set (areas + level + money data); the owner starts with four and can add more.
+        Schema::create('departments', function (Blueprint $table) use ($userAudit) {
+            $table->comment('Access sets of a client: which areas a person works in and at what level; Management, Accounts, Sales counter, Warehouse seeded');
+            $table->id('department_id')->comment('Primary key');
+            $table->foreignId('client_id')->comment('clients.client_id')->constrained('clients', 'client_id')->restrictOnDelete();
+            $table->string('name', 50)->comment('Shown in the employee list, e.g. Sales counter, Warehouse, Accounts');
+            $table->jsonb('permissions')->comment('{"areas": {"sales": "edit", "stock": "view", ...}, "money": false}; levels none / view / edit / approve');
+            $table->boolean('is_system')->default(false)->comment('One of the four seeded departments: editable, never deleted');
+            $userAudit($table, createdByRequired: false);
+            $table->unique(['client_id', 'name']);
+        });
+
         Schema::create('business_users', function (Blueprint $table) use ($userAudit) {
-            $table->comment('Employees of a business; one user can work in many businesses, with a role in each');
+            $table->comment('People who work in a business; one user can work in many businesses, with access in each');
             $table->id('business_user_id')->comment('Primary key');
             $table->foreignId('business_id')->comment('businesses.business_id')->constrained('businesses', 'business_id')->restrictOnDelete();
             $table->foreignId('user_id')->comment('users.user_id of the employee')->constrained('users', 'user_id')->restrictOnDelete();
-            $table->enum('role', ['admin', 'manager', 'staff'])->comment('Role in this business');
+            $table->enum('role', ['partner', 'employee'])->comment('partner = owner-level incl. money data, minus billing / partners / deleting / keys; employee = access from department_id (+ permissions). The owner (clients.owner_user_id) is never listed here');
+            $table->foreignId('department_id')->nullable()->comment('departments.department_id giving an employee their access; NULL for partners')->constrained('departments', 'department_id')->restrictOnDelete();
+            $table->jsonb('permissions')->nullable()->comment('Personal changes on top of the department, same shape; NULL = exactly the department');
             $userAudit($table);
             $table->unique(['business_id', 'user_id']);
         });
@@ -339,7 +388,7 @@ return new class extends Migration
             $table->foreignId('category_id')->nullable()->comment('categories.category_id')->constrained('categories', 'category_id')->restrictOnDelete();
             $table->string('name', 150)->comment('Product name');
             $table->string('sku', 50)->nullable()->comment('The business\'s own product code, unique within the business; cleared on delete so it can be reused');
-            $table->string('barcode', 50)->nullable()->comment('Barcode for scanning at billing');
+            $table->string('barcode', 50)->nullable()->comment('Barcode scanned at billing / receiving: the maker\'s EAN / UPC, or one generated here (EAN-13 starting 2, from product_id) for printing labels');
             $table->string('hsn_code', 10)->nullable()->comment('GST HSN code printed on invoices');
             $table->string('unit', 10)->comment('Unit of measure: pcs, kg, ltr, strip, box ...');
             $table->decimal('cost_price', 12, 2)->default(0)->comment('Real cost: weighted average of landed costs, updated on every purchase receipt');
@@ -353,7 +402,7 @@ return new class extends Migration
             $table->softDeletesDatetime()->comment('Soft delete: hidden, kept for history');
             $table->index(['business_id', 'name']);
             $table->unique(['business_id', 'sku']);
-            $table->index(['business_id', 'barcode']);
+            $table->unique(['business_id', 'barcode']);
         });
 
         Schema::create('stocks', function (Blueprint $table) use ($userAudit) {
@@ -419,23 +468,39 @@ return new class extends Migration
             $table->foreignId('business_id')->comment('businesses.business_id')->constrained('businesses', 'business_id')->restrictOnDelete();
             $table->boolean('is_customer')->default(false)->comment('true = buys from the business');
             $table->boolean('is_supplier')->default(false)->comment('true = sells to the business');
-            $table->boolean('is_referrer')->default(false)->comment('true = brings customers for a commission (e.g. an electrician)');
+            $table->boolean('is_referrer')->default(false)->comment('true = refers customers or receives commission on orders (electrician, doctor, agent)');
             $table->string('name', 150)->comment('Party name');
             $table->string('phone', 20)->nullable()->comment('Phone');
             $table->string('email', 150)->nullable()->comment('Email, always lowercase');
             $table->string('gstin', 15)->nullable()->comment('GST number of the party');
-            $table->string('address_line1', 191)->nullable()->comment('Address: building, street');
-            $table->string('address_line2', 191)->nullable()->comment('Address: area, landmark');
-            $table->string('city', 100)->nullable()->comment('City');
-            $table->char('state_code', 2)->nullable()->comment('GST state code: decides CGST+SGST or IGST');
-            $table->string('pincode', 10)->nullable()->comment('PIN code');
-            $table->char('country_code', 2)->default('IN')->comment('ISO country code; non-IN = export');
             $table->decimal('balance_amount', 12, 2)->default(0)->comment('Running dues (khata): + party owes the business, - business owes the party');
-            $table->decimal('commission_rate', 5, 2)->nullable()->comment('Referrer default commission percent of the order amount');
+            $table->foreignId('referred_by_party_id')->nullable()->comment('parties.party_id who referred this customer; recorded only (like users.referrer_user_id), earns nothing automatically')->constrained('parties', 'party_id')->nullOnDelete();
             $userAudit($table);
             $table->softDeletesDatetime()->comment('Soft delete: hidden, kept for history');
             $table->index(['business_id', 'name']);
-            $table->index(['business_id', 'phone']);
+            $table->unique(['business_id', 'phone']);
+        });
+
+        // Several addresses per party; orders copy the chosen one into party_info, so editing an address never changes an old order.
+        Schema::create('party_addresses', function (Blueprint $table) use ($userAudit) {
+            $table->comment('Billing / delivery addresses of a customer or supplier; one default per party');
+            $table->id('party_address_id')->comment('Primary key');
+            $table->foreignId('client_id')->comment('clients.client_id')->constrained('clients', 'client_id')->restrictOnDelete();
+            $table->foreignId('business_id')->comment('businesses.business_id')->constrained('businesses', 'business_id')->restrictOnDelete();
+            $table->foreignId('party_id')->comment('parties.party_id')->constrained('parties', 'party_id')->cascadeOnDelete();
+            $table->string('label', 30)->nullable()->comment('Home, Office, Clinic ...');
+            $table->string('contact_phone', 20)->nullable()->comment('Phone for delivery at this address, when not the party phone');
+            $table->string('address_line1', 191)->comment('Building, street');
+            $table->string('address_line2', 191)->nullable()->comment('Area, landmark');
+            $table->string('city', 100)->comment('City');
+            $table->char('state_code', 2)->nullable()->comment('GST state code: decides CGST+SGST or IGST');
+            $table->string('pincode', 10)->nullable()->comment('PIN code');
+            $table->char('country_code', 2)->default('IN')->comment('ISO country code; non-IN = export');
+            $table->boolean('is_billing')->default(true)->comment('Can be used as billing address');
+            $table->boolean('is_delivery')->default(true)->comment('Can be used as delivery address');
+            $table->boolean('is_default')->default(false)->comment('Preselected on a new order; one per party (enforced in PartyService)');
+            $userAudit($table);
+            $table->index(['party_id', 'is_default']);
         });
         DB::statement('ALTER TABLE parties ADD CONSTRAINT parties_email_lowercase CHECK (MD5(email) = MD5(LOWER(email)))');
 
@@ -452,6 +517,8 @@ return new class extends Migration
             $table->string('supplier_invoice_no', 50)->nullable()->comment('The supplier\'s own bill number');
             $table->date('purchase_date')->comment('Purchase date');
             $table->enum('status', ['draft', 'ordered', 'received', 'cancelled'])->default('draft')->comment('draft -> ordered -> received (stock comes in) / cancelled');
+            $table->enum('return_status', ['requested', 'sent', 'refunded', 'rejected'])->nullable()->comment('Returns only: requested -> sent (stock out) -> refunded (money or vendor credit back) / rejected');
+            $table->enum('refund_method', ['cash', 'bank', 'vendor_credit'])->nullable()->comment('Returns only: how the supplier pays back; vendor_credit = lowers what the business owes (parties.balance_amount)');
             $table->jsonb('party_info')->nullable()->comment('Supplier details frozen when ordered (name, phone, gstin, address)');
             $table->jsonb('business_info')->nullable()->comment('Own business details frozen when ordered (name, gstin, address)');
             $table->decimal('subtotal', 12, 2)->default(0)->comment('Sum of line totals before discount and tax');
@@ -490,30 +557,35 @@ return new class extends Migration
             $table->foreignId('client_id')->comment('clients.client_id')->constrained('clients', 'client_id')->restrictOnDelete();
             $table->foreignId('business_id')->comment('businesses.business_id')->constrained('businesses', 'business_id')->restrictOnDelete();
             $table->foreignId('customer_party_id')->nullable()->comment('parties.party_id of the customer; NULL = walk-in')->constrained('parties', 'party_id')->restrictOnDelete();
-            $table->foreignId('referrer_party_id')->nullable()->comment('parties.party_id who referred this sale (earns commission)')->constrained('parties', 'party_id')->restrictOnDelete();
             $table->foreignId('warehouse_id')->comment('warehouses.warehouse_id the goods leave from')->constrained('warehouses', 'warehouse_id')->restrictOnDelete();
             $table->enum('order_type', ['sale', 'return'])->default('sale')->comment('sale or a return from the customer');
-            $table->foreignId('parent_order_id')->nullable()->comment('orders.order_id this return belongs to')->constrained('orders', 'order_id')->restrictOnDelete();
-            $table->string('order_no', 30)->comment('Order number, per business per financial year');
+            $table->foreignId('parent_order_id')->nullable()->comment('Return: the sale it returns; exchange sale: the return whose value it uses')->constrained('orders', 'order_id')->restrictOnDelete();
+            $table->string('order_no', 30)->nullable()->comment('Order number, per business per financial year; given on confirm, so a held / abandoned draft never uses one up');
+            $table->string('hold_label', 30)->nullable()->comment('Held bill: short tag to find it again (Token 7, Blue shirt) when there is no customer yet');
             $table->date('order_date')->comment('Order date');
-            $table->enum('status', ['draft', 'confirmed', 'cancelled'])->default('draft')->comment('draft (quotation) -> confirmed (stock goes out) / cancelled');
+            $table->enum('status', ['draft', 'confirmed', 'cancelled'])->default('draft')->comment('draft (held bill at the counter, or a quotation; stock not reserved) -> confirmed (stock goes out) / cancelled');
+            $table->enum('return_status', ['requested', 'approved', 'received', 'refunded', 'rejected'])->nullable()->comment('Returns only: requested -> approved -> received (stock back) -> refunded (cash / bank / credit note / exchange done) / rejected');
+            $table->enum('refund_method', ['cash', 'bank', 'credit_note', 'exchange'])->nullable()->comment('Returns only: cash / bank = money-out payments, credit_note = credit_notes row, exchange = value used on a new sale (parent_order_id)');
+            $table->string('return_reason', 100)->nullable()->comment('Returns only: damaged, wrong item, not needed, expired ...');
             $table->enum('payment_status', ['unpaid', 'partial', 'paid'])->default('unpaid')->comment('unpaid / partial / paid; paid makes the commission payable');
             $table->jsonb('party_info')->nullable()->comment('Customer details frozen at confirm (name, phone, gstin, billing + delivery address); NULL = walk-in');
             $table->jsonb('business_info')->nullable()->comment('Own business details frozen at confirm; invoices print from these, never from live rows');
+            $table->enum('delivery_method', ['pickup', 'delivery'])->default('pickup')->comment('pickup = customer takes it (no charge); delivery = the business delivers to the delivery address in party_info');
             $table->decimal('subtotal', 12, 2)->default(0)->comment('Sum of line totals before order discount and tax');
             $table->decimal('discount_amount', 12, 2)->default(0)->comment('Discount on the whole order');
+            $table->decimal('shipping_charge', 12, 2)->default(0)->comment('Delivery charge before GST; 0 for pickup; prefilled from businesses.settings.delivery, editable per order; GST on it at the main item rate is in tax_total');
             $table->decimal('tax_total', 12, 2)->default(0)->comment('Total GST');
             $table->decimal('round_off_amount', 12, 2)->default(0)->comment('Rounding to the nearest rupee');
-            $table->decimal('grand_total', 12, 2)->default(0)->comment('Amount payable by the customer');
+            $table->decimal('grand_total', 12, 2)->default(0)->comment('Amount payable: subtotal - discount_amount + shipping_charge + tax_total + round_off_amount');
             $table->decimal('paid_amount', 12, 2)->default(0)->comment('Received so far (sum of payments)');
             $table->decimal('cost_total', 12, 2)->default(0)->comment('Total cost of goods sold; margin = subtotal - discount_amount - cost_total');
-            $table->decimal('commission_total', 12, 2)->default(0)->comment('Referrer commission on this order');
+            $table->decimal('commission_total', 12, 2)->default(0)->comment('Commission set on this order (commissions.commission_amount); internal, never printed');
             $table->string('remarks')->nullable()->comment('Free-text remarks');
             $userAudit($table);
             $table->unique(['business_id', 'order_no']);
+            $table->index(['business_id', 'status']);
             $table->index(['business_id', 'order_date']);
             $table->index(['business_id', 'customer_party_id']);
-            $table->index(['business_id', 'referrer_party_id']);
             $table->index(['business_id', 'created_by']);
             $table->index(['client_id', 'order_date']);
         });
@@ -534,6 +606,7 @@ return new class extends Migration
             $table->decimal('tax_amount', 12, 2)->default(0)->comment('GST on this line');
             $table->decimal('line_total', 12, 2)->comment('quantity x unit_price - discount_amount');
             $table->decimal('unit_cost', 12, 2)->default(0)->comment('Cost of one unit at the moment of sale, for margin');
+            $table->boolean('is_restocked')->default(true)->comment('Return lines: false = damaged / expired, written off instead of going back to stock');
             $userAudit($table);
         });
 
@@ -550,9 +623,31 @@ return new class extends Migration
             $table->decimal('exchange_rate', 12, 6)->nullable()->comment('INR per unit of a foreign currency (commercial invoices)');
             $table->decimal('grand_total', 12, 2)->comment('Invoice amount');
             $table->jsonb('export_details')->nullable()->comment('Export details as JSON: incoterms, ports, country of origin, weights');
+            $table->foreignId('template_id')->nullable()->comment('templates.template_id it was rendered with')->constrained('templates', 'template_id')->nullOnDelete();
             $table->string('file_path')->nullable()->comment('Stored path of the generated PDF (never a URL)');
             $userAudit($table);
             $table->unique(['business_id', 'invoice_type', 'invoice_no']);
+        });
+
+        Schema::create('credit_notes', function (Blueprint $table) use ($userAudit) {
+            $table->comment('Store credit of a customer (sales return or goodwill); used up as a payment on later orders');
+            $table->id('credit_note_id')->comment('Primary key');
+            $table->foreignId('client_id')->comment('clients.client_id')->constrained('clients', 'client_id')->restrictOnDelete();
+            $table->foreignId('business_id')->comment('businesses.business_id')->constrained('businesses', 'business_id')->restrictOnDelete();
+            $table->foreignId('party_id')->comment('parties.party_id of the customer it belongs to')->constrained('parties', 'party_id')->restrictOnDelete();
+            $table->foreignId('order_id')->nullable()->comment('orders.order_id it came from (the return order)')->constrained('orders', 'order_id')->restrictOnDelete();
+            $table->enum('source', ['return', 'manual'])->comment('Why it was issued');
+            $table->string('credit_note_no', 30)->comment('Number per business per financial year, e.g. CN/2026-27/0007');
+            $table->date('credit_note_date')->comment('Issue date');
+            $table->decimal('amount', 12, 2)->comment('Credit issued');
+            $table->decimal('used_amount', 12, 2)->default(0)->comment('Sum of payments made with it; balance = amount - used_amount');
+            $table->date('expires_on')->nullable()->comment('Last day it can be used; NULL = never expires');
+            $table->enum('status', ['open', 'used', 'expired', 'cancelled'])->default('open')->comment('open while balance > 0');
+            $table->foreignId('template_id')->nullable()->comment('templates.template_id its document was rendered with')->constrained('templates', 'template_id')->nullOnDelete();
+            $table->string('remarks')->nullable()->comment('Free-text remarks');
+            $userAudit($table);
+            $table->unique(['business_id', 'credit_note_no']);
+            $table->index(['party_id', 'status']);
         });
 
         Schema::create('payments', function (Blueprint $table) use ($userAudit) {
@@ -565,8 +660,9 @@ return new class extends Migration
             $table->enum('reference_type', ['order', 'purchase', 'commission'])->nullable()->comment('What it settles; NULL = advance / on-account');
             $table->unsignedBigInteger('reference_id')->nullable()->comment('order_id, purchase_id or commission_id it settles');
             $table->decimal('amount', 12, 2)->comment('Amount of this payment (can be a part payment)');
-            $table->enum('payment_method', ['cash', 'upi', 'card', 'bank', 'other'])->comment('How it was paid');
-            $table->string('transaction_reference', 100)->nullable()->comment('UTR / cheque / card reference number');
+            $table->enum('payment_method', ['cash', 'upi', 'card', 'bank', 'gateway', 'credit_note', 'other'])->comment('How it was paid; gateway = payment link / payout through the client\'s own gateway');
+            $table->foreignId('credit_note_id')->nullable()->comment('credit_notes.credit_note_id used (payment_method credit_note)')->constrained('credit_notes', 'credit_note_id')->restrictOnDelete();
+            $table->string('transaction_reference', 100)->nullable()->comment('UTR / cheque / card / gateway payment id');
             $table->date('payment_date')->comment('Date of payment');
             $table->string('remarks')->nullable()->comment('Free-text remarks');
             $userAudit($table);
@@ -576,19 +672,39 @@ return new class extends Migration
         });
 
         Schema::create('commissions', function (Blueprint $table) use ($userAudit) {
-            $table->comment('Referrer commission on an order: percent of the order amount, payable once the order is fully paid');
+            $table->comment('Commission set by hand on an order (who + how much); internal, never printed; payable once the order is fully paid');
             $table->id('commission_id')->comment('Primary key');
             $table->foreignId('client_id')->comment('clients.client_id')->constrained('clients', 'client_id')->restrictOnDelete();
             $table->foreignId('business_id')->comment('businesses.business_id')->constrained('businesses', 'business_id')->restrictOnDelete();
-            $table->foreignId('referrer_party_id')->comment('parties.party_id of the referrer')->constrained('parties', 'party_id')->restrictOnDelete();
+            $table->foreignId('party_id')->comment('parties.party_id the commission is paid to, chosen on the order')->constrained('parties', 'party_id')->restrictOnDelete();
             $table->foreignId('order_id')->unique()->comment('orders.order_id; unique, so a retry can never pay twice')->constrained('orders', 'order_id')->restrictOnDelete();
-            $table->decimal('order_amount', 12, 2)->comment('Order amount the percent applies to (subtotal - discount, excluding tax)');
-            $table->decimal('commission_rate', 5, 2)->comment('Percent applied');
-            $table->decimal('commission_amount', 12, 2)->comment('order_amount x commission_rate / 100');
+            $table->enum('commission_basis', ['fixed', 'order_amount', 'profit'])->default('fixed')->comment('How the amount was worked out on the order: fixed rupees, or a percent of the amount / profit');
+            $table->decimal('base_amount', 12, 2)->nullable()->comment('Percent basis only: subtotal - discount (excl. tax), or that minus cost_total for profit');
+            $table->decimal('commission_rate', 5, 2)->nullable()->comment('Percent basis only: percent applied');
+            $table->decimal('commission_amount', 12, 2)->comment('Amount owed: as typed (fixed) or base_amount x commission_rate / 100');
             $table->enum('status', ['pending', 'payable', 'paid', 'cancelled'])->default('pending')->comment('pending -> payable (order fully paid) -> paid; cancelled on order cancel / return');
             $table->foreignId('payment_id')->nullable()->comment('payments.payment_id of the payout')->constrained('payments', 'payment_id')->restrictOnDelete();
             $userAudit($table);
-            $table->index(['business_id', 'referrer_party_id', 'status']);
+            $table->index(['business_id', 'party_id', 'status']);
+        });
+
+        Schema::create('payment_links', function (Blueprint $table) use ($userAudit) {
+            $table->comment('Payment links created on the client\'s own gateway (Razorpay / PhonePe); the paid webhook records a payment');
+            $table->id('payment_link_id')->comment('Primary key');
+            $table->foreignId('client_id')->comment('clients.client_id')->constrained('clients', 'client_id')->restrictOnDelete();
+            $table->foreignId('business_id')->comment('businesses.business_id')->constrained('businesses', 'business_id')->restrictOnDelete();
+            $table->foreignId('party_id')->nullable()->comment('parties.party_id it was sent to')->constrained('parties', 'party_id')->restrictOnDelete();
+            $table->foreignId('order_id')->nullable()->comment('orders.order_id it collects for; NULL = on-account')->constrained('orders', 'order_id')->restrictOnDelete();
+            $table->string('gateway', 20)->comment('razorpay or phonepe (a client_integrations provider)');
+            $table->string('gateway_link_id', 100)->nullable()->comment('Link id returned by the gateway');
+            $table->string('short_url')->nullable()->comment('Link the customer opens');
+            $table->decimal('amount', 12, 2)->comment('Amount asked');
+            $table->enum('status', ['created', 'paid', 'expired', 'cancelled'])->default('created')->comment('created -> paid (webhook) / expired / cancelled');
+            $table->dateTime('expires_at')->nullable()->comment('Link stops working after this');
+            $table->foreignId('payment_id')->nullable()->comment('payments.payment_id recorded when paid')->constrained('payments', 'payment_id')->restrictOnDelete();
+            $userAudit($table);
+            $table->unique(['gateway', 'gateway_link_id']);
+            $table->index(['business_id', 'status']);
         });
 
         Schema::create('expenses', function (Blueprint $table) use ($userAudit) {
@@ -669,13 +785,16 @@ return new class extends Migration
         Schema::dropIfExists('notifications');
         Schema::dropIfExists('z_application_log');
         Schema::dropIfExists('expenses');
+        Schema::dropIfExists('payment_links');
         Schema::dropIfExists('commissions');
         Schema::dropIfExists('payments');
+        Schema::dropIfExists('credit_notes');
         Schema::dropIfExists('invoices');
         Schema::dropIfExists('order_items');
         Schema::dropIfExists('orders');
         Schema::dropIfExists('purchase_items');
         Schema::dropIfExists('purchases');
+        Schema::dropIfExists('party_addresses');
         Schema::dropIfExists('parties');
         Schema::dropIfExists('stock_movements');
         Schema::dropIfExists('product_batches');
@@ -683,16 +802,20 @@ return new class extends Migration
         Schema::dropIfExists('products');
         Schema::dropIfExists('categories');
         Schema::dropIfExists('business_users');
+        Schema::dropIfExists('departments');
         Schema::dropIfExists('warehouses');
         Schema::dropIfExists('business_addresses');
         Schema::dropIfExists('business_contracts');
         Schema::dropIfExists('subscriptions');
         Schema::dropIfExists('subscription_payments');
+        Schema::dropIfExists('client_integrations');
         Schema::dropIfExists('businesses');
+        Schema::dropIfExists('templates');
         Schema::dropIfExists('clients');
         Schema::dropIfExists('users');
         Schema::dropIfExists('plans');
         Schema::dropIfExists('system_configs');
+        Schema::dropIfExists('otps');
         Schema::dropIfExists('admin_password_reset_tokens');
         Schema::dropIfExists('admin_devices');
         Schema::dropIfExists('cron_logs');

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vendors · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+    .ini { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: 12px; background: var(--bg-2); border: 1px solid var(--line); flex: none; }
+    .age { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--bg-2); }
+    .age i { display: block; height: 100%; }
+    td > a[href^="purchases"] { white-space: nowrap; }
+    .btn kbd { background: transparent; color: inherit; border-color: currentColor; opacity: .7; }
+</style>
+</head>
+<body data-page="vendors">
+<main class="main">
+    <div class="page-head">
+        <div><h1>Vendors</h1><div class="sub">Suppliers you buy from<span class="owner-only"> · dues are what you owe them</span></div></div>
+        <div class="actions">
+            <button class="btn"><i data-i="download"></i>Export</button>
+            <button class="btn primary" data-modal="#add-vendor"><i data-i="plus"></i>Add vendor <kbd>Alt+N</kbd></button>
+        </div>
+    </div>
+
+    <div class="grid g4 owner-only">
+        <div class="card kpi"><div class="label">Total dues <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></div><div class="value">₹1,42,680</div><div class="delta">to 9 vendors</div></div>
+        <div class="card kpi"><div class="label">Due this week</div><div class="value">₹38,410</div><div class="delta down">3 bills · 1 overdue</div></div>
+        <div class="card kpi"><div class="label">Paid this month</div><div class="value">₹56,200</div><div class="delta">₹21,000 via gateway payout</div></div>
+        <div class="card kpi"><div class="label">Purchases FY</div><div class="value">₹18,64,300</div><div class="delta">118 purchase bills</div></div>
+    </div>
+
+    <div class="card mt owner-only">
+        <div class="row between"><b>Dues ageing <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></b><div class="legend"><span><i style="background:var(--ok)"></i>Not due ₹62,400</span><span><i style="background:var(--info)"></i>1–30 d ₹48,070</span><span><i style="background:var(--warn)"></i>31–60 d ₹23,810</span><span><i style="background:var(--bad)"></i>60+ d ₹8,400</span></div></div>
+        <div class="age mt-s"><i style="width:43.7%;background:var(--ok)"></i><i style="width:33.7%;background:var(--info)"></i><i style="width:16.7%;background:var(--warn)"></i><i style="width:5.9%;background:var(--bad)"></i></div>
+    </div>
+
+    <div class="card flush mt">
+        <div class="toolbar">
+            <div class="grow"><input data-url="q" placeholder="Search vendor, GSTIN, phone…"></div>
+            <select data-url="dues" class="owner-only"><option value="">All vendors</option><option value="due">With dues</option><option value="overdue">Overdue</option><option value="clear">No dues</option></select>
+            <select data-url="business"><option value="">All businesses</option><option value="12">Sharma Medicals</option><option value="15">Sharma Electricals</option><option value="18">City Tea House</option></select>
+            <select data-url="sort"><option value="recent">Sort: last purchase</option><option value="dues" class="owner-only">Sort: highest dues</option><option value="name">Sort: name</option></select>
+        </div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Vendor</th><th>Contact</th><th>Business</th><th>Last purchase</th><th class="num owner-only">Purchases FY <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></th><th class="num owner-only">Dues</th><th>Terms</th><th class="owner-only"></th></tr></thead>
+            <tbody>
+                <tr><td><div class="row" style="flex-wrap:nowrap"><span class="ini">AP</span><div><a class="t-main" href="vendor.html?id=41" data-keep>Apex Pharma Distributors</a><div class="t-sub mono">08AABCA7712P1ZQ</div></div></div></td><td><div>Mahesh Agarwal</div><div class="t-sub">98290 44120 · orders@apexpharma.in</div></td><td>Sharma Medicals</td><td><a href="purchases.html?id=118" data-keep>PUR/2026-27/0118</a><div class="t-sub">2 Dec<span class="owner-only"> · ₹27,840</span></div></td><td class="num">₹6,82,400</td><td class="num"><b>₹45,920</b><div class="t-sub down">₹8,400 overdue</div></td><td><span class="badge">30 days</span></td><td class="num"><a class="btn sm" href="vendor.html?id=41&amp;tab=payments" data-keep><i data-i="wallet"></i>Pay</a></td></tr>
+                <tr><td><div class="row" style="flex-wrap:nowrap"><span class="ini">ML</span><div><a class="t-main" href="vendor.html?id=44" data-keep>MedLine Wholesale</a><div class="t-sub mono">08AAGFM3301L1Z2</div></div></div></td><td><div>Sanjay Khandelwal</div><div class="t-sub">94140 21877</div></td><td>Sharma Medicals</td><td><a href="purchases.html?id=97" data-keep>PUR/2026-27/0097</a><div class="t-sub">14 Nov<span class="owner-only"> · ₹34,200</span></div></td><td class="num">₹4,11,950</td><td class="num"><b>₹34,200</b><div class="t-sub">due 14 Dec</div></td><td><span class="badge">30 days</span></td><td class="num"><a class="btn sm" href="vendor.html?id=44&amp;tab=payments" data-keep><i data-i="wallet"></i>Pay</a></td></tr>
+                <tr><td><div class="row" style="flex-wrap:nowrap"><span class="ini">RE</span><div><a class="t-main" href="vendor.html?id=52" data-keep>Rajasthan Electric Traders</a><div class="t-sub mono">08AAKFR9021C1Z8</div></div></div></td><td><div>Imran Qureshi</div><div class="t-sub">98280 77310 · Havells, Philips</div></td><td>Sharma Electricals</td><td><a href="purchases.html?id=116" data-keep>PUR/2026-27/0116</a><div class="t-sub">29 Nov<span class="owner-only"> · ₹41,300</span></div></td><td class="num">₹3,96,700</td><td class="num"><b>₹29,500</b><div class="t-sub">due 29 Dec</div></td><td><span class="badge">30 days</span></td><td class="num"><a class="btn sm" href="vendor.html?id=52&amp;tab=payments" data-keep><i data-i="wallet"></i>Pay</a></td></tr>
+                <tr><td><div class="row" style="flex-wrap:nowrap"><span class="ini">JW</span><div><a class="t-main" href="vendor.html?id=55" data-keep>Jain Wire House</a><div class="t-sub mono">08AAMPJ1408D1ZK</div></div></div></td><td><div>Nitin Jain</div><div class="t-sub">99280 10456 · Polycab, Finolex</div></td><td>Sharma Electricals</td><td><a href="purchases.html?id=109" data-keep>PUR/2026-27/0109</a><div class="t-sub">21 Nov<span class="owner-only"> · ₹22,140</span></div></td><td class="num">₹2,18,600</td><td class="num"><b>₹15,410</b><div class="t-sub">due 9 Dec</div></td><td><span class="badge">15 days</span></td><td class="num"><a class="btn sm" href="vendor.html?id=55&amp;tab=payments" data-keep><i data-i="wallet"></i>Pay</a></td></tr>
+                <tr><td><div class="row" style="flex-wrap:nowrap"><span class="ini">AL</span><div><a class="t-main" href="vendor.html?id=61" data-keep>Assam Leaf Traders</a><div class="t-sub mono">18AAJFA5520E1Z1</div></div></div></td><td><div>Bikash Bora</div><div class="t-sub">70020 31984 · Guwahati (IGST)</div></td><td>City Tea House</td><td><a href="purchases.html?id=112" data-keep>PUR/2026-27/0112</a><div class="t-sub">24 Nov<span class="owner-only"> · ₹9,860</span></div></td><td class="num">₹48,300</td><td class="num"><b>₹9,860</b><div class="t-sub">due 24 Dec</div></td><td><span class="badge">30 days</span></td><td class="num"><a class="btn sm" href="vendor.html?id=61&amp;tab=payments" data-keep><i data-i="wallet"></i>Pay</a></td></tr>
+                <tr><td><div class="row" style="flex-wrap:nowrap"><span class="ini">SP</span><div><a class="t-main" href="vendor.html?id=63" data-keep>Shree Packaging</a><div class="t-sub">unregistered</div></div></div></td><td><div>Ramesh Saini</div><div class="t-sub">96600 88231</div></td><td>All 3</td><td><a href="purchases.html?id=104" data-keep>PUR/2026-27/0104</a><div class="t-sub">18 Nov<span class="owner-only"> · ₹4,200</span></div></td><td class="num">₹31,750</td><td class="num"><span class="badge ok">Clear</span></td><td><span class="badge">Cash</span></td><td class="num"></td></tr>
+            </tbody>
+        </table></div>
+        <div class="pager">Showing 6 of 23 vendors<button class="btn sm">Previous</button><button class="btn sm">Next</button></div>
+    </div>
+
+    <div class="modal-back" id="add-vendor" hidden>
+        <div class="modal" style="width:min(720px,100%)">
+            <div class="row between mb"><h2>Add vendor</h2><button class="btn sm ghost" data-close><i data-i="x"></i></button></div>
+            <div class="form-grid">
+                <div class="field"><label>GSTIN</label><div class="input-group"><input class="mono" placeholder="08XXXXX0000X1Z0" style="flex:1;min-width:0"><button class="btn" type="button">Fetch</button></div><div class="hint">Fetch fills legal name, address and state</div></div>
+                <div class="field"><label>Vendor name</label><input placeholder="As on their invoice"></div>
+                <div class="field"><label>Contact person</label><input></div>
+                <div class="field"><label>Mobile</label><div class="input-group"><span class="addon">+91</span><input style="flex:1;min-width:0"></div></div>
+                <div class="field"><label>Email</label><input type="email"></div>
+                <div class="field"><label>State</label><select><option>Rajasthan (08)</option><option>Assam (18)</option><option>Delhi (07)</option></select></div>
+                <div class="field full"><label>Address</label><input></div>
+                <div class="field"><label>Payment terms</label><select><option>30 days</option><option>15 days</option><option>7 days</option><option>Cash on delivery</option></select></div>
+                <div class="field owner-only"><label>Opening balance (you owe)</label><div class="input-group"><span class="addon">₹</span><input value="0" style="flex:1;min-width:0"></div></div>
+                <div class="field full"><label>Used by</label><div class="row"><label class="check"><input type="checkbox" checked> Sharma Medicals</label><label class="check"><input type="checkbox"> Sharma Electricals</label><label class="check"><input type="checkbox"> City Tea House</label></div></div>
+            </div>
+            <div class="owner-only">
+            <hr>
+            <h3>Payout details <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span> <span class="faint" style="font-weight:400;font-size:13px">(for UPI / bank / gateway payouts)</span></h3>
+            <div class="form-grid mt-s">
+                <div class="field"><label>UPI ID</label><input class="mono" placeholder="vendor@okhdfc"></div>
+                <div class="field"><label>Account holder</label><input></div>
+                <div class="field"><label>Bank account no.</label><input class="mono"></div>
+                <div class="field"><label>IFSC</label><input class="mono" placeholder="HDFC0001234"></div>
+            </div>
+            </div>
+            <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel <kbd>Esc</kbd></button><button class="btn primary" data-close><i data-i="check"></i>Save vendor <kbd>F9</kbd></button></div>
+        </div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Access: everyone with that area sees the vendor list; dues, purchase totals and payout details are only for people who can see money. People without money access see vendor name, GSTIN and contact (to receive goods) — their responses omit <code>balance</code>, <code>overdue</code>, <code>purchases_fy</code>, last-purchase <code>total</code>, ageing, opening balance and payout details, and the <code>?dues</code> filter / dues sort are ignored. <code>GET /api/v1/client/vendors?q=&amp;dues=&amp;business_id=&amp;sort=&amp;page=</code> — filters in <code>?q ?dues ?business ?sort</code>. Dues = received purchase totals − payments allocated (kept as a running <code>balance</code> on the vendor, updated in the purchase / payment transaction; ageing from unpaid purchase due dates). Add: <code>POST /api/v1/client/vendors</code>; GSTIN lookup <code>GET /vendors/gstin/{gstin}</code> (cached). Bank / UPI details are stored encrypted and shown masked after save.</div>
+</main>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cron jobs · BizDesk Admin</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+</head>
+<body data-app="admin" data-page="crons">
+<main class="main">
+    <div class="page-head">
+        <div><div class="crumbs">Platform / Cron jobs</div><h1>Cron jobs</h1></div>
+        <div class="actions"><a class="btn primary" href="http://127.0.0.1:8000/admin/crons">Open live page <i data-i="arrow"></i></a></div>
+    </div>
+
+    <div class="card" style="max-width:820px">
+        <div class="card-head"><h2><i data-i="clock"></i> Already built in the live admin panel</h2><span class="badge ok"><i data-i="check"></i>Live</span></div>
+        <p class="muted" style="margin-top:0">This page exists in the Blade + Bootstrap panel, so it is not redesigned here. It already uses the same light / dark theme and sidebar.</p>
+        <ul style="padding-left:20px;margin:0;line-height:1.8">
+                <li>Registry of scheduled Artisan commands with stats (registered, active, successful / failed runs today), next run and last run per cron.</li>
+                <li>Add / edit a cron: name, command (autocomplete from Artisan), frequency (every N minutes, hourly, daily at, weekly days, monthly days, or a cron expression).</li>
+                <li>Run now, pause / resume (also in bulk), delete; “Run a command” runs any other Artisan command once — run, edit and re-run need the password re-confirmation.</li>
+                <li>Run history and logs with filters (cron, status, trigger, date range), duration and memory; a run page streams output (refreshes every 3 s) with Stop and Re-run.</li>
+        </ul>
+        <div class="row mt"><a class="btn" href="http://127.0.0.1:8000/admin/crons"><i data-i="globe"></i>http://127.0.0.1:8000/admin/crons</a></div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Exists: GET /admin/crons → <code>admin.crons.index</code>, <code>admin.crons.show</code>, <code>admin.crons.logs</code>, <code>admin.crons.logs.show</code> (<code>resources/views/admin/crons/</code>). Tables <code>crons</code>, <code>cron_logs</code> via <code>CronService</code>; runs go to the <code>long</code> queue. Filters on the logs page live in the query string (cron, status, trigger, from, to).</div>
+</main>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Employees · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+    .btn kbd { background: transparent; color: inherit; border-color: currentColor; opacity: .7; }
+    .roles { display: flex; gap: 6px; flex-wrap: wrap; }
+    .roles .chip { white-space: nowrap; }
+    .perm td { font-size: 13px; padding: 7px 10px; } .perm td:not(:first-child) { text-align: center; }
+    .dept { cursor: pointer; } .dept.active { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand) inset; }
+    .grid-acc td { padding: 6px 10px; vertical-align: middle; } .grid-acc .seg button { min-width: 64px; }
+    .grid-acc tr.custom .t-main::after { content: " · changed"; color: var(--warn); font-size: 12px; }
+    .code-box { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-2); }
+    .code-box b { flex: 1; letter-spacing: .2em; font-size: 15px; }
+    details > summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+</style>
+</head>
+<body data-page="employees" data-owner-page="partner">
+<main class="main">
+    <div class="page-head">
+        <div><h1>Employees</h1><div class="sub">One login per person · Owner (you, every business) · Partners · Employees in a department, set per business</div></div>
+        <div class="actions"><button class="btn primary partner-only" data-modal="#invite"><i data-i="plus"></i>Invite employee <kbd>Alt+N</kbd></button></div>
+    </div>
+
+    <div class="tabs" data-tabs="tab">
+        <button data-tab="people">People<span class="count">7</span></button>
+        <button data-tab="departments">Departments<span class="count">4</span></button>
+    </div>
+
+    <section class="pane" data-pane-of="tab" data-pane="people">
+    <div class="grid g4">
+        <div class="card kpi"><div class="label">People</div><div class="value">7</div><div class="delta">4 verified · 2 invited · 1 disabled</div></div>
+        <div class="card kpi"><div class="label">Sharma Medicals</div><div class="value">4 / 5</div><div class="delta">seats · Silver</div></div>
+        <div class="card kpi"><div class="label">Sharma Electricals</div><div class="value">2 / 3</div><div class="delta">seats · Base (disabled users don’t count)</div></div>
+        <div class="card kpi"><div class="label">City Tea House</div><div class="value down">3 / 3</div><div class="delta down">full<span class="account-only"> · <a href="subscription.html?business=18">upgrade</a></span></div></div>
+    </div>
+
+    <div class="card mt">
+        <div class="card-head"><h2><i data-i="key"></i> Business codes for staff sign-in</h2><span class="badge">System generated</span></div>
+        <div class="grid g3">
+            <div><div class="t-sub">Sharma Medicals</div><div class="code-box mt-s"><b class="mono grow">SHM7K2</b><button class="btn sm" data-copy="SHM7K2"><i data-i="copy"></i>Copy</button></div></div>
+            <div><div class="t-sub">Sharma Electricals</div><div class="code-box mt-s"><b class="mono grow">SHE4P9</b><button class="btn sm" data-copy="SHE4P9"><i data-i="copy"></i>Copy</button></div></div>
+            <div><div class="t-sub">City Tea House</div><div class="code-box mt-s"><b class="mono grow">CTH2M5</b><button class="btn sm" data-copy="CTH2M5"><i data-i="copy"></i>Copy</button></div></div>
+        </div>
+        <div class="t-sub mt-s">Staff sign in with this code + their email + password. It is not a password. Set when the business was created; it never changes.</div>
+    </div>
+
+    <div class="card flush mt">
+        <div class="toolbar">
+            <div class="grow"><input data-url="q" placeholder="Name, email or mobile…"></div>
+            <select data-url="business"><option value="">All businesses</option><option value="12">Sharma Medicals</option><option value="15">Sharma Electricals</option><option value="18">City Tea House</option></select>
+            <select data-url="access"><option value="">Any access</option><option>Owner</option><option>Partner</option><option>Management</option><option>Accounts</option><option>Sales counter</option><option>Warehouse</option></select>
+            <div class="seg" data-param="status"><button data-value="all" class="active">All</button><button data-value="verified">Verified</button><button data-value="invited">Invited</button><button data-value="disabled">Disabled</button></div>
+        </div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Person</th><th>Businesses &amp; department</th><th>Signs in with</th><th>Status · last active</th><th></th></tr></thead>
+            <tbody>
+                <tr><td><div class="row" style="flex-wrap:nowrap"><span class="avatar">RS</span><div><div class="t-main">Rakesh Sharma <span class="badge brand account-only">You</span></div><div class="t-sub">rakesh@sharmagroup.in · 98290 12345</div></div></div></td><td><div class="roles"><span class="chip"><b>Owner</b> · all businesses</span></div></td><td class="t-sub">email + password (owner)</td><td><span class="badge ok"><i data-i="check"></i>Verified</span><div class="t-sub">active now</div></td><td></td></tr>
+                <tr><td><div class="row" style="flex-wrap:nowrap"><span class="avatar" style="background:linear-gradient(135deg,#f472b6,#7c5cff)">PM</span><div><div class="t-main">Priya Mehta</div><div class="t-sub">priya.mehta@gmail.com · 98870 33412</div></div></div></td><td><div class="roles"><span class="chip">Sharma Medicals · <b>Management</b></span><span class="chip">City Tea House · <b>Sales counter</b></span></div></td><td><span class="badge mono">SHM7K2</span> <span class="badge mono">CTH2M5</span></td><td><span class="badge ok"><i data-i="check"></i>Verified</span><div class="t-sub">active 12 min ago · Shop counter</div></td><td class="num"><button class="btn sm partner-only" data-modal="#invite"><i data-i="edit"></i>Access</button></td></tr>
+                <tr><td><div class="row" style="flex-wrap:nowrap"><span class="avatar" style="background:linear-gradient(135deg,#f59e0b,#f43f5e)">AS</span><div><div class="t-main">Arjun Singh</div><div class="t-sub">arjun.s@sharmagroup.in · 97830 55120</div></div></div></td><td><div class="roles"><span class="chip">Sharma Electricals · <b>Partner</b></span><span class="chip">Sharma Medicals · <b>Warehouse</b></span></div></td><td><span class="badge mono">SHE4P9</span> <span class="badge mono">SHM7K2</span></td><td><span class="badge ok"><i data-i="check"></i>Verified</span><div class="t-sub">active 2 h ago</div></td><td class="num"><span class="account-only"><button class="btn sm" data-modal="#invite"><i data-i="edit"></i>Access</button> <button class="btn sm ghost" title="Remove partner: ends their sessions"><i data-i="x"></i></button> <span class="owner-mark"><i data-i="lock"></i>Owner</span></span></td></tr>
+                <tr><td><div class="row" style="flex-wrap:nowrap"><span class="avatar" style="background:linear-gradient(135deg,#0ea5e9,#6366f1)">DK</span><div><div class="t-main">Deepak Kumar</div><div class="t-sub">job: accountant</div><div class="t-sub">ca.deepak@gmail.com · 98111 40213</div></div></div></td><td><div class="roles"><span class="chip">Sharma Medicals · <b>Accounts</b></span><span class="chip">Sharma Electricals · <b>Accounts</b></span></div></td><td><span class="badge mono">SHM7K2</span> <span class="badge mono">SHE4P9</span></td><td><span class="badge ok"><i data-i="check"></i>Verified</span><div class="t-sub">active yesterday 18:05</div></td><td class="num"><button class="btn sm partner-only" data-modal="#invite"><i data-i="edit"></i>Access</button></td></tr>
+                <tr><td><div class="row" style="flex-wrap:nowrap"><span class="avatar" style="background:linear-gradient(135deg,#22c55e,#22d3ee)">NG</span><div><div class="t-main">Neha Gupta</div><div class="t-sub">job: cashier</div><div class="t-sub">neha.g1996@gmail.com · 99500 81277</div></div></div></td><td><div class="roles"><span class="chip" title="Personal change: Stock = Edit (department: View)">Sharma Medicals · <b>Sales counter</b> <span class="badge warn">custom</span></span></div></td><td><span class="badge mono">SHM7K2</span></td><td><span class="badge ok"><i data-i="check"></i>Verified</span><div class="t-sub">active today 10:42</div></td><td class="num"><button class="btn sm partner-only" data-modal="#invite"><i data-i="edit"></i>Access</button></td></tr>
+                <tr><td><div class="row" style="flex-wrap:nowrap"><span class="avatar" style="background:var(--bg-2);color:var(--muted)">SY</span><div><div class="t-main">Sunil Yadav</div><div class="t-sub">sunil.yadav@outlook.com · 94610 20981</div></div></div></td><td><div class="roles"><span class="chip">City Tea House · <b>Management</b></span></div></td><td><span class="badge mono">CTH2M5</span></td><td><span class="badge warn"><i data-i="mail"></i>Invited · email not verified</span><div class="t-sub">sent 5 Dec · expires 12 Dec</div><div class="t-sub faint">never signed in</div></td><td class="num partner-only"><button class="btn sm"><i data-i="send"></i>Resend</button> <button class="btn sm ghost"><i data-i="x"></i></button></td></tr>
+                <tr><td><div class="row" style="flex-wrap:nowrap"><span class="avatar" style="background:var(--bg-2);color:var(--muted)">KJ</span><div><div class="t-main">Kavita Joshi</div><div class="t-sub">+91 90010 44782 · invited by SMS</div></div></div></td><td><div class="roles"><span class="chip">Sharma Medicals · <b>Sales counter</b></span></div></td><td><span class="badge mono">SHM7K2</span></td><td><span class="badge warn"><i data-i="phone"></i>Invited · pending sign-up</span><div class="t-sub">sent 7 Dec</div><div class="t-sub faint">never signed in</div></td><td class="num partner-only"><button class="btn sm"><i data-i="send"></i>Resend</button> <button class="btn sm ghost"><i data-i="x"></i></button></td></tr>
+                <tr><td><div class="row" style="flex-wrap:nowrap"><span class="avatar" style="background:var(--bg-2);color:var(--faint)">VR</span><div><div class="t-main faint">Vikram Rao</div><div class="t-sub">vikram.rao@gmail.com · 98280 66091</div></div></div></td><td><div class="roles"><span class="chip" style="opacity:.6">Sharma Electricals · Warehouse</span></div></td><td><span class="badge mono" style="opacity:.6">SHE4P9</span></td><td><span class="badge bad"><i data-i="lock"></i>Disabled</span><div class="t-sub">since 30 Nov · sessions revoked</div><div class="t-sub">last active 29 Nov</div></td><td class="num"><button class="btn sm partner-only">Enable</button></td></tr>
+            </tbody>
+        </table></div>
+        <div class="pager">Invites count against the seat limit until they expire or are cancelled. <span class="badge warn">custom</span> = this person has a few areas different from their department.</div>
+    </div>
+
+    <div class="grid g2 mt">
+        <div class="card">
+            <div class="card-head"><h2><i data-i="user"></i> One person, many businesses</h2></div>
+            <div class="list">
+                <div class="list-item"><span class="badge brand">1</span><div class="grow"><div class="t-main">Registers once</div><div class="t-sub">Own login and password, email verified — invite link or normal sign-up.</div></div></div>
+                <div class="list-item"><span class="badge brand">2</span><div class="grow"><div class="t-main">Invited by email or mobile</div><div class="t-sub">If that person already has a BizDesk login, your business is simply added to it — no second account.</div></div></div>
+                <div class="list-item"><span class="badge brand">3</span><div class="grow"><div class="t-main">A department per business</div><div class="t-sub">Management here, Sales counter there — you pick a department and can change single areas for one person.</div></div></div>
+                <div class="list-item"><span class="badge brand">4</span><div class="grow"><div class="t-main">Owner above all</div><div class="t-sub">As the account holder you can do everything in every business. Partners see money data and run their businesses; only you handle billing, partners and keys.</div></div></div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-head"><h2><i data-i="eye"></i> What Priya sees after login</h2><span class="badge mono">SHM7K2</span></div>
+            <div class="dropdown-menu" style="position:static;min-width:0;box-shadow:none">
+                <div style="padding:6px 10px" class="t-sub">Choose a business</div>
+                <button><i data-i="building"></i><span style="flex:1">Sharma Medicals</span><span class="badge">Management</span></button>
+                <button><i data-i="building"></i><span style="flex:1">City Tea House</span><span class="badge">Sales counter</span></button>
+            </div>
+            <div class="t-sub mt-s">She signed in with code <b class="mono">SHM7K2</b>, so the switcher lists only <b>your</b> businesses she works in — never another client’s. To work for Mehta Kirana she signs in again with that client’s code.</div><div class="t-sub mt-s">Only the areas her department opens, and no cost / margin anywhere (money is off for Management and Sales counter).</div>
+        </div>
+    </div>
+
+    <div class="card flush mt">
+        <div class="card-head"><h2>Who can do what</h2></div>
+        <div class="table-wrap"><table class="perm">
+            <thead><tr><th></th><th>Owner (you)</th><th>Partner</th><th>Employee</th></tr></thead>
+            <tbody>
+                <tr><td>Areas (sales, orders, stock, purchases, reports …)</td><td class="up">all</td><td class="up">all, in their businesses</td><td>from the department</td></tr>
+                <tr><td>Money: cost, purchase rates, stock value, margin, profit, commission, vendor dues, expenses</td><td class="up">✓</td><td class="up">✓</td><td>only if “Can see money” is on (Accounts)</td></tr>
+                <tr><td>Invite / remove employees, edit departments</td><td class="up">✓</td><td class="up">✓ never more than they have</td><td>only with Staff = Edit</td></tr>
+                <tr><td>Subscription &amp; billing, partners, delete a business or the account, transfer ownership, integration keys <span class="owner-mark"><i data-i="lock"></i>Owner</span></td><td class="up">✓</td><td class="faint">—</td><td class="faint">—</td></tr>
+            </tbody>
+        </table></div>
+    </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="departments">
+        <div class="row between mb"><div class="t-sub">Four ready departments. Pick one to change it — every person in it gets the change on their next click.</div><button class="btn partner-only"><i data-i="plus"></i>Add department</button></div>
+        <div class="grid g4" data-param="dept">
+            <div class="card dept" data-value="management"><div class="row between"><b>Management</b><span class="badge">2 people</span></div><div class="t-sub mt-s">Runs the shop: approves returns, discounts, stock changes. No money.</div></div>
+            <div class="card dept active" data-value="accounts"><div class="row between"><b>Accounts</b><span class="badge">1 person</span></div><div class="t-sub mt-s">Accountant: purchases, vendors, payments, expenses, reports. <span class="badge ok">Sees money</span></div></div>
+            <div class="card dept" data-value="sales"><div class="row between"><b>Sales counter</b><span class="badge">3 people</span></div><div class="t-sub mt-s">Sells, holds bills, takes payments, adds customers. No money.</div></div>
+            <div class="card dept" data-value="warehouse"><div class="row between"><b>Warehouse</b><span class="badge">2 people</span></div><div class="t-sub mt-s">Receives goods (quantities), stock counts and transfers, labels. No money.</div></div>
+        </div>
+
+        <div class="card mt">
+            <div class="card-head"><h2><i data-i="shield"></i> <span id="dept-name">Accounts</span> — what they can open</h2><a class="btn sm ghost" id="dept-preview" href="dashboard.html?as=accountant"><i data-i="eye"></i>Preview what they see</a></div>
+            <div class="t-sub mb">None = hidden · View = can look · Edit = daily work · Approve = edit + approve returns, big discounts, stock adjustments, cancellations.</div>
+            <div class="table-wrap"><table class="grid-acc"><tbody id="dept-grid"></tbody></table></div>
+            <div class="row between mt" style="padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg-2)">
+                <div><div class="t-main">Can see money (cost, profit, commission, vendor dues, expenses)</div><div class="t-sub">Off = they work with quantities and selling prices only; the API never sends money fields.</div></div>
+                <input type="checkbox" class="switch" id="dept-money" checked>
+            </div>
+            <div class="row mt" style="justify-content:flex-end"><button class="btn ghost"><i data-i="refresh"></i>Reset to default</button><button class="btn primary">Save department <kbd>F9</kbd></button></div>
+        </div>
+
+        <div class="card flush mt">
+            <div class="card-head"><h2>All departments at a glance</h2></div>
+            <div class="table-wrap"><table class="perm" id="dept-all"></table></div>
+        </div>
+    </section>
+
+    <div class="modal-back" id="invite" hidden>
+        <div class="modal" style="width:min(720px,100%)">
+            <div class="row between mb"><h2><i data-i="send"></i> Invite employee</h2><button class="btn sm ghost" data-close><i data-i="x"></i></button></div>
+            <div class="form-grid">
+                <div class="field"><label>Full name</label><input value="Kavita Joshi"></div>
+                <div class="field"><label>Email or mobile</label><input value="kavita.joshi@gmail.com"><div class="hint up"><i data-i="check"></i> Existing BizDesk user found — your businesses will be added to her login.</div></div>
+                <div class="field"><label>Business(es)</label>
+                    <label class="check"><input type="checkbox" checked> Sharma Medicals <span class="badge">4 / 5</span></label>
+                    <label class="check"><input type="checkbox"> Sharma Electricals <span class="badge">2 / 3</span></label>
+                    <label class="check faint"><input type="checkbox" disabled> City Tea House <span class="badge bad">3 / 3 full</span></label>
+                </div>
+                <div class="field"><label>Department</label><select><option>Management</option><option>Accounts</option><option selected>Sales counter</option><option>Warehouse</option><option class="account-only">Partner (owner only)</option></select><div class="hint">Sales counter: sells, holds bills, takes payments. No money.</div></div>
+            </div>
+            <details class="mt-s"><summary>Customise for this person</summary>
+                <div class="t-sub mb">Starts from the department; changed rows are marked. You can’t give more than you have yourself.</div>
+                <div class="table-wrap"><table class="grid-acc"><tbody id="person-grid"></tbody></table></div>
+            </details>
+            <div class="row between mt" style="padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg-2)"><div><div class="t-sub">She signs in with</div><div><span class="badge mono">SHM7K2</span> + her email + password</div></div><span class="t-sub">sent in the invite SMS / email</span></div>
+            <div class="t-sub mt-s account-only"><span class="owner-mark"><i data-i="lock"></i>Owner</span> Only you can add a partner: it asks for your password again, is audit-logged, and removing a partner ends their sessions at once.</div>
+            <div class="t-sub mt-s">City Tea House is at its seat limit<span class="account-only"> — <a href="subscription.html?business=18">buy a plan</a> for more users</span>.</div>
+            <div class="alert info mt"><i data-i="mail"></i><div class="grow">We email a link (or SMS for a mobile). They set a password and <b>must verify their email</b> before any business opens.</div></div>
+            <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel <kbd>Esc</kbd></button><button class="btn primary" data-close><i data-i="send"></i>Send invite <kbd>F9</kbd></button></div>
+        </div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Privacy: this page never shows whether a person also works for another client. Access: the owner and partners (their own businesses) open this page; an employee needs Staff = View / Edit (no seeded department has it), else every endpoint here answers 403 and the nav item is hidden. Partners can’t add partners or grant an area, level or money access they don’t hold. Departments: <code>GET|POST /api/v1/client/departments</code>, <code>PUT /departments/{id}</code> {name, access: {area: none|view|edit|approve}, can_see_money}, <code>POST /departments/{id}/reset</code> (seeded ones only). People: <code>GET /employees</code> (people with <code>[{business_id, role, department_id, custom}]</code>), <code>POST /employees/invite</code> {name, login, business_ids, department_id, permissions?} → 422 <code>PLAN_LIMIT</code> per full business; <code>PUT /employees/{id}/access</code>, <code>POST /employees/{id}/disable</code> (revokes that person’s tokens for this client), <code>POST /employees/{id}/resend</code>. <code>business_users.role</code> = <code>partner|employee</code>, <code>department_id</code> + <code>permissions</code> JSON (only the areas that differ → “custom” badge); the owner is <code>clients.owner_user_id</code>, never a row. Changes take effect on the person’s next request (cached access dropped). Business codes are system-generated, read-only (copy only), and not a secret. URL state: <code>?tab=people|departments &amp;dept= &amp;q &amp;business &amp;access &amp;status</code>. Keys: Alt+N invite, F9 save / send, Esc close.</div>
+</main>
+<script>
+// Mockup-only: builds the access grids from the plan's department table; the Vue page gets the same from GET /departments.
+(() => {
+    const AREAS = ['Sales & held bills', 'Orders & returns', 'Customers', 'Products & labels', 'Stock', 'Purchases', 'Vendors', 'Payments & links', 'Expenses', 'Reports', 'Staff', 'Business settings'];
+    const LEVELS = ['None', 'View', 'Edit', 'Approve'];
+    const HINTS = ['new sale, held bills, discounts', 'orders, returns, cancelling', 'customer list, addresses', 'products, prices, barcode labels', 'quantities, transfers, counts, adjustments', 'goods receipt from vendors', 'vendor list and contacts', 'payments received, payment links', 'shop expenses, salaries', 'sales and stock reports', 'invite people, departments', 'profile, invoice settings, templates'];
+    const DEPTS = {
+        management: ['Management', 'staff', [3, 3, 2, 2, 3, 2, 1, 2, 1, 1, 0, 0], false],
+        accounts: ['Accounts', 'accountant', [0, 1, 1, 1, 1, 3, 2, 3, 3, 1, 0, 0], true],
+        sales: ['Sales counter', 'staff', [2, 2, 2, 1, 1, 0, 0, 2, 0, 0, 0, 0], false],
+        warehouse: ['Warehouse', 'staff', [0, 1, 0, 2, 3, 2, 1, 0, 0, 0, 0, 0], false],
+    };
+    const row = (area, level, custom, i) => `<tr${custom ? ' class="custom"' : ''}><td><span class="t-main">${area}</span><div class="t-sub">${HINTS[i]}</div></td><td class="num"><div class="seg">${LEVELS.map((l, i) => `<button type="button"${i === level ? ' class="active"' : ''}>${l}</button>`).join('')}</div></td></tr>`;
+    const fill = (key) => {
+        const [name, as, levels, money] = DEPTS[key];
+        document.getElementById('dept-grid').innerHTML = AREAS.map((a, i) => row(a, levels[i], false, i)).join('');
+        document.getElementById('dept-name').textContent = name;
+        const sw = document.getElementById('dept-money');
+        sw.checked = money;
+        sw.toggleAttribute('checked', money); // design.js re-parses body.innerHTML, which keeps attributes only
+        document.getElementById('dept-preview').href = `dashboard.html?as=${as}`;
+    };
+    fill(new URLSearchParams(location.search).get('dept') ?? 'accounts');
+    // Neha-style personal change: Sales counter with Stock raised to Edit.
+    document.getElementById('person-grid').innerHTML = AREAS.map((a, i) => row(a, i === 4 ? 2 : DEPTS.sales[2][i], i === 4, i)).join('');
+    document.getElementById('dept-all').innerHTML = `<thead><tr><th>Area</th>${Object.values(DEPTS).map(([n]) => `<th>${n}</th>`).join('')}</tr></thead><tbody>${AREAS.map((a, i) => `<tr><td>${a}</td>${Object.values(DEPTS).map(([, , l]) => `<td class="${l[i] ? '' : 'faint'}">${l[i] ? LEVELS[l[i]] : '—'}</td>`).join('')}</tr>`).join('')}<tr><td><b>Can see money</b></td>${Object.values(DEPTS).map(([, , , m]) => `<td>${m ? '<b class="up">on</b>' : '<span class="faint">off</span>'}</td>`).join('')}</tr></tbody>`;
+    document.addEventListener('click', (e) => { const d = e.target.closest('.dept[data-value]'); if (d) fill(d.dataset.value); });
+})();
+</script>
+</body>
+</html>

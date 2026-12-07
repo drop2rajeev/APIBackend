@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credit note CN/2026-27/0007 · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+.print-bar { position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; align-items: center; padding: 12px 24px; background: color-mix(in srgb, var(--bg) 85%, transparent); border-bottom: 1px solid var(--line); backdrop-filter: blur(12px); }
+.paper { width: 210mm; min-height: 148mm; margin: 24px auto; padding: 12mm 14mm; background: #fff; color: #1b1f2e; box-shadow: 0 10px 40px rgba(0, 0, 0, .35); border-radius: 4px; font-size: 12px; line-height: 1.45; color-scheme: light; }
+.paper h1 { font-size: 20px; color: #1b1f2e; }
+.paper .muted { color: #5f667d; }
+.paper table { border-collapse: collapse; width: 100%; }
+.paper th { color: #3c4257; font-size: 10.5px; background: #f3f4f8; padding: 6px 8px; border: 1px solid #d9dce6; text-transform: uppercase; }
+.paper td { padding: 6px 8px; border: 1px solid #d9dce6; }
+.paper tbody tr:hover td { background: none; }
+.lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #7a8098; margin-bottom: 3px; }
+.big { font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
+@media print { .print-bar, .design-note { display: none; } body { background: #fff !important; } .paper { margin: 0; box-shadow: none; } }
+</style>
+</head>
+<body data-layout="bare">
+<div class="print-bar">
+    <a class="btn sm ghost" href="credit-notes.html" data-keep><i data-i="arrow"></i>Credit notes</a>
+    <span class="badge">Template: Credit note · Platform default</span>
+    <div class="row" style="margin-left:auto"><button class="btn sm"><i data-i="send"></i>Send</button><button class="btn sm"><i data-i="download"></i>PDF</button><button class="btn sm primary" data-print><i data-i="receipt"></i>Print</button></div>
+</div>
+<div class="paper">
+    <div style="display:flex;justify-content:space-between;border-bottom:2px solid #1b1f2e;padding-bottom:10px">
+        <div><h1>Sharma Medicals</h1><div>Shop 4, Raja Park Main Road, Jaipur, Rajasthan 302004</div><div><b>GSTIN</b> 08ABCPS1234K1Z5 · +91 94140 22110</div></div>
+        <div style="text-align:right"><div style="font-size:18px;font-weight:800;letter-spacing:.04em">CREDIT NOTE</div><div><b>CN/2026-27/0007</b></div><div class="muted">Date 02-11-2026</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:12px">
+        <div><div class="lbl">Issued to</div><b>Anita Verma</b><br>B-14, Shanti Nagar, Jaipur 302001<br>+91 98765 43210</div>
+        <div><div class="lbl">Against</div>Invoice SM/INV/2026-27/1811<br>dated 02-11-2026<br>Reason: sales return</div>
+        <div style="text-align:right"><div class="lbl">Credit value</div><div class="big">₹600.00</div><div class="muted">Valid till 31-03-2027</div></div>
+    </div>
+    <table style="margin-top:14px">
+        <thead><tr><th style="text-align:left">Item returned</th><th>HSN</th><th style="text-align:right">Qty</th><th style="text-align:right">Taxable</th><th style="text-align:right">CGST</th><th style="text-align:right">SGST</th><th style="text-align:right">Amount</th></tr></thead>
+        <tbody>
+            <tr><td>Accu-Chek Active strips (50)</td><td>9027</td><td style="text-align:right">1</td><td style="text-align:right">535.71</td><td style="text-align:right">32.14</td><td style="text-align:right">32.15</td><td style="text-align:right">600.00</td></tr>
+        </tbody>
+    </table>
+    <div style="margin-top:10px"><div class="lbl">Amount in words</div><b>Indian Rupees Six Hundred Only</b></div>
+    <div style="display:flex;justify-content:space-between;align-items:end;margin-top:22px">
+        <div class="muted">Use this credit on your next purchase at any Sharma store — just give your mobile number.<br>Partial use allowed; the balance stays on the note.</div>
+        <div style="text-align:center;min-width:150px"><div style="height:34px"></div><div style="border-top:1px solid #1b1f2e;padding-top:4px">Authorised signatory</div></div>
+    </div>
+</div>
+<div class="design-note" style="width:210mm;margin:0 auto 24px"><b>Design note.</b> Access: identical for everyone. <code>GET /api/v1/client/credit-notes/{id}/document?format=html|pdf</code>, rendered from the stored credit note (and the return’s snapshot lines) with the client’s <code>credit_note</code> template or the platform default. White paper in both themes. Same for everyone: no cost or profit field is on the document.</div>
+</body>
+</html>

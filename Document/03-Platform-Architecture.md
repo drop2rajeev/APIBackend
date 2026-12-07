@@ -147,7 +147,8 @@ Admin panel → **Queue jobs** (`/admin/jobs`), `JobMonitorService`, models `Que
 
 ### 3.5a Admin session security (2026-12-07)
 - `auth.session` on every panel page: a password reset logs out every other session of that admin.
-- The `admins` auth provider (`active-admins`, `AppServiceProvider`) resolves only `is_active = true`: deactivating an admin ends their open sessions on the next request.
+- The `admins` auth provider (`active-admins`, `AppServiceProvider`) resolves only `is_active = true`, and deactivating (or deleting) an admin through the model deletes their `sessions` rows at once (`Admin::endSessions()`, model `AdminSession`), so a later reactivation never revives an old session. Found in the 2026-12-07 end-to-end run.
+- Rate-limited (429) or expired (419) panel forms go back to the same page with "Too many attempts. Please wait N seconds" / "Your session expired" and the typed input (never passwords or codes) instead of a bare error page (`ExceptionHandler::render`); the API keeps its JSON 429.
 - New OAuth client secrets are rendered straight into the response, never flashed into the (database) session store.
 - Maintenance: `client_id` is trusted only on `passport.token` (Passport authenticates that client next); every other request needs a valid bearer token of an allowed app.
 - pgsql: `CaseInsensitiveQueryBuilder` leaves `id`, `key`, `queue`, `client_id`, `config_key` exact so sessions / cache / jobs / OAuth lookups keep their index.
@@ -161,13 +162,13 @@ Admin panel → **Queue jobs** (`/admin/jobs`), `JobMonitorService`, models `Que
 - Deletes, in batches of 1000, rows older than `APP_SETTINGS.retention` (days): `cron_logs_days` 90, `failed_jobs_days` 30, `notifications_days` 180, `audit_days` 365 (admin-panel audit areas only).
 
 ### 3.5c One-time codes (OTP) and SMS — Handlers (2026-12-07)
-`app/Handlers/` holds reusable, cross-module functionality any module calls directly (no Service / Repository around it), reached without imports through the `UsesHandlers` trait: `$this->otpHandler->send(...)`, `$this->smsHandler->send(...)`, `$this->notificationHandler->sendMail(...)`, `$this->systemConfig->setting(...)`, constants as `$this->otpHandler::TYPE_LOGIN`:
-- **`OtpHandler`** — every OTP in the app. Types are constants (`TYPE_LOGIN`, `TYPE_VERIFY_EMAIL`, `TYPE_VERIFY_PHONE`, `TYPE_RESET_PASSWORD`, `TYPE_CONFIRM_ACTION`; list `TYPES`); `send()` and `verify()` refuse any other type, and a code verifies only for the type and owner it was sent for. Owners: `Admin`, `User`.
+`app/Handlers/` holds reusable, cross-module functionality any module calls directly (no Service / Repository around it), reached without imports through the `UsesHandlers` trait: `$this->otpHandler->generate(...)`, `$this->smsHandler->send(...)`, `$this->notificationHandler->notifyEmail(...)`, `$this->systemConfig->setting(...)`, constants as `$this->otpHandler::TYPE_ADMIN_LOGIN`:
+- **`OtpHandler`** — every OTP in the app; generation and checking only, never sending. Types are constants (`TYPE_ADMIN_LOGIN`, `TYPE_USER_LOGIN`, `TYPE_VERIFY_EMAIL`, `TYPE_VERIFY_PHONE`, `TYPE_RESET_PASSWORD`, `TYPE_CONFIRM_ACTION`; list `TYPES`). `generate(recipient, type, length = 6, expiryMinutes = 5)` returns the code after the 30-second resend and 10-per-hour limits; `isValid(...)` checks without using it; `verify(..., clear: true)` uses it and clears every live code of that recipient + type; `clear(...)`; `secondsUntilNextOtp(...)`. Five wrong codes clear them all. Codes are stored hashed (`otps.code`). The caller writes the message and sends it with `NotificationHandler` (`secret: $otp` masks it in the log).
   - Length per call: `send($owner, $type, $channel, $length = 6)`, 4–10 digits (e.g. 6 for login, 8 for a password step); `verify()` needs no length. Valid 5 min; a new code only after **30 s** (atomic cache gate + countdown on the button); **any live code** of the type works, once — using one voids the others; 5 wrong codes void all live codes.
   - Stored only as HMAC-SHA256 (app key, bound to owner + type) in `otps`; delivery is queued on `notifications` with the code **encrypted** in the job payload.
   - Channels: `verify_email` → email, `verify_phone` → SMS, `login` → `LOGIN.otp` per platform (`otp.admin`, `otp.user`: email / sms on or off); SMS only when `APP_SETTINGS.sms` is ready and the owner has a phone.
 - **Cleanup:** `php artisan otp:cleanup` (`OtpHandler::cleanup()`), seeded as a daily cron at 03:20, deletes codes older than `APP_SETTINGS.retention.otps_days` (default 10) that are expired or used, 1000 per batch.
-- **`NotificationHandler`** — `sendMail($to, $subject, $body, $event)`, `sendSms($phone, $body, $event)`, `sendPush($adminIds, $title, $body, $payload, $event)`, `notifyAdmins(...)`: one `notifications` row each (`queued`), delivered after commit on the `notifications` queue, outcome (`sent` / `failed`, provider, error) written back. OTP codes skip it on purpose so a code is never stored in `notifications`.
+- **`NotificationHandler`** — `notifyEmail(subject, to, body, cc, bcc, from, emailType, replace, attachments, async, event, secret)`, `notifySms(to, message, …)`, `notifyPush(title, body, adminIds, data, link, …)`, `notifyAdmins(...)`. Default = queue: a `notifications` row is written at once (`queued`, one per admin for push), the encrypted job runs after commit on the `notifications` queue and turns that same row into `sent` / `failed` (attempt count, provider, error); `notify()` does the same synchronously. `secret:` (an OTP) is masked in the row, so a code is never readable in `notifications`, `jobs` or `failed_jobs`. Outside production every email goes only to `MAIL_TEST_TO`.
 - **`SmsHandler`** — one SMS through the `APP_SETTINGS.sms` provider: `log` (development, writes to storage/logs) or `twilio` (`TWILIO_SID` / `TWILIO_TOKEN` in env, sender in `APP_SETTINGS.sms`). MSG91 / Gupshup join as new `match` arms.
 - **Admin panel:** "Sign in with a one-time code" on the login page when `LOGIN.otp.admin` has a channel on → email + channel → 6-digit code page with resend countdown. Shares the per-email lockout with password login; audited (`otp_sent`, `login` method `otp_email` / `otp_sms`). Admin phone: `php artisan admin:create email name --phone=+91…`.
 - **Apps (client / employee):** same handler with `TYPE_LOGIN` and a `User` once the API login module is built.
@@ -199,7 +200,7 @@ Every delete / clear is written to `z_application_log` (who, what, how many keys
 ### Flow
 ```
 Event in a service (low stock, order confirmed, subscription expiring …)
-  → $this->notificationHandler->sendMail / sendSms / sendPush (NotificationHandler; event routing below is the planned extension)
+  → $this->notificationHandler->notifyEmail / notifySms / notifyPush (NotificationHandler; event routing below is the planned extension)
       → resolve channels: event's default channels (NOTIFICATION_EVENTS config)
                           ∩ channels enabled platform-wide (NOTIFICATION_CHANNELS)
                           ∩ business / user preference

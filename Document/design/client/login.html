@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+    .g-logo { font-weight: 800; font-size: 16px; background: conic-gradient(from -45deg, #ea4335 0 25%, #4285f4 0 50%, #34a853 0 75%, #fbbc05 0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero-list { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 12px; max-width: 480px; }
+    .hero-list li { display: flex; gap: 10px; align-items: flex-start; color: var(--muted); }
+    .hero-list li svg { color: var(--brand-2); margin-top: 2px; }
+    input.switch[type=checkbox] { width: 38px; } /* design.css: input[type=checkbox] width:auto beats .switch */
+    .code-input { text-transform: uppercase; letter-spacing: .3em; font-weight: 700; font-family: ui-monospace, monospace; }
+    .box:has(#owner:checked) .code-field { display: none; }
+</style>
+</head>
+<body data-layout="auth">
+<div class="auth">
+    <div class="auth-hero">
+        <div class="brand"><div class="brand-mark">B</div>BizDesk</div>
+        <div>
+            <h1>Every shop, every rupee, <span class="gradient-text">one desk.</span></h1>
+            <ul class="hero-list">
+                <li><i data-i="zap"></i><span><b style="color:var(--text)">Bill in seconds</b> — type the customer’s mobile, scan, print. GST invoices by SMS.</span></li>
+                <li><i data-i="percent"></i><span><b style="color:var(--text)">Real margins</b> — landed cost with freight and loading, weighted on every receipt.</span></li>
+                <li><i data-i="building"></i><span><b style="color:var(--text)">All businesses, one login</b> — switch between your shops, warehouses and staff.</span></li>
+            </ul>
+            <div class="grid g3 mt" style="max-width:520px">
+                <div class="card kpi"><div class="label">Avg. bill time</div><div class="value">8 s</div></div>
+                <div class="card kpi"><div class="label">Free trial</div><div class="value">30 d</div></div>
+                <div class="card kpi"><div class="label">GST ready</div><div class="value">100%</div></div>
+            </div>
+        </div>
+        <div class="faint">© 2026 BizDesk · Secure sign-in, data stored in India</div>
+    </div>
+
+    <div class="auth-form">
+        <div class="box">
+            <h1>Welcome back</h1>
+            <p class="muted mb">Sign in to manage your businesses.</p>
+
+            <div class="row between mb" style="padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
+                <div><div class="t-main">I am the owner</div><div class="t-sub">Owners sign in with email + password only</div></div>
+                <input type="checkbox" class="switch" id="owner">
+            </div>
+            <div class="field code-field"><label>Business code</label>
+                <div class="input-group"><span class="addon"><i data-i="building"></i></span><input class="code-input" value="SHM7K2" maxlength="6" data-url="code" style="flex:1;min-width:0"></div>
+                <div class="hint">Ask your owner for the business code · 6 characters, not a password · remembered on this device</div></div>
+
+            <div class="tabs" data-tabs="via"><button data-tab="password"><i data-i="lock"></i> Password</button><button data-tab="otp"><i data-i="phone"></i> Sign in with OTP</button></div>
+
+            <section class="pane" data-pane-of="via" data-pane="password">
+                <div class="field"><label>Email or mobile</label><input value="priya.mehta@gmail.com" autocomplete="username" placeholder="you@example.com or 98xxxxxxxx"></div>
+                <div class="field">
+                    <div class="row between"><label>Password</label><a href="forgot-password.html" style="font-size:12px;margin-bottom:6px">Forgot password?</a></div>
+                    <div class="eye"><input type="password" value="secret-pass" autocomplete="current-password"><button type="button" data-eye><i data-i="eye"></i></button></div>
+                </div>
+                <div class="row between mb"><label class="check"><input type="checkbox" checked> Keep me signed in on this device</label></div>
+                <a class="btn primary lg block" href="dashboard.html"><i data-i="arrow"></i>Sign in</a>
+            </section>
+
+            <section class="pane" data-pane-of="via" data-pane="otp">
+                <div class="field"><label>Email or mobile</label><div class="input-group"><input value="9829012345" inputmode="tel"><button class="btn" type="button">Send code</button></div>
+                    <div class="hint">Code sent to +91 98•••••345 · valid for 10 min</div></div>
+                <div class="field"><label>6-digit code</label>
+                    <div class="otp-boxes"><input maxlength="1" value="4"><input maxlength="1" value="8"><input maxlength="1" value="1"><input maxlength="1"><input maxlength="1"><input maxlength="1"></div>
+                    <div class="hint">Didn’t get it? Resend in <b>0:38</b></div></div>
+                <a class="btn primary lg block" href="dashboard.html"><i data-i="check"></i>Verify &amp; sign in</a>
+            </section>
+
+            <div class="divider">or</div>
+            <button class="btn lg block" type="button"><span class="g-logo">G</span>Continue with Google</button>
+
+            <p class="muted mt" style="text-align:center">New to BizDesk? <a href="signup.html">Create an account</a> — first business free for 30 days.</p>
+
+            <div class="alert bad mt" style="font-size:13px"><i data-i="alert"></i><div class="grow">Example error: <b>Those details don’t match.</b> Check the business code, email and password. 3 attempts left before a 15-minute lock.</div></div>
+
+            <div class="design-note"><b>Design note.</b> Password tab: <code>POST /api/v1/auth/login</code> (email or mobile + password) → Passport token pair (access 15 min, refresh = <code>SESSION_LIFETIME</code>). OTP tab: <code>POST /api/v1/auth/otp/send</code> then <code>/auth/otp/verify</code> (type <code>LOGIN</code>). Google: <code>GET /api/v1/auth/google/redirect</code>, button hidden when Google login is disabled in <code>LOGIN</code> settings. Active tab in <code>?via=</code>. Unverified email → redirect to <code>verify.html</code>. Employees send <code>business_code</code> (e.g. <code>SHM7K2</code>) with email + password: the code picks the client, so one session never mixes two clients’ data even when the person works for several; after login the switcher lists only that client’s businesses the employee is assigned to, with the access in each. One generic error for a wrong code, email or password (“Those details don’t match”), rate-limited per IP and per code + email, same response time either way. “I am the owner” (pure CSS toggle, choice remembered in <code>localStorage</code> with the last code) hides the field; owners sign in with email + password and see all their businesses. Code is optional for owners and prefilled from <code>?code=</code> (staff share link).</div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

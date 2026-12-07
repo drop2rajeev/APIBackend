@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subscription · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+    input.switch[type=checkbox] { width: 38px; } /* design.css: input[type=checkbox] width:auto beats .switch */
+    .btn kbd { background: transparent; color: inherit; border-color: currentColor; opacity: .7; }
+    .strike { text-decoration: line-through; color: var(--faint); font-size: 14px; margin-left: 6px; font-weight: 500; }
+    .gw-logo { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-weight: 800; color: #fff; flex: none; }
+    .plan.current { border-style: dashed; }
+    td:first-child { white-space: nowrap; }
+</style>
+</head>
+<body data-page="subscription" data-owner-page="account">
+<main class="main">
+    <div class="page-head">
+        <div><h1>Subscription</h1><div class="sub">Plans are bought per business · prices exclude 18% GST · GST receipts for every payment</div></div>
+        <div class="actions"><a class="btn" href="businesses.html" data-keep><i data-i="building"></i>Businesses</a></div>
+    </div>
+
+    <div class="tabs" data-tabs="business">
+        <button data-tab="all"><i data-i="grid"></i> All businesses</button>
+        <button data-tab="12">Sharma Medicals <span class="count">214 d</span></button>
+        <button data-tab="15">Sharma Electricals <span class="count">61 d</span></button>
+        <button data-tab="18">City Tea House <span class="count" style="background:var(--warn-bg);color:var(--warn)">trial · 7 d</span></button>
+    </div>
+
+    <section class="pane" data-pane-of="business" data-pane="all">
+        <div class="grid g3">
+            <div class="card"><div class="row between"><b>Sharma Medicals</b><span class="badge ok">Silver · 12 mo</span></div><div class="row between t-sub mt"><span>9 Jul 2026 → 9 Jul 2027</span><b style="color:var(--text)">214 days</b></div><div class="bar mt-s"><i style="width:59%"></i></div><div class="row mt"><a class="btn sm" href="subscription.html?business=12">Manage</a></div></div>
+            <div class="card"><div class="row between"><b>Sharma Electricals</b><span class="badge ok">Base · 6 mo</span></div><div class="row between t-sub mt"><span>6 Aug 2026 → 6 Feb 2027</span><b style="color:var(--text)">61 days</b></div><div class="bar mt-s"><i style="width:33%"></i></div><div class="row mt"><a class="btn sm" href="subscription.html?business=15">Manage</a><span class="t-sub">warehouses 1 / 1 — upgrade for more</span></div></div>
+            <div class="card" style="border-color:var(--warn)"><div class="row between"><b>City Tea House</b><span class="badge warn">Free trial</span></div><div class="row between t-sub mt"><span>14 Nov → 14 Dec 2026</span><b class="down">7 days</b></div><div class="bar mt-s"><i style="width:77%;background:var(--warn)"></i></div><div class="row mt"><a class="btn sm primary" href="subscription.html?business=18"><i data-i="crown"></i>Buy plan</a></div></div>
+        </div>
+
+        <div class="alert bad mt"><i data-i="lock"></i><div class="grow"><b>Preview — expired business banner.</b> “Sharma Footwear’s plan ended on 20 Nov 2026. The business is read-only: you can view and export, but not bill, buy or move stock.”</div><a class="btn sm primary" href="subscription.html?business=18">Renew</a></div>
+
+        <div class="card flush">
+            <div class="card-head"><h2>Price list</h2><span class="muted">per business · strike price = monthly price × months</span></div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Plan</th><th>Limits</th><th class="num">1 mo</th><th class="num">3 mo</th><th class="num">6 mo</th><th class="num">12 mo</th><th class="num">24 mo</th><th class="num">48 mo</th></tr></thead>
+                <tbody>
+                    <tr><td class="t-main">Base</td><td class="t-sub">3 users · 1 warehouse</td><td class="num">₹499</td><td class="num">₹1,399</td><td class="num">₹2,799</td><td class="num"><b>₹4,999</b><div class="t-sub"><s>₹5,988</s></div></td><td class="num">₹8,999<div class="t-sub"><s>₹11,976</s></div></td><td class="num">₹15,999<div class="t-sub"><s>₹23,952</s></div></td></tr>
+                    <tr><td class="t-main">Silver</td><td class="t-sub">5 users · 3 warehouses</td><td class="num">₹999</td><td class="num">₹2,799</td><td class="num">₹4,999</td><td class="num"><b>₹8,999</b><div class="t-sub"><s>₹11,988</s></div></td><td class="num">₹15,999<div class="t-sub"><s>₹23,976</s></div></td><td class="num">₹27,999<div class="t-sub"><s>₹47,952</s></div></td></tr>
+                    <tr><td class="t-main">Platinum</td><td class="t-sub">15 users · 10 warehouses</td><td class="num">₹1,999</td><td class="num">₹5,499</td><td class="num">₹9,999</td><td class="num"><b>₹14,999</b><div class="t-sub"><s>₹23,988</s></div></td><td class="num">₹26,999<div class="t-sub"><s>₹47,976</s></div></td><td class="num">₹47,999<div class="t-sub"><s>₹95,952</s></div></td></tr>
+                </tbody>
+            </table></div>
+        </div>
+
+        <div class="card flush mt">
+            <div class="card-head"><h2>Receipts</h2><div class="actions"><button class="btn sm"><i data-i="download"></i>All receipts (ZIP)</button></div></div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Receipt</th><th>Business</th><th>Plan · period</th><th>Paid via</th><th class="num">Amount</th><th class="num">GST</th><th class="num">Total</th><th></th></tr></thead>
+                <tbody>
+                    <tr><td class="mono">SUB/2026-27/0603</td><td>Sharma Electricals</td><td>Base 6 mo · 6 Aug 2026 – 6 Feb 2027</td><td>PayPal</td><td class="num">₹2,799</td><td class="num">₹504</td><td class="num"><b>₹3,303</b></td><td class="num"><button class="btn sm"><i data-i="download"></i>GST receipt</button></td></tr>
+                    <tr><td class="mono">SUB/2026-27/0412</td><td>Sharma Medicals</td><td>Silver 12 mo · 9 Jul 2026 – 9 Jul 2027</td><td>Razorpay · UPI</td><td class="num">₹8,999</td><td class="num">₹1,620</td><td class="num"><b>₹10,619</b></td><td class="num"><button class="btn sm"><i data-i="download"></i>GST receipt</button></td></tr>
+                    <tr><td class="mono">SUB/2025-26/1876</td><td>Sharma Medicals</td><td>Base 6 mo · 9 Jan 2026 – 9 Jul 2026</td><td>Razorpay · card</td><td class="num">₹2,799</td><td class="num">₹504</td><td class="num"><b>₹3,303</b></td><td class="num"><button class="btn sm"><i data-i="download"></i>GST receipt</button></td></tr>
+                    <tr><td class="mono">SUB/2025-26/0388</td><td>Sharma Medicals</td><td>Base 6 mo · 9 Jul 2025 – 9 Jan 2026</td><td>PayPal</td><td class="num">₹2,799</td><td class="num">₹504</td><td class="num"><b>₹3,303</b></td><td class="num"><button class="btn sm"><i data-i="download"></i>GST receipt</button></td></tr>
+                </tbody>
+            </table></div>
+            <div class="pager">Receipts are issued by BizDesk to your GSTIN on the business (Sharma Medicals 08AAPFS4821K1Z6) so you can claim input credit.</div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="business" data-pane="12">
+        <div class="grid g-side">
+            <div class="card">
+                <div class="card-head"><h2>Sharma Medicals · Silver</h2><span class="badge ok">Active</span></div>
+                <div class="grid g3">
+                    <div><div class="t-sub">Period</div><div class="t-main">9 Jul 2026 → 9 Jul 2027</div></div>
+                    <div><div class="t-sub">Days left</div><div class="t-main" style="font-size:20px">214</div></div>
+                    <div><div class="t-sub">Paid</div><div class="t-main">₹10,619 · Razorpay</div></div>
+                </div>
+                <div class="grid g2 mt"><div><div class="row between t-sub"><span>Users</span><span>4 / 5</span></div><div class="bar mt-s"><i style="width:80%"></i></div></div><div><div class="row between t-sub"><span>Warehouses</span><span>2 / 3</span></div><div class="bar mt-s"><i style="width:66%"></i></div></div></div>
+                <div class="row mt"><a class="btn primary" href="subscription.html?business=18"><i data-i="crown"></i>Upgrade to Platinum</a><button class="btn">Renew early (adds after 9 Jul 2027)</button></div>
+            </div>
+            <div class="card"><h3>Upgrade maths</h3><p class="t-sub">Unused Silver days (214 × ₹24.65 = ₹5,276 credit) are deducted from Platinum 12 mo (₹14,999). You pay ₹9,723 + GST; the new period starts today.</p></div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="business" data-pane="15">
+        <div class="grid g-side">
+            <div class="card">
+                <div class="card-head"><h2>Sharma Electricals · Base</h2><span class="badge ok">Active</span></div>
+                <div class="grid g3">
+                    <div><div class="t-sub">Period</div><div class="t-main">6 Aug 2026 → 6 Feb 2027</div></div>
+                    <div><div class="t-sub">Days left</div><div class="t-main" style="font-size:20px">61</div></div>
+                    <div><div class="t-sub">Paid</div><div class="t-main">₹3,303 · PayPal</div></div>
+                </div>
+                <div class="grid g2 mt"><div><div class="row between t-sub"><span>Users</span><span>2 / 3</span></div><div class="bar mt-s"><i style="width:66%"></i></div></div><div><div class="row between t-sub"><span>Warehouses</span><span class="down">1 / 1</span></div><div class="bar mt-s"><i style="width:100%;background:var(--bad)"></i></div></div></div>
+                <div class="row mt"><a class="btn primary" href="subscription.html?business=18"><i data-i="crown"></i>Upgrade to Silver</a><button class="btn">Renew Base</button></div>
+            </div>
+            <div class="alert warn"><i data-i="layers"></i><div class="grow">Warehouse limit reached. Silver adds 2 more warehouses and 2 more users.</div></div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="business" data-pane="18">
+        <div class="alert warn"><i data-i="clock"></i><div class="grow"><b>City Tea House</b> — free trial ends <b>14 Dec 2026</b> (7 days). Buy a plan now; it starts when the trial ends, so no trial day is lost.</div></div>
+        <div class="row between mb">
+            <h2>Choose a plan</h2>
+            <div class="seg" data-param="months"><button data-value="1">1 mo</button><button data-value="3">3 mo</button><button data-value="6">6 mo</button><button data-value="12" class="active">12 mo</button><button data-value="24">24 mo</button><button data-value="48">48 mo</button></div>
+        </div>
+        <div class="grid g3">
+            <div class="card plan" data-select="plan"><div class="t-main">Base</div><div class="price">₹4,999<span class="strike">₹5,988</span></div><div class="muted">₹417 / month · save 17%</div><ul><li>3 users</li><li>1 warehouse</li><li>Billing, stock, GST reports</li></ul></div>
+            <div class="card plan selected" data-select="plan"><span class="ribbon badge brand">Fits your usage</span><div class="t-main">Silver</div><div class="price">₹8,999<span class="strike">₹11,988</span></div><div class="muted">₹750 / month · save 25%</div><ul><li>5 users (you use 3)</li><li>3 warehouses (you use 2)</li><li>Batches, payment links, barcode labels</li></ul></div>
+            <div class="card plan" data-select="plan"><div class="t-main">Platinum</div><div class="price">₹14,999<span class="strike">₹23,988</span></div><div class="muted">₹1,250 / month · save 37%</div><ul><li>15 users</li><li>10 warehouses</li><li>Vendor payouts, API, priority support</li></ul></div>
+        </div>
+
+        <div class="grid g-side mt">
+            <div class="card">
+                <div class="card-head"><h2><i data-i="card"></i> Pay with</h2></div>
+                <div class="grid g2">
+                    <div class="addr selected" data-select="gw"><div class="row" style="flex-wrap:nowrap"><span class="gw-logo" style="background:#2b6cff">R</span><div><b>Razorpay</b><div class="t-sub">UPI, cards, net banking, wallets · INR</div></div></div></div>
+                    <div class="addr" data-select="gw"><div class="row" style="flex-wrap:nowrap"><span class="gw-logo" style="background:#003087">P</span><div><b>PayPal</b><div class="t-sub">International cards · charged in INR</div></div></div></div>
+                </div>
+                <div class="form-grid mt">
+                    <div class="field"><label>Bill to (GST receipt)</label><input value="City Tea House"></div>
+                    <div class="field"><label>GSTIN (optional)</label><input class="mono" placeholder="add to claim input credit"></div>
+                </div>
+                <div class="row between"><label class="check"><input type="checkbox"> Auto-renew with this method</label><span class="t-sub">Opens the Razorpay checkout; you return here when paid.</span></div>
+            </div>
+            <div class="card">
+                <h2>Order</h2>
+                <dl class="dl mt" style="grid-template-columns:1fr auto">
+                    <dt>Silver · 12 months</dt><dd class="num">₹8,999.00</dd>
+                    <dt>List price</dt><dd class="num faint"><s>₹11,988.00</s></dd>
+                    <dt>IGST / CGST+SGST 18%</dt><dd class="num">₹1,619.82</dd>
+                    <dt>Round off</dt><dd class="num">₹0.18</dd>
+                </dl>
+                <hr>
+                <div class="row between"><b style="font-size:16px">Total</b><b style="font-size:24px">₹10,619</b></div>
+                <div class="t-sub mt-s">Period 14 Dec 2026 → 14 Dec 2027 · 5 users · 3 warehouses</div>
+                <button class="btn primary lg block mt"><i data-i="lock"></i>Pay ₹10,619 <kbd>F9</kbd></button>
+                <div class="t-sub mt-s" style="text-align:center">Secured by Razorpay · receipt SUB/2026-27/… emailed</div>
+            </div>
+        </div>
+
+        <div class="card flush mt">
+            <div class="card-head"><h3>Receipts · City Tea House</h3></div>
+            <div class="empty"><i data-i="receipt"></i><div class="mt-s">No payments yet — the free trial has no receipt.</div></div>
+        </div>
+    </section>
+
+    <div class="design-note"><b>Design note.</b> Access: owner only — partners and employees get 403 from every endpoint here and the nav item is hidden (<code>data-owner-page="account"</code>). Business tab in <code>?business=</code> (same param as the top-bar switcher, so <code>subscription.html?business=18</code> opens City Tea House); duration in <code>?months=</code>. API: <code>GET /api/v1/client/subscriptions</code> (all businesses, days left, limits, usage), <code>GET /plans?months=</code> (cached), <code>POST /businesses/{id}/subscriptions/checkout</code> {plan_id, months, gateway: razorpay|paypal, gstin?} → gateway order + <code>Idempotency-Key</code>; the plan is activated only by the verified gateway webhook (never by the browser redirect). Purchases during an active plan or trial start at its end date; upgrades credit unused days pro rata and start today. Receipts: <code>GET /subscriptions/receipts</code>, <code>GET /subscriptions/receipts/{id}/pdf</code>. Trial is once per client (<code>clients.trial_used_at</code>); expired → every write returns 402 and the app shows the read-only banner. Plan payments always go to the platform’s gateway, unlike vendor payouts and payment links which use the client’s own.</div>
+</main>
+</body>
+</html>

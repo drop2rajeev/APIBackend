@@ -138,6 +138,9 @@
                 @if (session('status'))
                     <div class="alert sa-alert mb-4">{{ session('status') }}</div>
                 @endif
+                @if (session('error'))
+                    <div class="alert alert-danger mb-4" role="alert">{{ session('error') }}</div>
+                @endif
                 @yield('content')
             </div>
         </main>
@@ -154,6 +157,9 @@
             </div>
             @if (session('status'))
                 <div class="alert sa-alert small">{{ session('status') }}</div>
+            @endif
+            @if (session('error'))
+                <div class="alert alert-danger small" role="alert">{{ session('error') }}</div>
             @endif
             @yield('content')
         </div>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify email · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+    .mail-orb { width: 72px; height: 72px; border-radius: 22px; display: grid; place-items: center; background: var(--grad); color: #fff; box-shadow: var(--glow); margin-bottom: 18px; }
+    .mail-orb svg { width: 32px; height: 32px; }
+</style>
+</head>
+<body data-layout="auth">
+<div class="auth">
+    <div class="auth-hero">
+        <div class="brand"><div class="brand-mark">B</div>BizDesk</div>
+        <div>
+            <h1>One quick check, <span class="gradient-text">then you’re in.</span></h1>
+            <p class="muted" style="max-width:470px;font-size:15px">We verify every email before any business data opens — it keeps invoices, staff invites and password resets going to the right person.</p>
+            <div class="card mt" style="max-width:470px">
+                <div class="steps" style="margin:0"><div class="done">1 · Account</div><div class="active">2 · Verify email</div><div>3 · Business</div><div>4 · Plan</div></div>
+            </div>
+        </div>
+        <div class="faint">Trouble? support@bizdesk.example · +91 141 400 2026</div>
+    </div>
+
+    <div class="auth-form">
+        <div class="box">
+            <div class="mail-orb"><i data-i="mail"></i></div>
+            <h1>Check your inbox</h1>
+            <p class="muted">We sent a 6-digit code to <b style="color:var(--text)">rakesh@sharmagroup.in</b>. <a href="signup.html">Change</a></p>
+
+            <div class="field mt"><label>Verification code</label>
+                <div class="otp-boxes"><input maxlength="1" value="7" inputmode="numeric"><input maxlength="1" value="2" inputmode="numeric"><input maxlength="1" value="9" inputmode="numeric"><input maxlength="1" value="0" inputmode="numeric"><input maxlength="1" inputmode="numeric" autofocus><input maxlength="1" inputmode="numeric"></div>
+                <div class="hint">Code expires in 10 min · 5 attempts</div>
+            </div>
+            <a class="btn primary lg block" href="onboarding.html?step=business"><i data-i="check"></i>Verify email</a>
+
+            <div class="row between mt">
+                <span class="muted"><i data-i="clock"></i> Resend code in <b style="color:var(--text)">0:42</b></span>
+                <button class="btn sm ghost" type="button" disabled style="opacity:.5"><i data-i="refresh"></i>Resend</button>
+            </div>
+
+            <div class="divider">or</div>
+            <div class="alert info"><i data-i="link"></i><div class="grow"><b>Click the link we emailed.</b> It verifies this account on any device and opens BizDesk — this page moves on by itself.</div></div>
+            <div class="alert bad" style="font-size:13px"><i data-i="alert"></i><div class="grow">Example error: <b>That code is wrong.</b> 3 attempts left.</div></div>
+
+            <p class="muted" style="text-align:center"><a href="login.html"><i data-i="logout"></i> Sign out</a></p>
+
+            <div class="design-note"><b>Design note.</b> <code>POST /api/v1/auth/email/verify</code> {code} (type <code>VERIFY_EMAIL</code>); resend <code>POST /api/v1/auth/email/resend</code>, throttled to one per 60 s (countdown from the response’s <code>retry_after</code>). The emailed link hits <code>GET /api/v1/auth/email/verify/{id}/{hash}</code>; this page polls <code>GET /api/v1/auth/me</code> every 5 s and continues once <code>email_verified_at</code> is set. Until verified every client / employee route answers 403 <code>EMAIL_NOT_VERIFIED</code>.</div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

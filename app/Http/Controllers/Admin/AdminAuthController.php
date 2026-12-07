@@ -43,26 +43,29 @@ final class AdminAuthController extends Controller
     /** Social providers the panel supports; each shows only when enabled in the LOGIN system config and fully configured. */
     private const array SOCIAL_PROVIDERS = ['google' => GoogleProvider::class, 'github' => GithubProvider::class];
 
+    /** Ways an admin sign-in code can be sent, in the order they are offered. */
+    private const array OTP_CHANNELS = ['email', 'sms'];
+
     public function showLogin(): View
     {
         return view('admin.login', [
             'socialProviders' => array_values(array_filter(array_keys(self::SOCIAL_PROVIDERS), $this->socialEnabled(...))),
-            'otpLogin' => $this->otpHandler->loginEnabled('admin'),
+            'otpLogin' => $this->otpLoginChannels() !== [],
         ]);
     }
 
     public function showOtpRequest(): View
     {
-        abort_unless($this->otpHandler->loginEnabled('admin'), 404);
+        abort_unless($this->otpLoginChannels() !== [], 404);
 
-        return view('admin.otp-request', ['channels' => $this->platformOtpChannels()]);
+        return view('admin.otp-request', ['channels' => $this->otpLoginChannels()]);
     }
 
     /** @throws ValidationException 422: locked email, unknown / inactive account, channel not available, or asked again within 30 seconds */
     public function sendOtp(Request $request): RedirectResponse
     {
-        abort_unless($this->otpHandler->loginEnabled('admin'), 404);
-        $data = $request->validate(['email' => ['required', 'email', 'max:150'], 'channel' => ['required', 'in:' . implode(',', $this->platformOtpChannels())]]);
+        abort_unless($this->otpLoginChannels() !== [], 404);
+        $data = $request->validate(['email' => ['required', 'email', 'max:150'], 'channel' => ['required', 'in:' . implode(',', $this->otpLoginChannels())]]);
         $email = mb_strtolower(trim($data['email']));
 
         $this->assertNotLocked($email);
@@ -74,13 +77,13 @@ final class AdminAuthController extends Controller
             throw ValidationException::withMessages(['email' => $admin ? self::INACTIVE : self::NO_ACCOUNT]);
         }
 
-        if ($data['channel'] === $this->otpHandler::CHANNEL_SMS && blank($admin->phone)) {
+        if ($data['channel'] === 'sms' && blank($admin->phone)) {
             throw ValidationException::withMessages(['channel' => 'No mobile number is saved for this account. Choose email instead.']);
         }
 
         $request->session()->put('admin_otp', ['email' => $email, 'channel' => $data['channel']]);
 
-        return $this->dispatchOtp($admin, $data['channel']);
+        return $this->sendLoginOtp($admin, $data['channel']);
     }
 
     public function showOtpVerify(Request $request): View|RedirectResponse
@@ -93,9 +96,9 @@ final class AdminAuthController extends Controller
         }
 
         return view('admin.otp-verify', [
-            'destination' => $this->mask($pending['channel'] === $this->otpHandler::CHANNEL_SMS ? (string) $admin->phone : $admin->email),
+            'destination' => $this->mask($pending['channel'] === 'sms' ? (string) $admin->phone : $admin->email),
             'channel' => $pending['channel'],
-            'resendIn' => $this->otpHandler->secondsUntilResend($admin, $this->otpHandler::TYPE_LOGIN),
+            'resendIn' => $this->otpHandler->secondsUntilNextOtp($admin->email, $this->otpHandler::TYPE_ADMIN_LOGIN),
         ]);
     }
 
@@ -104,7 +107,7 @@ final class AdminAuthController extends Controller
         $pending = $request->session()->get('admin_otp');
         $admin = $pending ? Admin::query()->where('email', $pending['email'])->where('is_active', true)->first() : null;
 
-        return $admin instanceof Admin ? $this->dispatchOtp($admin, $pending['channel']) : redirect()->route('admin.login.otp');
+        return $admin instanceof Admin ? $this->sendLoginOtp($admin, $pending['channel']) : redirect()->route('admin.login.otp');
     }
 
     /** @throws ValidationException 422: locked email, wrong / expired code, or too many wrong codes */
@@ -121,7 +124,7 @@ final class AdminAuthController extends Controller
         $this->assertNotLocked($admin->email, 'code');
 
         try {
-            $valid = $this->otpHandler->verify($admin, $this->otpHandler::TYPE_LOGIN, preg_replace('/\D/', '', $code));
+            $valid = $this->otpHandler->verify($admin->email, $this->otpHandler::TYPE_ADMIN_LOGIN, $code);
         } catch (Exception $e) {
             throw ValidationException::withMessages(['code' => $e->getMessage()]);
         }
@@ -338,20 +341,30 @@ final class AdminAuthController extends Controller
         }
     }
 
-    /** Channels switched on for admin OTP sign-in; SMS only once the SMS provider is configured. */
-    private function platformOtpChannels(): array
+    /** Sign-in OTP channels switched on in LOGIN.otp.admin, email first (MySQL JSON reorders keys); SMS only once its provider is ready. */
+    private function otpLoginChannels(): array
     {
-        $on = array_keys(array_filter((array) $this->systemConfig->setting('LOGIN', 'otp.admin', [])));
+        $on = (array) $this->systemConfig->setting('LOGIN', 'otp.admin', []);
 
-        return array_values(array_filter($on, fn (string $c): bool => $c === $this->otpHandler::CHANNEL_EMAIL || ($c === $this->otpHandler::CHANNEL_SMS && $this->smsHandler->isReady())));
+        return array_values(array_filter(self::OTP_CHANNELS, fn (string $channel): bool => ! empty($on[$channel]) && ($channel === 'email' || $this->smsHandler->isReady())));
     }
 
-    private function dispatchOtp(Admin $admin, string $channel): RedirectResponse
+    /** OtpHandler makes the code (rate limits included); this method words it; NotificationHandler sends it with the code masked in its log. */
+    private function sendLoginOtp(Admin $admin, string $channel): RedirectResponse
     {
         try {
-            $this->otpHandler->send($admin, $this->otpHandler::TYPE_LOGIN, $channel);
+            $otp = $this->otpHandler->generate($admin->email, $this->otpHandler::TYPE_ADMIN_LOGIN);
         } catch (Exception $e) {
             return redirect()->route('admin.login.otp.verify')->withErrors(['code' => $e->getMessage()]);
+        }
+
+        $app = config('app.name');
+        $text = "{$otp} is your {$app} admin sign-in code. It expires in " . $this->otpHandler::EXPIRY_MINUTES . ' minutes. Never share it with anyone.';
+
+        if ($channel === 'sms') {
+            $this->notificationHandler->notifySms((string) $admin->phone, $text, event: 'admin_login_otp', secret: $otp);
+        } else {
+            $this->notificationHandler->notifyEmail("Your {$app} sign-in code", $admin->email, $text, emailType: 'text/plain', event: 'admin_login_otp', secret: $otp);
         }
 
         ApplicationLog::record('admin_auth', 'otp_sent', $admin->admin_id, ['channel' => $channel], $admin->admin_id);

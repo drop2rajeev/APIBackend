@@ -61,7 +61,7 @@ Artisan::command('app:housekeeping', function () {
 
 // Daily, registered as a cron by the seeder: deletes one-time codes older than RETENTION.otps_days (10) that are expired or used.
 Artisan::command('otp:cleanup', function () {
-    $this->info(app(OtpHandler::class)->cleanup() . ' old one-time code(s) deleted.');
+    $this->info(app(OtpHandler::class)->deleteOldOtps() . ' old one-time code(s) deleted.');
 
     return 0;
 })->purpose('Delete expired / used one-time codes older than 10 days (RETENTION.otps_days)');

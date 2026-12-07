@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Templates · BizDesk Admin</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>input.switch { width: 38px; }</style>
+</head>
+<body data-app="admin" data-page="templates">
+<main class="main">
+    <div class="page-head">
+        <div><div class="crumbs">Content / Templates</div><h1>Templates</h1><div class="sub">Platform defaults for documents, emails and SMS. Clients use the default or customise their own copy.</div></div>
+        <div class="actions"><a class="btn primary" href="template.html?new=1"><i data-i="plus"></i>New template</a></div>
+    </div>
+
+    <div class="tabs" data-tabs="tab">
+        <button data-tab="invoice"><i data-i="receipt"></i> Tax invoice<span class="count">3</span></button>
+        <button data-tab="commercial"><i data-i="globe"></i> Commercial invoice<span class="count">1</span></button>
+        <button data-tab="credit-note"><i data-i="note"></i> Credit note<span class="count">1</span></button>
+        <button data-tab="email"><i data-i="mail"></i> Email<span class="count">14</span></button>
+        <button data-tab="sms"><i data-i="phone"></i> SMS<span class="count">8</span></button>
+    </div>
+
+    <div class="card flush mb">
+        <div class="toolbar">
+            <div class="grow"><input data-url="q" placeholder="Search name or event key…"></div>
+            <select data-url="active"><option value="">Active + inactive</option><option value="1">Active only</option><option value="0">Inactive only</option></select>
+        </div>
+
+        <section class="pane" data-pane-of="tab" data-pane="invoice">
+            <div class="table-wrap"><table>
+                <thead><tr><th>Name</th><th>Event key</th><th>Format</th><th>Last edited</th><th class="num">Clients customised</th><th>Default</th><th>Active</th><th></th></tr></thead>
+                <tbody>
+                    <tr><td><a class="t-main" href="template.html?id=1">GST tax invoice · A4</a><div class="t-sub">HSN summary, CGST / SGST / IGST split, UPI QR</div></td><td class="mono">tax_invoice</td><td>A4 · HTML</td><td>2 Dec 2026<div class="t-sub">Super Admin</div></td><td class="num">214</td><td><span class="badge ok"><i data-i="star"></i>Default</span></td><td><input type="checkbox" class="switch" checked></td><td class="num"><a class="btn sm ghost" href="template.html?id=1"><i data-i="edit"></i></a></td></tr>
+                    <tr><td><a class="t-main" href="template.html?id=2">Thermal receipt · 80 mm</a><div class="t-sub">for POS printers</div></td><td class="mono">tax_invoice</td><td>80 mm · HTML</td><td>18 Nov 2026<div class="t-sub">Super Admin</div></td><td class="num">391</td><td><span class="faint">—</span></td><td><input type="checkbox" class="switch" checked></td><td class="num"><a class="btn sm ghost" href="template.html?id=2"><i data-i="edit"></i></a></td></tr>
+                    <tr><td><a class="t-main" href="template.html?id=3">Bill of supply</a><div class="t-sub">for composition dealers, no tax columns</div></td><td class="mono">tax_invoice</td><td>A4 · HTML</td><td>4 Sep 2026<div class="t-sub">Super Admin</div></td><td class="num">12</td><td><span class="faint">—</span></td><td><input type="checkbox" class="switch"></td><td class="num"><a class="btn sm ghost" href="template.html?id=3"><i data-i="edit"></i></a></td></tr>
+                </tbody>
+            </table></div>
+        </section>
+
+        <section class="pane" data-pane-of="tab" data-pane="commercial">
+            <div class="table-wrap"><table>
+                <thead><tr><th>Name</th><th>Event key</th><th>Format</th><th>Last edited</th><th class="num">Clients customised</th><th>Default</th><th>Active</th><th></th></tr></thead>
+                <tbody>
+                    <tr><td><a class="t-main" href="template.html?id=4&amp;sample=export">Export invoice (LUT / with IGST)</a><div class="t-sub">IEC, port of loading, currency + INR rate, “Supply meant for export” declaration</div></td><td class="mono">commercial_invoice</td><td>A4 · HTML</td><td>21 Oct 2026<div class="t-sub">Super Admin</div></td><td class="num">9</td><td><span class="badge ok"><i data-i="star"></i>Default</span></td><td><input type="checkbox" class="switch" checked></td><td class="num"><a class="btn sm ghost" href="template.html?id=4&amp;sample=export"><i data-i="edit"></i></a></td></tr>
+                </tbody>
+            </table></div>
+        </section>
+
+        <section class="pane" data-pane-of="tab" data-pane="credit-note">
+            <div class="table-wrap"><table>
+                <thead><tr><th>Name</th><th>Event key</th><th>Format</th><th>Last edited</th><th class="num">Clients customised</th><th>Default</th><th>Active</th><th></th></tr></thead>
+                <tbody>
+                    <tr><td><a class="t-main" href="template.html?id=5&amp;sample=credit">GST credit note · A4</a><div class="t-sub">references original invoice no. and date</div></td><td class="mono">credit_note</td><td>A4 · HTML</td><td>21 Oct 2026<div class="t-sub">Super Admin</div></td><td class="num">31</td><td><span class="badge ok"><i data-i="star"></i>Default</span></td><td><input type="checkbox" class="switch" checked></td><td class="num"><a class="btn sm ghost" href="template.html?id=5&amp;sample=credit"><i data-i="edit"></i></a></td></tr>
+                </tbody>
+            </table></div>
+        </section>
+
+        <section class="pane" data-pane-of="tab" data-pane="email">
+            <div class="table-wrap"><table>
+                <thead><tr><th>Name</th><th>Event key</th><th>Subject</th><th>Last edited</th><th class="num">Clients customised</th><th>Audience</th><th>Active</th><th></th></tr></thead>
+                <tbody>
+                    <tr><td><a class="t-main" href="template.html?id=10&amp;tab=email">Welcome</a></td><td class="mono">welcome</td><td class="muted">Welcome to BizDesk, {{user.name}}</td><td>2 Dec 2026</td><td class="num faint">—</td><td><span class="badge">Platform</span></td><td><input type="checkbox" class="switch" checked></td><td class="num"><a class="btn sm ghost" href="template.html?id=10&amp;tab=email"><i data-i="edit"></i></a></td></tr>
+                    <tr><td><a class="t-main" href="template.html?id=11&amp;tab=email">Verify email</a></td><td class="mono">verify_email</td><td class="muted">Confirm your email address</td><td>2 Dec 2026</td><td class="num faint">—</td><td><span class="badge">Platform</span></td><td><input type="checkbox" class="switch" checked></td><td class="num"><a class="btn sm ghost" href="template.html?id=11&amp;tab=email"><i data-i="edit"></i></a></td></tr>
+                    <tr><td><a class="t-main" href="template.html?id=12&amp;tab=email">Password reset</a></td><td class="mono">password_reset</td><td class="muted">Reset your BizDesk password</td><td>2 Dec 2026</td><td class="num faint">—</td><td><span class="badge">Platform</span></td><td><input type="checkbox" class="switch" checked></td><td class="num"><a class="btn sm ghost" href="template.html?id=12&amp;tab=email"><i data-i="edit"></i></a></td></tr>
+                    <tr><td><a class="t-main" href="template.html?id=13&amp;tab=email">One-time code</a></td><td class="mono">otp</td><td class="muted">{{otp}} is your BizDesk code</td><td>28 Nov 2026</td><td class="num faint">—</td><td><span class="badge">Platform</span></td><td><input type="checkbox" class="switch" checked></td><td class="num"><a class="btn sm ghost" href="template.html?id=13&amp;tab=email"><i data-i="edit"></i></a></td></tr>
+                    <tr><td><a class="t-main" href="template.html?id=14&amp;tab=email">Order confirmed</a></td><td class="mono">order_confirmed</td><td class="muted">Order {{order.no}} from {{business.name}}</td><td>30 Nov 2026</td><td class="num">142</td><td><span class="badge brand">Client → customer</span></td><td><input type="checkbox" class="switch" checked></td><td class="num"><a class="btn sm ghost" href="template.html?id=14&amp;tab=email"><i data-i="edit"></i></a></td></tr>
+                    <tr><td><a class="t-main" href="template.html?id=15&amp;tab=email">Payment received</a></td><td class="mono">payment_received</td><td class="muted">We received {{payment.amount}} — thank you</td><td>30 Nov 2026</td><td class="num">88</td><td><span class="badge brand">Client → customer</span></td><td><input type="checkbox" class="switch" checked></td><td class="num"><a class="btn sm ghost" href="template.html?id=15&amp;tab=email"><i data-i="edit"></i></a></td></tr>
+                    <tr><td><a class="t-main" href="template.html?id=16&amp;tab=email">Payment link</a></td><td class="mono">payment_link</td><td class="muted">Pay {{order.total}} to {{business.name}}</td><td>30 Nov 2026</td><td class="num">57</td><td><span class="badge brand">Client → customer</span></td><td><input type="checkbox" class="switch" checked></td><td class="num"><a class="btn sm ghost" href="template.html?id=16&amp;tab=email"><i data-i="edit"></i></a></td></tr>
+                    <tr><td><a class="t-main" href="template.html?id=17&amp;tab=email">Subscription expiring</a></td><td class="mono">subscription_expiring</td><td class="muted">{{business.name}}: plan ends in {{days_left}} days</td><td>1 Dec 2026</td><td class="num faint">—</td><td><span class="badge">Platform</span></td><td><input type="checkbox" class="switch" checked></td><td class="num"><a class="btn sm ghost" href="template.html?id=17&amp;tab=email"><i data-i="edit"></i></a></td></tr>
+                    <tr><td><a class="t-main" href="template.html?id=18&amp;tab=email">Subscription receipt</a></td><td class="mono">subscription_receipt</td><td class="muted">Receipt for {{plan.name}} · {{business.name}}</td><td>1 Dec 2026</td><td class="num faint">—</td><td><span class="badge">Platform</span></td><td><input type="checkbox" class="switch" checked></td><td class="num"><a class="btn sm ghost" href="template.html?id=18&amp;tab=email"><i data-i="edit"></i></a></td></tr>
+                </tbody>
+            </table></div>
+            <div class="pager">5 more: finish setup, employee invite, trial started, subscription expired, admin alert</div>
+        </section>
+
+        <section class="pane" data-pane-of="tab" data-pane="sms">
+            <div class="table-wrap"><table>
+                <thead><tr><th>Name</th><th>Event key</th><th>Text</th><th>DLT template id</th><th class="num">Clients customised</th><th>Active</th><th></th></tr></thead>
+                <tbody>
+                    <tr><td><a class="t-main" href="template.html?id=30&amp;tab=sms">OTP</a></td><td class="mono">otp</td><td class="muted">{{otp}} is your BizDesk code. Valid 10 min. Do not share. -BIZDSK</td><td class="mono">1107161234567890123</td><td class="num faint">—</td><td><input type="checkbox" class="switch" checked></td><td class="num"><a class="btn sm ghost" href="template.html?id=30&amp;tab=sms"><i data-i="edit"></i></a></td></tr>
+                    <tr><td><a class="t-main" href="template.html?id=31&amp;tab=sms">Invoice link</a></td><td class="mono">order_confirmed</td><td class="muted">Thanks for shopping at {{business.name}}. Bill {{order.no}} of Rs {{order.total}}: {{invoice_link}}</td><td class="mono">1107161234567890456</td><td class="num">203</td><td><input type="checkbox" class="switch" checked></td><td class="num"><a class="btn sm ghost" href="template.html?id=31&amp;tab=sms"><i data-i="edit"></i></a></td></tr>
+                    <tr><td><a class="t-main" href="template.html?id=32&amp;tab=sms">Payment link</a></td><td class="mono">payment_link</td><td class="muted">{{business.name}}: pay Rs {{order.total}} for {{order.no}} at {{payment_link}}</td><td class="mono">1107161234567890789</td><td class="num">61</td><td><input type="checkbox" class="switch" checked></td><td class="num"><a class="btn sm ghost" href="template.html?id=32&amp;tab=sms"><i data-i="edit"></i></a></td></tr>
+                    <tr><td><a class="t-main" href="template.html?id=33&amp;tab=sms">Subscription expiring</a></td><td class="mono">subscription_expiring</td><td class="muted">Your BizDesk plan for {{business.name}} ends in {{days_left}} days. Renew: {{renew_link}}</td><td><span class="badge warn">Missing</span></td><td class="num faint">—</td><td><input type="checkbox" class="switch"></td><td class="num"><a class="btn sm ghost" href="template.html?id=33&amp;tab=sms"><i data-i="edit"></i></a></td></tr>
+                </tbody>
+            </table></div>
+            <div class="pager">India: an SMS without an approved DLT template id is blocked by operators, so it can’t be activated.</div>
+        </section>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> GET /admin/templates → <code>admin.templates.index</code>. Reads <code>templates</code> where <code>client_id IS NULL</code> (platform rows), filtered by <code>template_type</code>; “clients customised” = count of client rows with <code>parent_template_id</code> = this id. Toggling active is logged. URL state: <code>?tab=</code> (invoice / commercial / credit-note / email / sms) <code>?q=</code> <code>?active=</code>. Push texts (<code>template_type = push</code>) can join as a sixth tab when needed.</div>
+</main>
+</body>
+</html>

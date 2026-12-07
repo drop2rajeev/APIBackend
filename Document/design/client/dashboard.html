@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+</head>
+<body data-page="dashboard">
+<main class="main">
+    <div class="page-head">
+        <div><h1>Good morning, Rakesh</h1><div class="sub">All businesses · today, 7 Dec 2026</div></div>
+        <div class="actions">
+            <div class="seg" data-param="period"><button data-value="today" class="active">Today</button><button data-value="7d">7 days</button><button data-value="month">This month</button><button data-value="fy">This FY</button></div>
+            <a class="btn primary" href="pos.html" data-keep><i data-i="zap"></i>New sale<kbd class="hint">/</kbd></a>
+        </div>
+    </div>
+
+    <div class="alert warn account-only"><i data-i="crown"></i><div class="grow"><b>City Tea House</b> — subscription ends in 7 days (14 Dec 2026). Renew now to keep billing open.</div><a class="btn sm" href="subscription.html?business=18">Renew</a></div>
+
+    <div class="grid g4" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+        <div class="card kpi"><div class="label">Sales</div><div class="value">₹48,320</div><div class="delta up">▲ 12.4% vs yesterday · 37 orders</div></div>
+        <div class="card kpi owner-only"><div class="label">Gross margin <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></div><div class="value">₹11,906</div><div class="delta">24.6% of revenue (real cost)</div></div>
+        <div class="card kpi"><div class="label">To collect</div><div class="value">₹62,140</div><div class="delta down">18 customers with dues</div></div>
+        <div class="card kpi owner-only"><div class="label">Net profit (month) <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></div><div class="value">₹1,84,560</div><div class="delta">after ₹46,200 expenses</div></div>
+    </div>
+
+    <div class="grid g-side mt">
+        <div class="card">
+            <div class="card-head"><h2>Sales<span class="owner-only"> vs margin</span></h2><div class="legend"><span><i style="background:#7c5cff"></i>Sales</span><span class="owner-only"><i style="background:#22d3ee"></i>Margin <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></span></div>
+                <div class="actions"><a class="btn sm ghost" href="reports.html?tab=sales" data-keep>Full report <i data-i="arrow"></i></a></div></div>
+            <svg class="spark" viewBox="0 0 700 160" preserveAspectRatio="none">
+                <defs><linearGradient id="g1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#7c5cff" stop-opacity=".45"/><stop offset="1" stop-color="#7c5cff" stop-opacity="0"/></linearGradient></defs>
+                <path d="M0,120 L58,100 116,108 175,80 233,90 291,60 350,72 408,48 466,58 525,36 583,44 641,22 700,30 L700,160 0,160z" fill="url(#g1)"/>
+                <path d="M0,120 L58,100 116,108 175,80 233,90 291,60 350,72 408,48 466,58 525,36 583,44 641,22 700,30" fill="none" stroke="#7c5cff" stroke-width="2.5"/>
+                <path class="owner-only" d="M0,145 L58,138 116,140 175,130 233,134 291,122 350,126 408,116 466,120 525,108 583,112 641,100 700,104" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="5 4"/>
+            </svg>
+            <div class="row between faint" style="font-size:12px"><span>8 am</span><span>11 am</span><span>2 pm</span><span>5 pm</span><span>8 pm</span></div>
+        </div>
+        <div class="card">
+            <div class="card-head"><h2>Low stock</h2><span class="badge bad">4</span><div class="actions"><a class="btn sm ghost" href="stock.html?tab=low" data-keep>All</a></div></div>
+            <div class="list">
+                <div class="list-item"><div class="grow"><div class="t-main">Paracetamol 500mg (10s)</div><div class="t-sub">Sharma Medicals · Main godown</div></div><span class="badge bad">4 / 20</span></div>
+                <div class="list-item"><div class="grow"><div class="t-main">LED Bulb 9W</div><div class="t-sub">Sharma Electricals · Shop</div></div><span class="badge bad">6 / 25</span></div>
+                <div class="list-item"><div class="grow"><div class="t-main">Assam Tea 1kg</div><div class="t-sub">City Tea House · Store room</div></div><span class="badge warn">3 / 5</span></div>
+                <div class="list-item"><div class="grow"><div class="t-main">Copper wire 1.5mm</div><div class="t-sub">Sharma Electricals · Shop</div></div><span class="badge warn">9 / 10</span></div>
+            </div>
+            <a class="btn block mt" href="purchases.html?tab=new" data-keep><i data-i="plus"></i>Create purchase for low stock</a>
+        </div>
+    </div>
+
+    <div class="grid g3 mt">
+        <div class="card span2 flush">
+            <div class="card-head"><h2>By business</h2><span class="muted">shown when “All businesses” is selected</span></div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Business</th><th class="num">Sales</th><th class="num owner-only">Margin <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></th><th class="num owner-only">Margin %</th><th class="num">Dues</th><th class="account-only">Plan</th></tr></thead>
+                <tbody>
+                    <tr><td><a href="dashboard.html?business=12">Sharma Medicals</a></td><td class="num">₹26,410</td><td class="num">₹5,120</td><td class="num">19.4%</td><td class="num">₹31,200</td><td><span class="badge ok">Silver · 214 days</span></td></tr>
+                    <tr><td><a href="dashboard.html?business=15">Sharma Electricals</a></td><td class="num">₹17,960</td><td class="num">₹5,488</td><td class="num">30.6%</td><td class="num">₹28,940</td><td><span class="badge ok">Base · 61 days</span></td></tr>
+                    <tr><td><a href="dashboard.html?business=18">City Tea House</a></td><td class="num">₹3,950</td><td class="num">₹1,298</td><td class="num">32.9%</td><td class="num">₹2,000</td><td><span class="badge warn">Trial · 7 days</span></td></tr>
+                </tbody>
+            </table></div>
+        </div>
+        <div class="card">
+            <div class="card-head"><h2>Most selling</h2><div class="actions"><a class="btn sm ghost" href="reports.html?tab=products" data-keep>More</a></div></div>
+            <div class="list">
+                <div class="list-item"><span class="badge brand">1</span><div class="grow"><div class="t-main">Dolo 650</div><div class="bar mt-s"><i style="width:92%"></i></div></div><span class="num">412</span></div>
+                <div class="list-item"><span class="badge brand">2</span><div class="grow"><div class="t-main">Masala chai (cup)</div><div class="bar mt-s"><i style="width:78%"></i></div></div><span class="num">350</span></div>
+                <div class="list-item"><span class="badge brand">3</span><div class="grow"><div class="t-main">LED Bulb 9W</div><div class="bar mt-s"><i style="width:55%"></i></div></div><span class="num">246</span></div>
+                <div class="list-item"><span class="badge brand">4</span><div class="grow"><div class="t-main">Switch 6A</div><div class="bar mt-s"><i style="width:40%"></i></div></div><span class="num">180</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid g2 mt">
+        <div class="card flush">
+            <div class="card-head"><h2>Recent orders</h2><div class="actions"><a class="btn sm ghost" href="orders.html" data-keep>All orders</a></div></div>
+            <div class="table-wrap"><table>
+                <tbody>
+                    <tr><td><a href="order.html?id=2041">ORD/2026-27/2041</a><div class="t-sub">Anita Verma · 98•••••210</div></td><td class="num">₹1,250</td><td><span class="badge ok">Paid</span></td></tr>
+                    <tr><td><a href="order.html?id=2040">ORD/2026-27/2040</a><div class="t-sub">Walk-in</div></td><td class="num">₹340</td><td><span class="badge ok">Paid</span></td></tr>
+                    <tr><td><a href="order.html?id=2039">ORD/2026-27/2039</a><div class="t-sub">Suresh Electricals</div></td><td class="num">₹14,800</td><td><span class="badge warn">Partial</span></td></tr>
+                    <tr><td><a href="order.html?id=2038">ORD/2026-27/2038</a><div class="t-sub">Meena Joshi</div></td><td class="num">₹2,115</td><td><span class="badge bad">Unpaid · link sent</span></td></tr>
+                </tbody>
+            </table></div>
+        </div>
+        <div class="card">
+            <div class="card-head"><h2>Today’s money</h2></div>
+            <dl class="dl">
+                <dt>Cash</dt><dd>₹21,400</dd><dt>UPI</dt><dd>₹18,750</dd><dt>Card</dt><dd>₹4,920</dd><dt>Payment links</dt><dd>₹3,250 <span class="badge ok">2 paid</span></dd>
+                <dt>Credit notes used</dt><dd>₹600</dd><dt class="owner-only">Paid to vendors</dt><dd class="down owner-only">−₹12,000</dd><dt class="owner-only">Expenses</dt><dd class="down owner-only">−₹1,850</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Dashboard defaults to <b>All businesses</b>; the switcher in the top bar sets <code>?business=12</code> and every link keeps it, so refresh / share keeps the same view. Period lives in <code>?period=</code>. API: <code>GET /api/v1/client/dashboard?business_id=&amp;period=</code> (one call, Redis-cached 60 s). Access: owner sees everything; Accounts (money on) sees money cards too; partners see margin / profit / expenses for their businesses but no plan / subscription (renew alert and Plan column are owner-only); responses without <code>canSeeMoney</code> (owner, partner, or a department with money on) omit margin, margin_pct, net_profit, expenses, vendor_paid and plan / subscription.</div>
+</main>
+</body>
+</html>

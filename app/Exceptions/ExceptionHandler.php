@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -62,10 +63,29 @@ final class ExceptionHandler
     /** Request attribute set once this request alerted, so its 5xx response does not alert again. */
     private const string REPORTED_FLAG = 'error_alert_reported';
 
-    /** Framework render hook: answers API requests only, null lets Laravel render web routes itself. */
-    public function render(Throwable $exception, Request $request): ?JsonResponse
+    /** Framework render hook: answers API requests, sends a rate-limited (429) or expired (419) admin form back with a message; null lets Laravel render the rest. */
+    public function render(Throwable $exception, Request $request): ?Response
     {
-        return $request->is('api/*') || $request->expectsJson() ? $this->toResponse($exception) : null;
+        if ($request->is('api/*') || $request->expectsJson()) {
+            return $this->toResponse($exception);
+        }
+
+        if ($exception instanceof ThrottleRequestsException && $request->is('admin', 'admin/*')) {
+            $seconds = max(1, (int) ($exception->getHeaders()['Retry-After'] ?? 60));
+
+            return redirect()->to(url()->previous(route('admin.login')))
+                ->withInput($request->except(['password', 'password_confirmation', 'code', '_token']))
+                ->with('error', "Too many attempts. Please wait {$seconds} second" . ($seconds === 1 ? '' : 's') . ' and try again.');
+        }
+
+        // 419: the form outlived its session (idle timeout, tab left open); send it back with a message instead of a bare "Page Expired".
+        if ($exception instanceof HttpExceptionInterface && $exception->getStatusCode() === 419 && $request->is('admin', 'admin/*')) {
+            return redirect()->to(url()->previous(route('admin.login')))
+                ->withInput($request->except(['password', 'password_confirmation', 'code', '_token']))
+                ->with('error', 'Your session expired. Please try again.');
+        }
+
+        return null;
     }
 
     /** $message replaces only 5xx text; a 4xx keeps its own so the user sees why. */

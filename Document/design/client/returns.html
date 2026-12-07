@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Returns &amp; exchanges · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>td.mono { white-space: nowrap; }</style>
+</head>
+<body data-page="returns">
+<main class="main">
+    <div class="page-head">
+        <div><div class="crumbs"><a href="orders.html" data-keep>Orders</a> / Returns</div><h1>Returns &amp; exchanges</h1><div class="sub">Return orders linked to the original sale<span class="owner-only"> · stock comes back at the original cost</span></div></div>
+        <div class="actions">
+            <button class="btn" data-modal="#exchange"><i data-i="refresh"></i>New exchange</button>
+            <button class="btn primary" data-modal="#new-return"><i data-i="plus"></i>New return <kbd>Alt+N</kbd></button>
+        </div>
+    </div>
+
+    <div class="grid g4">
+        <div class="card kpi"><div class="label">Open</div><div class="value">5</div><div class="delta">2 requested · 2 approved · 1 received</div></div>
+        <div class="card kpi"><div class="label">Refunded (month)</div><div class="value">₹9,240</div><div class="delta">cash ₹1,860 · bank ₹2,400 · credit note ₹4,980</div></div>
+        <div class="card kpi"><div class="label">Exchanges (month)</div><div class="value">7</div><div class="delta">net collected ₹1,940</div></div>
+        <div class="card kpi"><div class="label">Return rate</div><div class="value">1.1%</div><div class="delta">of sales value · top reason: damaged</div></div>
+    </div>
+
+    <div class="card flush mt">
+        <div class="toolbar">
+            <div class="seg" data-param="status"><button data-value="all" class="active">All</button><button data-value="requested">Requested</button><button data-value="approved">Approved</button><button data-value="received">Received</button><button data-value="refunded">Refunded / credited</button><button data-value="rejected">Rejected</button></div>
+            <select data-url="type"><option value="">Returns + exchanges</option><option value="return">Return</option><option value="exchange">Exchange</option></select>
+            <select data-url="method"><option value="">Any refund method</option><option value="cash">Cash</option><option value="bank">Bank transfer</option><option value="credit">Credit note</option><option value="exchange">Exchange</option></select>
+            <div class="grow"><input data-url="q" placeholder="Return no, order no, customer, mobile — or scan invoice"></div>
+        </div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Return</th><th>Original order</th><th>Customer</th><th>Type</th><th>Items · reason</th><th>Refund</th><th class="num">Value</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                <tr><td class="mono t-main">RET/2026-27/0015<div class="t-sub" style="font-family:system-ui">7 Dec, 4:20 pm</div></td><td><a href="order.html?id=2041&amp;tab=returns" data-keep>ORD/2026-27/2041</a></td><td>Anita Verma<div class="t-sub">98765 43210</div></td><td><span class="badge warn">Return</span></td><td>Vitamin C 500 × 1<div class="t-sub">Not needed · restock</div></td><td>Credit note</td><td class="num">₹180.00</td><td><span class="badge info">Approved</span></td><td><button class="btn sm" data-modal="#ret-15">Open</button></td></tr>
+                <tr><td class="mono t-main">RET/2026-27/0014<div class="t-sub" style="font-family:system-ui">6 Dec, 7:10 pm</div></td><td><a href="order.html?id=2029" data-keep>ORD/2026-27/2029</a><div class="t-sub">new: ORD/2026-27/2040x</div></td><td>Vikram Singh<div class="t-sub">97720 88402</div></td><td><span class="badge brand">Exchange</span></td><td>LED Bulb 9W ⇄ LED Bulb 12W<div class="t-sub">Wrong item · restock</div></td><td>Collected ₹240 · UPI</td><td class="num">₹180.00</td><td><span class="badge ok">Refunded</span></td><td><button class="btn sm" data-modal="#ret-15">Open</button></td></tr>
+                <tr><td class="mono t-main">RET/2026-27/0013<div class="t-sub" style="font-family:system-ui">6 Dec, 11:30 am</div></td><td><a href="order.html?id=1964" data-keep>ORD/2026-27/1964</a></td><td>Gupta Hardware<div class="t-sub">97830 44120</div></td><td><span class="badge warn">Return</span></td><td>MCB 32A × 2<div class="t-sub">Damaged · no restock</div></td><td>Bank transfer<div class="t-sub mono">UTR 4339 0021 7781</div></td><td class="num">₹2,400.00</td><td><span class="badge ok">Refunded</span></td><td><button class="btn sm" data-modal="#ret-15">Open</button></td></tr>
+                <tr><td class="mono t-main">RET/2026-27/0012<div class="t-sub" style="font-family:system-ui">5 Dec, 6:05 pm</div></td><td><a href="order.html?id=2035" data-keep>ORD/2026-27/2035</a></td><td>Pooja Mehta<div class="t-sub">98290 33771</div></td><td><span class="badge warn">Return</span></td><td>3 items (order cancelled)<div class="t-sub">Not needed · restock</div></td><td>Credit note<div class="t-sub">CN/2026-27/0011</div></td><td class="num">₹1,420.00</td><td><span class="badge ok">Credited</span></td><td><button class="btn sm" data-modal="#ret-15">Open</button></td></tr>
+                <tr><td class="mono t-main">RET/2026-27/0011<div class="t-sub" style="font-family:system-ui">5 Dec, 2:15 pm</div></td><td><a href="order.html?id=2018" data-keep>ORD/2026-27/2018</a></td><td>Rohit Bansal<div class="t-sub">90010 22663</div></td><td><span class="badge warn">Return</span></td><td>Green tea 100g × 1<div class="t-sub">Expired</div></td><td>Cash</td><td class="num">₹130.00</td><td><span class="badge">Requested</span></td><td><button class="btn sm" data-modal="#ret-15">Open</button></td></tr>
+                <tr><td class="mono t-main">RET/2026-27/0010<div class="t-sub" style="font-family:system-ui">4 Dec</div></td><td><a href="order.html?id=1990" data-keep>ORD/2026-27/1990</a></td><td>Kapoor Clinic<div class="t-sub">98290 77810</div></td><td><span class="badge warn">Return</span></td><td>2 items<div class="t-sub">Wrong item · restock</div></td><td>Credit note<div class="t-sub">CN/2026-27/0010</div></td><td class="num">₹1,180.00</td><td><span class="badge ok">Refunded</span></td><td><button class="btn sm" data-modal="#ret-15">Open</button></td></tr>
+                <tr><td class="mono t-main">RET/2026-27/0009<div class="t-sub" style="font-family:system-ui">3 Dec</div></td><td><a href="order.html?id=1870" data-keep>ORD/2026-27/1870</a></td><td>Sunil Traders<div class="t-sub">94130 88231</div></td><td><span class="badge warn">Return</span></td><td>Copper wire 1.5mm × 1<div class="t-sub">Not needed · 41 days old</div></td><td class="faint">—</td><td class="num faint">₹1,180.00</td><td><span class="badge bad">Rejected</span><div class="t-sub">past 30-day window</div></td><td><button class="btn sm" data-modal="#ret-15">Open</button></td></tr>
+            </tbody>
+        </table></div>
+        <div class="pager"><span>Showing 7 of 15 this FY</span><button class="btn sm">Previous</button><button class="btn sm" style="margin-left:0">Next</button></div>
+    </div>
+
+    <div class="modal-back" id="ret-15" hidden>
+        <div class="modal" style="width:min(720px,100%)">
+            <div class="row between mb"><div><h2>RET/2026-27/0015 <span class="badge info">Approved</span></h2><div class="t-sub">Return of <a href="order.html?id=2041" data-keep>ORD/2026-27/2041</a> · Anita Verma · Sharma Medicals</div></div><button class="btn sm ghost" data-close><kbd>Esc</kbd><i data-i="x"></i></button></div>
+            <div class="steps"><div class="done">Requested<br><small>7 Dec 4:20 pm</small></div><div class="active">Approved<br><small>Rakesh · 4:22 pm</small></div><div>Received<br><small>stock back</small></div><div>Credited<br><small>CN issued</small></div></div>
+            <table>
+                <thead><tr><th>Item (as sold)</th><th class="num">Qty</th><th>Reason</th><th>Condition</th><th class="num">Value</th><th class="num owner-only">Cost back <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></th></tr></thead>
+                <tbody><tr><td>Vitamin C 500 (30s)<div class="t-sub">HSN 2936 · batch V118</div></td><td class="num">1</td><td>Not needed</td><td><span class="badge ok">Restock</span></td><td class="num">₹180.00</td><td class="num">₹118.00</td></tr></tbody>
+            </table>
+            <dl class="dl mt" style="grid-template-columns:160px 1fr">
+                <dt>Refund method</dt><dd>Credit note (expires 31 Mar 2027)</dd>
+                <dt>Refund amount</dt><dd>₹180.00 · taxable ₹152.54 + GST ₹27.46</dd>
+                <dt class="owner-only">Profit reversed</dt><dd class="owner-only">₹34.54 <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></dd>
+                <dt>Stock location</dt><dd>Shop counter</dd>
+            </dl>
+            <div class="row mt" style="justify-content:flex-end"><button class="btn danger" data-close title="Needs Approve on Orders">Reject</button><button class="btn" data-close>Print return slip</button><button class="btn primary" data-close><i data-i="check"></i>Mark received &amp; credit <kbd>F9</kbd></button></div>
+        </div>
+    </div>
+
+    <div class="modal-back" id="new-return" hidden>
+        <div class="modal">
+            <div class="row between mb"><h2>New return</h2><button class="btn sm ghost" data-close><kbd>Esc</kbd><i data-i="x"></i></button></div>
+            <div class="field"><label>Find the original sale</label><div style="position:relative"><input placeholder="Scan invoice barcode, order no or customer mobile" value="ORD/2026-27/2041"><kbd style="position:absolute;right:10px;top:9px">F2</kbd></div></div>
+            <div class="list mb">
+                <div class="list-item addr selected" data-select="orig" style="padding:10px 12px"><div class="grow"><b>ORD/2026-27/2041</b> · 7 Dec · ₹1,250<div class="t-sub">Anita Verma · 4 items · paid</div></div><i data-i="check"></i></div>
+            </div>
+            <div class="t-sub">Next: pick lines, reason, condition and refund method — the same form as on the order page.</div>
+            <div class="row mt" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><a class="btn primary" href="order.html?id=2041&amp;tab=returns" data-keep>Continue <i data-i="arrow"></i></a></div>
+        </div>
+    </div>
+
+    <div class="modal-back" id="exchange" hidden>
+        <div class="modal" style="width:min(880px,100%)">
+            <div class="row between mb"><h2>Exchange · Vikram Singh</h2><button class="btn sm ghost" data-close><kbd>Esc</kbd><i data-i="x"></i></button></div>
+            <div class="grid g2">
+                <div>
+                    <h3 class="mb">1 · Coming back <span class="t-sub">from ORD/2026-27/2029</span></h3>
+                    <table><tbody>
+                        <tr><td>LED Bulb 9W<div class="t-sub">Wrong item · restock</div></td><td class="num">× 2</td><td class="num">₹180.00</td></tr>
+                    </tbody></table>
+                    <div class="row between mt-s"><span class="muted">Return value</span><b>₹180.00</b></div>
+                </div>
+                <div>
+                    <h3 class="mb">2 · Going out <span class="t-sub">new sale</span></h3>
+                    <div style="position:relative" class="mb"><input placeholder="Scan or type barcode / SKU…"><kbd style="position:absolute;right:10px;top:9px">F2</kbd></div>
+                    <table><tbody>
+                        <tr><td>LED Bulb 12W<div class="t-sub">HSN 8539 · in stock 64</div></td><td class="num">× 2</td><td class="num">₹420.00</td></tr>
+                    </tbody></table>
+                    <div class="row between mt-s"><span class="muted">New items</span><b>₹420.00</b></div>
+                </div>
+            </div>
+            <hr>
+            <div class="row between"><div><div class="muted">Difference</div><div style="font-size:24px;font-weight:800">Collect ₹240.00</div><div class="t-sub">If negative: refund by cash / bank / credit note</div></div>
+                <div class="seg" data-param="xpay"><button data-value="cash" class="active">Cash</button><button data-value="upi">UPI</button><button data-value="card">Card</button><button data-value="link">Link</button><button data-value="credit">Credit note</button></div></div>
+            <div class="row mt" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close><i data-i="check"></i>Confirm exchange <kbd>F9</kbd></button></div>
+        </div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> A return is an order with <code>order_type = return</code> (an exchange is a return with <code>refund_method = exchange</code> plus a new sale whose <code>parent_order_id</code> is the return) and <code>parent_order_id</code>; lines copy the parent’s snapshot (name, HSN, unit cost) so stock returns at the original cost. API: <code>GET /api/v1/client/returns?status=&amp;type=&amp;method=&amp;q=&amp;page=</code>, <code>GET /returns/{id}</code>, <code>POST /orders/{id}/returns</code>, <code>POST /returns/{id}/{approve|receive|refund|close|reject}</code>, <code>POST /exchanges</code> (parent order, returned lines, new lines, payment / refund for the difference — one transaction creating the return + the new sale). Status: requested → approved → received → refunded / credited, or rejected. Refund methods: cash, bank (UTR), credit note (source “return”), exchange; cash / bank refunds appear in Payments → Paid as money-out. Access: anyone records a return request; approve / reject needs Approve on Orders (others get 403 on <code>/approve</code>); responses without <code>canSeeMoney</code> (owner, partner, or a department with money on) omit unit_cost, cost_back and profit_reversed. URL state: <code>?status= &amp;type= &amp;method= &amp;q=</code>.</div>
+</main>
+</body>
+</html>

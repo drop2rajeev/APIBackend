@@ -85,7 +85,6 @@ final class CronService
 
     /**
      * @author  Rajeev Prakash
-     *
      * @purpose Daily upkeep (app:housekeeping): fail runs whose worker died, then delete logs past APP_SETTINGS.retention in small batches.
      *
      * @return array<string, int> rows touched per step
@@ -163,7 +162,6 @@ final class CronService
 
     /**
      * @author  Rajeev Prakash
-     *
      * @purpose The first word must be a registered Artisan command and not blocked; this is what keeps the runner shell-proof.
      *
      * @throws Exception 422 when the command is unknown or blocked
@@ -207,7 +205,6 @@ final class CronService
 
     /**
      * @author  Rajeev Prakash
-     *
      * @purpose Queue a run from the admin panel (a cron's Run now, or an ad-hoc command); it executes on a worker, never in the request.
      *
      * @throws Exception 422 when the command is unknown or blocked
@@ -287,7 +284,6 @@ final class CronService
 
     /**
      * @author  Rajeev Prakash
-     *
      * @purpose Stop a manual run: a queued one is cancelled; a running one is marked stopped and its worker ends the process within a second (V3 stopRunLog).
      *
      * @throws Exception 422 when the run is not queued / running or has no process to stop

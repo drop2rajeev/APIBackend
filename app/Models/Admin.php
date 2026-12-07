@@ -30,6 +30,18 @@ class Admin extends Authenticatable implements MustVerifyEmail
     /** @var string|null */
     protected $rememberTokenName = null;
 
+    protected static function booted(): void
+    {
+        // Deactivation or deletion ends every open panel session at once, so a later reactivation can never revive one.
+        static::updated(static fn (self $admin) => $admin->wasChanged('is_active') && ! $admin->is_active ? $admin->endSessions() : null);
+        static::deleted(static fn (self $admin) => $admin->endSessions());
+    }
+
+    public function endSessions(): void
+    {
+        AdminSession::query()->where('user_id', $this->admin_id)->delete();
+    }
+
     /** Saved lowercase and trimmed; the DB CHECK constraint rejects any capital letter. */
     protected function email(): Attribute
     {

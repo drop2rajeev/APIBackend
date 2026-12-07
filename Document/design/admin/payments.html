@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subscription payments · BizDesk Admin</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>.pay td:nth-child(-n+3) { white-space: nowrap; }</style>
+</head>
+<body data-app="admin" data-page="payments">
+<main class="main">
+    <div class="page-head">
+        <div><div class="crumbs">Customers / Subscription payments</div><h1>Subscription payments</h1><div class="sub">What clients pay the platform. Their own shop payments never appear here.</div></div>
+        <div class="actions"><input type="month" data-url="month" value="2026-12" style="width:auto"><button class="btn"><i data-i="download"></i>GST report (CSV)</button></div>
+    </div>
+
+    <div class="grid g4 mb">
+        <div class="card kpi"><div class="label">Collected (Dec)</div><div class="value">₹1,68,598</div><div class="delta">₹1,42,880 + ₹25,718 GST</div></div>
+        <div class="card kpi"><div class="label">Paid</div><div class="value">96</div><div class="delta">Razorpay 88 · PayPal 8</div></div>
+        <div class="card kpi"><div class="label">Failed / abandoned</div><div class="value">14</div><div class="delta down">9 retried and paid later</div></div>
+        <div class="card kpi"><div class="label">Refunded</div><div class="value">₹4,719</div><div class="delta">1 refund</div></div>
+    </div>
+
+    <div class="card flush">
+        <div class="toolbar">
+            <div class="seg" data-param="status"><button data-value="all" class="active">All</button><button data-value="paid">Paid</button><button data-value="created">Created</button><button data-value="failed">Failed</button><button data-value="refunded">Refunded</button></div>
+            <select data-url="gateway"><option value="">Any gateway</option><option value="razorpay">Razorpay</option><option value="paypal">PayPal</option></select>
+            <div class="grow"><input data-url="q" placeholder="Search client, business, order id or payment id…"></div>
+        </div>
+        <div class="table-wrap"><table class="pay">
+            <thead><tr><th>Date</th><th>Client / business</th><th>Plan</th><th>Gateway</th><th>Order / payment id</th><th class="num">Total (GST 18%)</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                <tr><td>7 Dec 09:18</td><td><div class="t-main">Patel Tea Co.</div><div class="t-sub">Patel Tea Co.</div></td><td>Silver · 12 m</td><td>Razorpay</td><td class="mono">order_NhT61qPz0aB2cd<div class="t-sub mono">pay_NhT6Bv1rZx9QwE</div></td><td class="num"><div class="t-main">₹7,078.82</div><div class="t-sub">₹5,999.00 + GST ₹1,079.82</div></td><td><span class="badge ok">Paid</span></td><td class="num"><div class="row" style="gap:4px;justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm ghost" title="Receipt PDF"><i data-i="download"></i></button><button class="btn sm ghost" data-modal="#refund">Refund</button></div></td></tr>
+                <tr><td>7 Dec 08:51</td><td><div class="t-main">Gupta Furnitures</div><div class="t-sub">Gupta Furnitures – Kota</div></td><td>Platinum · 12 m</td><td>Razorpay</td><td class="mono">order_NhSz08LmTq4Hhe<div class="t-sub mono">pay_NhSz2aDkP0mWcR</div></td><td class="num"><div class="t-main">₹14,158.82</div><div class="t-sub">₹11,999.00 + GST ₹2,159.82</div></td><td><span class="badge ok">Paid</span><div class="t-sub">renewal queued → 9 Dec</div></td><td class="num"><div class="row" style="gap:4px;justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm ghost" title="Receipt PDF"><i data-i="download"></i></button><button class="btn sm ghost" data-modal="#refund">Refund</button></div></td></tr>
+                <tr><td>7 Dec 08:30</td><td><div class="t-main">Joshi Opticals</div><div class="t-sub">Joshi Opticals</div></td><td>Base · 1 m</td><td>Razorpay</td><td class="mono">order_NhSwq1AaL0pTyu<div class="t-sub faint">—</div></td><td class="num"><div class="t-main">₹588.82</div><div class="t-sub">₹499.00 + GST ₹89.82</div></td><td><span class="badge">Created</span><div class="t-sub">checkout not finished</div></td><td></td></tr>
+                <tr><td>6 Dec 21:02</td><td><div class="t-main">Verma Stores</div><div class="t-sub">Verma Kirana</div></td><td>Base · 12 m</td><td>Razorpay</td><td class="mono">order_NhH1sTnB8xQe2K<div class="t-sub mono">pay_NhH2C0p9VuyRt4</div></td><td class="num"><div class="t-main">₹4,718.82</div><div class="t-sub">₹3,999.00 + GST ₹719.82</div></td><td><span class="badge bad">Failed</span><div class="t-sub">BAD_REQUEST · card declined by bank</div></td><td></td></tr>
+                <tr><td>5 Dec 14:40</td><td><div class="t-main">Mehta Exports</div><div class="t-sub">Mehta Handicrafts</div></td><td>Silver · 6 m</td><td>PayPal</td><td class="mono">5O190127TN364715T<div class="t-sub mono">8MC585209K746392H</div></td><td class="num"><div class="t-main">$48.00</div><div class="t-sub">export, no GST</div></td><td><span class="badge ok">Paid</span></td><td class="num"><div class="row" style="gap:4px;justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm ghost" title="Receipt PDF"><i data-i="download"></i></button><button class="btn sm ghost" data-modal="#refund">Refund</button></div></td></tr>
+                <tr><td>2 Dec 11:15</td><td><div class="t-main">Singh Auto Parts</div><div class="t-sub">Singh Auto Parts</div></td><td>Base · 12 m</td><td>Razorpay</td><td class="mono">order_NgB7k2Pq1rTsAa<div class="t-sub mono">pay_NgB7xY3mQ0Lk9z</div></td><td class="num"><div class="t-main">₹4,718.82</div><div class="t-sub">₹3,999.00 + GST ₹719.82</div></td><td><span class="badge info">Refunded</span><div class="t-sub">rfnd_NgC0aB12 · chargeback</div></td><td class="num"><button class="btn sm ghost" title="Credit note PDF"><i data-i="download"></i></button></td></tr>
+            </tbody>
+        </table></div>
+        <div class="pager">Showing 1–25 of 110<button class="btn sm">Previous</button><button class="btn sm">Next</button></div>
+    </div>
+
+    <div class="modal-back" id="refund" hidden><div class="modal">
+        <h2>Refund payment</h2>
+        <dl class="dl mt mb"><dt>Client</dt><dd>Patel Tea Co.</dd><dt>Payment</dt><dd class="mono">pay_NhT6Bv1rZx9QwE · Razorpay</dd><dt>Paid</dt><dd>₹7,078.82 on 7 Dec 2026</dd></dl>
+        <div class="field"><label>Refund</label><div class="seg"><button class="active">Full ₹7,078.82</button><button>Partial</button></div></div>
+        <div class="field"><label>Subscription</label>
+            <label class="check"><input type="radio" name="sub" checked> Cancel it now (business turns read-only)</label>
+            <label class="check mt-s"><input type="radio" name="sub"> Keep it running until the paid end date</label>
+        </div>
+        <div class="field"><label>Reason (required, logged)</label><textarea rows="2">Bought Silver by mistake; moving to Base.</textarea></div>
+        <div class="alert warn"><i data-i="shield"></i><div class="grow">Calls the Razorpay refund API and cannot be undone. Needs your password if not confirmed in the last 15 min; written to the audit log. A GST credit note is issued automatically.</div></div>
+        <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn danger" data-close>Refund ₹7,078.82</button></div>
+    </div></div>
+
+    <div class="design-note"><b>Design note.</b> GET /admin/payments → <code>admin.payments.index</code>; GET <code>admin.payments.receipt</code> (PDF from the <code>tax_invoice</code> default template); POST <code>admin.payments.refund</code> (ConfirmAdminPassword, gateway call queued on <code>long</code>, idempotent on <code>gateway_payment_id</code>). Reads <code>subscription_payments</code> (<code>gateway</code>, <code>gateway_order_id</code>, <code>gateway_payment_id</code>, <code>amount</code>, <code>currency</code>, <code>payment_status</code>, <code>gateway_response</code>) ⨝ <code>clients</code>, <code>businesses</code>, <code>plans</code>. URL state: <code>?status=</code> <code>?gateway=</code> <code>?month=</code> <code>?q=</code>. GST is derived (18% of base for INR), not stored.</div>
+</main>
+</body>
+</html>

@@ -140,7 +140,8 @@ final class AppClientController extends Controller
             ->groupBy('client_id')
             ->get()
             ->keyBy('client_id')
-            ->map(static fn ($row): object => (object) $row->only(['sessions', 'users', 'devices']))
+            // Plain arrays: objects do not come back from the cache (cache.serializable_classes = false).
+            ->map(static fn ($row): array => array_map(intval(...), $row->only(['sessions', 'users', 'devices'])))
             ->all()));
     }
 }

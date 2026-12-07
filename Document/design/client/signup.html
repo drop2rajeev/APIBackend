@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create account · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+    .g-logo { font-weight: 800; font-size: 16px; background: conic-gradient(from -45deg, #ea4335 0 25%, #4285f4 0 50%, #34a853 0 75%, #fbbc05 0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .strength { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
+    .strength i { height: 4px; border-radius: 99px; background: var(--line); }
+    .strength i.on { background: var(--ok); }
+</style>
+</head>
+<body data-layout="auth">
+<div class="auth">
+    <div class="auth-hero">
+        <div class="brand"><div class="brand-mark">B</div>BizDesk</div>
+        <div>
+            <span class="badge brand"><i data-i="gift"></i> 30-day free trial · no card needed</span>
+            <h1 class="mt">Start billing <span class="gradient-text">in five minutes.</span></h1>
+            <p class="muted" style="max-width:470px;font-size:15px">Create your login, add your first business and you are ready to sell. Plans are bought per business only when you need more.</p>
+            <div class="card mt" style="max-width:470px">
+                <div class="steps" style="margin:0"><div class="active">1 · Account</div><div>2 · Verify email</div><div>3 · Business</div><div>4 · Plan</div></div>
+            </div>
+            <div class="row mt muted"><i data-i="shield"></i>Your password is hashed; we never see or share it.</div>
+        </div>
+        <div class="faint">Already trusted by 4,800+ shops across India</div>
+    </div>
+
+    <div class="auth-form">
+        <div class="box">
+            <h1>Create your account</h1>
+            <p class="muted mb">One login for every business you own or work in.</p>
+
+            <button class="btn lg block" type="button"><span class="g-logo">G</span>Sign up with Google</button>
+            <div class="divider">or with email</div>
+
+            <div class="field"><label>Full name</label><input value="Rakesh Sharma" autocomplete="name"></div>
+            <div class="form-grid">
+                <div class="field"><label>Email</label><input type="email" value="rakesh@sharmagroup.in" autocomplete="email"></div>
+                <div class="field"><label>Mobile</label><div class="input-group"><span class="addon">+91</span><input value="9829012345" inputmode="tel" maxlength="10" style="flex:1;min-width:0"></div></div>
+            </div>
+            <div class="field">
+                <label>Password</label>
+                <div class="eye"><input type="password" value="Sharma@2026" autocomplete="new-password"><button type="button" data-eye><i data-i="eye"></i></button></div>
+                <div class="strength"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+                <div class="hint">Strong · at least 8 characters with a number and a symbol</div>
+            </div>
+            <div class="field">
+                <label>Referral code <span class="faint">(optional)</span></label>
+                <div class="input-group"><input class="mono" data-url="ref" placeholder="e.g. KAPOOR10"><span class="addon"><i data-i="gift"></i></span></div>
+                <div class="hint">Prefilled from an invite link like <code>signup.html?ref=KAPOOR10</code>.</div>
+            </div>
+            <div class="field"><label class="check"><input type="checkbox" checked> I accept the <a href="#">Terms of service</a> and <a href="#">Privacy policy</a></label></div>
+
+            <a class="btn primary lg block" href="verify.html"><i data-i="arrow"></i>Create account</a>
+            <p class="muted mt" style="text-align:center">Already have an account? <a href="login.html">Sign in</a></p>
+
+            <div class="field err mt"><label>Example validation</label><input value="anita.v@example.test"><div class="hint">This email is already registered — <a href="login.html">sign in</a> instead.</div></div>
+
+            <div class="design-note"><b>Design note.</b> <code>POST /api/v1/auth/register</code> {name, email, mobile, password, referral_code?, accept_terms} → emails a 6-digit code (<code>OtpHandler::TYPE_VERIFY_EMAIL</code>) and a link, then opens <code>verify.html</code>. Referral code is read from <code>?ref=</code> and stays in the URL. Email and mobile are unique per person — the same login is later invited as an employee to other businesses.</div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

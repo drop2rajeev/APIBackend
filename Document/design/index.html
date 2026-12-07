@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page designs · BizDesk</title>
+<link rel="stylesheet" href="assets/design.css"><script src="assets/design.js" defer></script>
+<style>
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 40px 24px 80px; }
+    .pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .pages a { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); }
+    .pages a:hover { box-shadow: var(--glow); }
+    .pages a small { display: block; margin-top: 4px; }
+    .group { margin: 28px 0 10px; }
+</style>
+</head>
+<body data-layout="bare">
+<div class="wrap">
+    <div class="row between">
+        <div><h1 style="font-size:30px">Page designs <span class="gradient-text" style="background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent">BizDesk</span></h1>
+            <p class="muted">Static mockups of every client (Vue.js) and super-admin page. “BizDesk” is a placeholder name. Light / dark toggle on every page; tabs, filters and business stay in the URL, so a refresh keeps the view. Press <kbd>?</kbd> on any page for keyboard shortcuts; a barcode scanner works anywhere. The top-bar switch previews what Owner / Partner / Accountant / Staff see (<code>?as=</code>).</p></div>
+        <button class="icon-btn" data-theme-toggle title="Light / dark"><i data-i="moon"></i></button>
+    </div>
+
+    <h2 class="group">Client app — sign-up &amp; onboarding</h2>
+    <div class="pages">
+        <a href="client/signup.html">Sign up<small class="muted">Name, email, mobile, referral code</small></a>
+        <a href="client/verify.html">Verify email<small class="muted">6-digit code or link</small></a>
+        <a href="client/login.html">Sign in<small class="muted">Password, OTP, Google</small></a>
+        <a href="client/forgot-password.html">Forgot password</a>
+        <a href="client/onboarding.html">Onboarding wizard<small class="muted">Business details → plan (30-day trial)</small></a>
+    </div>
+
+    <h2 class="group">Client app — daily work</h2>
+    <div class="pages">
+        <a href="client/dashboard.html">Dashboard<small class="muted">All businesses + dropdown, margin, low stock, most selling</small></a>
+        <a href="client/pos.html?mobile=9876543210">New sale (POS)<small class="muted">Mobile lookup, addresses, credit note, referral, payment</small></a>
+        <a href="client/orders.html">Orders</a>
+        <a href="client/order.html?id=2041">Order detail<small class="muted">Snapshot “as at order time”</small></a>
+        <a href="client/invoice.html">Tax invoice (print)</a>
+        <a href="client/invoice.html?type=commercial">Commercial invoice (print)</a>
+        <a href="client/returns.html">Returns &amp; exchange<small class="muted">Status, refund by cash / bank / credit note / exchange</small></a>
+        <a href="client/credit-note.html">Credit note (print)</a>
+        <a href="client/customers.html">Customers</a>
+        <a href="client/customer.html?tab=addresses">Customer detail<small class="muted">Addresses, orders, credit, referrals</small></a>
+        <a href="client/credit-notes.html">Credit notes</a>
+        <a href="client/payment-links.html">Payment links</a>
+        <a href="client/products.html">Products</a>
+        <a href="client/product.html?tab=cost">Product · cost &amp; margin<small class="muted">Landed cost, margin calculator (owner only)</small></a>
+        <a href="client/barcode-labels.html">Barcode labels<small class="muted">Generate EAN-13, print thermal / A4</small></a>
+        <a href="client/stock.html">Stock<small class="muted">Warehouses, low stock, ledger, transfer</small></a>
+        <a href="client/vendors.html">Vendors</a>
+        <a href="client/vendor.html?tab=payments">Vendor detail · pay</a>
+        <a href="client/purchases.html?tab=new">New purchase<small class="muted">Other charges → landed cost</small></a>
+        <a href="client/payments.html">Payments</a>
+        <a href="client/expenses.html">Expenses</a>
+        <a href="client/commissions.html">Commissions<small class="muted">Set per order, internal</small></a>
+        <a href="client/reports.html">Reports<small class="muted">Sales, products, margin, P&amp;L, GST, stock value, dues</small></a>
+    </div>
+
+    <h2 class="group">Client app — organisation</h2>
+    <div class="pages">
+        <a href="client/businesses.html">Businesses</a>
+        <a href="client/business.html">Business detail<small class="muted">Addresses, warehouses, invoice settings</small></a>
+        <a href="client/employees.html">Employees<small class="muted">People · departments · access</small></a>
+        <a href="client/subscription.html">Subscription<small class="muted">Renew / upgrade per business</small></a>
+        <a href="client/settings.html?tab=integrations">Settings · integrations<small class="muted">Own SMS, email, push, Razorpay / PhonePe</small></a>
+        <a href="client/settings.html?tab=templates">Settings · templates<small class="muted">Invoice, credit note, email, SMS</small></a>
+        <a href="client/settings.html?tab=barcode">Settings · barcode &amp; printing</a>
+        <a href="client/settings.html?tab=commission">Settings · commission</a>
+    </div>
+
+    <h2 class="group">Super admin panel</h2>
+    <div class="pages">
+        <a href="admin/login.html">Sign in</a>
+        <a href="admin/dashboard.html">Dashboard<small class="muted">Revenue, trials, expiring, health</small></a>
+        <a href="admin/clients.html">Clients</a>
+        <a href="admin/client.html">Client detail</a>
+        <a href="admin/businesses.html">Businesses</a>
+        <a href="admin/subscriptions.html">Subscriptions</a>
+        <a href="admin/payments.html">Subscription payments</a>
+        <a href="admin/plans.html">Plans &amp; prices</a>
+        <a href="admin/templates.html">Templates<small class="muted">Platform defaults</small></a>
+        <a href="admin/template.html">Template editor<small class="muted">Live preview</small></a>
+        <a href="admin/notifications.html">Notifications log</a>
+        <a href="admin/cache.html">Cache (Redis)</a>
+        <a href="admin/admins.html">Admins</a>
+        <a href="admin/crons.html">Cron jobs <span class="badge ok">built</span></a>
+        <a href="admin/jobs.html">Queue jobs <span class="badge ok">built</span></a>
+        <a href="admin/apps.html">Apps (OAuth) <span class="badge ok">built</span></a>
+        <a href="admin/system-config.html">System config <span class="badge ok">built</span></a>
+        <a href="admin/maintenance.html">Maintenance <span class="badge ok">built</span></a>
+        <a href="admin/audit-log.html">Audit log <span class="badge ok">built</span></a>
+    </div>
+
+    <div class="design-note"><b>How to use.</b> Open this file in a browser (no server needed). Plan: <code>Document/01-Project-Plan.md</code> §7 · schema: <code>Document/02-Database-Architecture.md</code>. The client pages become Vue routes; the admin pages become Blade views in the existing panel.</div>
+</div>
+</body>
+</html>

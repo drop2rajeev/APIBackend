@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORD/2026-27/2041 · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+.snap { position: relative; border: 1px dashed var(--line); border-radius: 12px; padding: 12px 14px; background: var(--bg-2); }
+.snap-tag { position: absolute; top: -9px; right: 12px; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 1px 8px; border-radius: 99px; background: var(--panel-solid); border: 1px solid var(--line); color: var(--faint); }
+.tl { position: relative; padding-left: 22px; }
+.tl::before { content: ""; position: absolute; left: 6px; top: 6px; bottom: 6px; width: 2px; background: var(--line); }
+.tl .ev { position: relative; padding: 0 0 16px; }
+.tl .ev::before { content: ""; position: absolute; left: -20px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 3px var(--bg); }
+.tl .ev.ok::before { background: var(--ok); } .tl .ev.warn::before { background: var(--warn); } .tl .ev.info::before { background: var(--info); }
+details.internal { padding: 12px 16px; box-shadow: none; }
+details.internal summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); list-style: none; }
+details.internal summary::-webkit-details-marker { display: none; }
+td.mono, td a.mono { white-space: nowrap; }
+</style>
+</head>
+<body data-page="orders">
+<main class="main">
+    <div class="page-head">
+        <div>
+            <div class="crumbs"><a href="orders.html" data-keep>Orders</a> / ORD/2026-27/2041</div>
+            <h1>ORD/2026-27/2041 <span class="badge info">Confirmed</span> <span class="badge ok">Paid</span> <span class="badge warn">Return RET/2026-27/0015 · approved</span></h1>
+            <div class="sub">Sharma Medicals · Shop counter · 7 Dec 2026, 10:42 am · by Rakesh Sharma</div>
+        </div>
+        <div class="actions">
+            <a class="btn" href="invoice.html?id=2041" data-keep target="_blank"><i data-i="receipt"></i>Tax invoice</a>
+            <a class="btn" href="invoice.html?id=2041&amp;type=commercial" data-keep target="_blank"><i data-i="globe"></i>Commercial invoice</a>
+            <button class="btn" data-modal="#link-modal"><i data-i="link"></i>Send payment link</button>
+            <button class="btn" data-modal="#pay-modal"><i data-i="wallet"></i>Record payment <kbd>F8</kbd></button>
+            <button class="btn" data-modal="#return-modal"><i data-i="refresh"></i>Return / exchange</button>
+            <div class="dropdown">
+                <button class="btn" data-toggle="#more-menu"><i data-i="menu"></i>More</button>
+                <div class="dropdown-menu" id="more-menu" hidden>
+                    <button><i data-i="send"></i>Resend invoice (SMS / email)</button>
+                    <button><i data-i="copy"></i>Duplicate as new draft</button>
+                    <button data-modal="#cancel-modal" style="color:var(--bad)" title="Needs Approve on Orders; others send a request"><i data-i="x"></i>Cancel order</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid g4" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+        <div class="card kpi"><div class="label">Order total</div><div class="value">₹1,250.00</div><div class="delta">₹1,092.37 + GST ₹157.63</div></div>
+        <div class="card kpi"><div class="label">Paid</div><div class="value">₹1,250.00</div><div class="delta up">Link ₹1,050 · credit note ₹200</div></div>
+        <div class="card kpi owner-only"><div class="label">Booked profit <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></div><div class="value">₹244.77</div><div class="delta">22.4% · invoice value − real cost ₹847.60</div></div>
+        <div class="card kpi owner-only"><div class="label">Realised profit <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></div><div class="value up">₹232.53</div><div class="delta">100% collected · net of commission · return pending</div></div>
+    </div>
+
+    <div class="tabs mt" data-tabs="tab">
+        <button data-tab="details">Details</button>
+        <button data-tab="payments">Payments<span class="count">3</span></button>
+        <button data-tab="returns">Returns<span class="count">1</span></button>
+        <button data-tab="documents">Documents<span class="count">2</span></button>
+        <button data-tab="timeline">Timeline</button>
+    </div>
+
+    <section class="pane" data-pane-of="tab" data-pane="details">
+        <div class="grid g-side">
+            <div class="stack">
+                <div class="card">
+                    <div class="card-head"><h2><i data-i="user"></i> Customer</h2><span class="badge"><i data-i="lock"></i>As at order time</span>
+                        <div class="actions"><a class="btn sm ghost" href="customer.html?id=301" data-keep>Open live profile <i data-i="arrow"></i></a></div></div>
+                    <div class="grid g3">
+                        <div class="snap"><span class="snap-tag">Snapshot</span>
+                            <div class="t-main" style="font-size:16px">Anita Verma</div>
+                            <div class="t-sub">+91 98765 43210 · anita.v@example.test</div>
+                            <div class="t-sub">GSTIN — (B2C)</div>
+                        </div>
+                        <div class="snap"><span class="snap-tag">Billing · Home</span>
+                            <div class="addr-text">B-14, Shanti Nagar<br>Jaipur, Rajasthan (08) 302001</div>
+                            <div class="t-sub mt-s">Place of supply: Rajasthan</div>
+                        </div>
+                        <div class="snap"><span class="snap-tag">Home delivery · Clinic</span>
+                            <div>12 MI Road<br>Jaipur, Rajasthan (08) 302005</div>
+                            <div class="t-sub mt-s">Contact 98765 43210</div>
+                        </div>
+                    </div>
+                    <div class="row mt muted" style="font-size:12px"><i data-i="alert"></i><span>The live customer changed after this order: <b>Home</b> address edited on 7 Dec, 3:10 pm (now “B-14, Shanti Nagar, near Ganesh Temple”). This order and its invoice keep the address above.</span></div>
+                </div>
+
+                <div class="card flush">
+                    <div class="card-head"><h2><i data-i="box"></i> Items</h2><span class="badge"><i data-i="lock"></i><span>Name, HSN, unit<span class="owner-only"> &amp; cost</span> as at order time</span></span></div>
+                    <div class="table-wrap mt-s"><table>
+                        <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Taxable</th><th class="num">GST</th><th class="num">Total</th><th class="num owner-only">Unit cost</th><th class="num owner-only">Margin</th></tr></thead>
+                        <tbody>
+                            <tr><td><div class="t-main">Dolo 650 (15s)</div><div class="t-sub">HSN 3004 · strip · B2391 exp 03/27</div></td><td class="num">4</td><td class="num">₹28.57</td><td class="num">₹114.29</td><td class="num">12%<div class="t-sub">₹13.71</div></td><td class="num">₹128.00</td><td class="num">₹21.40<div class="t-sub">batch</div></td><td class="num up">₹28.69<div class="t-sub">25.1%</div></td></tr>
+                            <tr><td><div class="t-main">Vitamin C 500 (30s)</div><div class="t-sub">HSN 2936 · bottle · V118 exp 11/27</div></td><td class="num">2</td><td class="num">₹152.54</td><td class="num">₹305.08</td><td class="num">18%<div class="t-sub">₹54.92</div></td><td class="num">₹360.00</td><td class="num">₹118.00<div class="t-sub">batch</div></td><td class="num up">₹69.08<div class="t-sub">22.6%</div></td></tr>
+                            <tr><td><div class="t-main">Accu-Chek Active strips (50)</div><div class="t-sub">HSN 9027 · box · AC09 exp 06/27</div></td><td class="num">1</td><td class="num">₹535.71</td><td class="num">₹535.71</td><td class="num">12%<div class="t-sub">₹64.29</div></td><td class="num">₹600.00</td><td class="num">₹428.00<div class="t-sub">batch</div></td><td class="num up">₹107.71<div class="t-sub">20.1%</div></td></tr>
+                            <tr><td><div class="t-main">Digital thermometer</div><div class="t-sub">HSN 9025 · pc · renamed since</div></td><td class="num">1</td><td class="num">₹137.29</td><td class="num">₹137.29</td><td class="num">18%<div class="t-sub">₹24.71</div></td><td class="num">₹162.00</td><td class="num">₹98.00<div class="t-sub">wt. avg</div></td><td class="num up">₹39.29<div class="t-sub">28.6%</div></td></tr>
+                        </tbody>
+                        <tfoot><tr><td class="t-main" style="padding:12px 14px">8 units</td><td></td><td></td><td class="num t-main">₹1,092.37</td><td class="num t-main">₹157.63</td><td class="num t-main">₹1,250.00</td><td class="num t-main">₹847.60</td><td class="num t-main up">₹244.77</td></tr></tfoot>
+                    </table></div>
+                </div>
+            </div>
+
+            <div class="stack">
+                <div class="card">
+                    <h2>Summary</h2>
+                    <dl class="dl mt" style="grid-template-columns:1fr auto">
+                        <dt>Taxable value</dt><dd class="num">₹1,092.37</dd>
+                        <dt>CGST</dt><dd class="num">₹78.82</dd>
+                        <dt>SGST</dt><dd class="num">₹78.81</dd>
+                        <dt>Delivery <span class="t-sub">home delivery to Clinic</span></dt><dd class="num">₹0.00 <span class="t-sub">(free above ₹999)</span></dd>
+                        <dt>Round off</dt><dd class="num">₹0.00</dd>
+                        <dt><b>Invoice total</b></dt><dd class="num"><b>₹1,250.00</b></dd>
+                        <dt>Credit note CN/2026-27/0004</dt><dd class="num up">−₹200.00</dd>
+                        <dt>Payment link PL-0042</dt><dd class="num up">−₹1,050.00</dd>
+                    </dl>
+                    <hr>
+                    <div class="row between"><b style="font-size:16px">Balance due</b><b style="font-size:22px" class="up">₹0.00</b></div>
+                </div>
+                <div class="card owner-only">
+                    <div class="row between"><h3>Profitability</h3><span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></div>
+                    <dl class="dl mt" style="grid-template-columns:1fr auto">
+                        <dt>Revenue (ex-GST)</dt><dd class="num">₹1,092.37</dd>
+                        <dt>Real cost</dt><dd class="num down">−₹847.60</dd>
+                        <dt><b>Booked profit</b></dt><dd class="num"><b>₹244.77</b></dd>
+                        <dt>× collected ₹1,250 ÷ ₹1,250</dt><dd class="num">100%</dd>
+                        <dt>Returns / refunds</dt><dd class="num faint">₹0.00 <span class="t-sub">(RET 0015 pending)</span></dd>
+                        <dt>Commission (internal)</dt><dd class="num down">−₹12.24</dd>
+                        <dt><b>Realised profit (collected)</b></dt><dd class="num up"><b>₹232.53</b></dd>
+                    </dl>
+                    <div class="bar mt"><i style="width:21.3%"></i></div>
+                    <div class="t-sub mt-s">Realised = booked × paid ÷ total, net of returns and commission. Only people who can see money get this card.</div>
+                </div>
+                <div class="card">
+                    <h3>Order info</h3>
+                    <dl class="dl mt" style="grid-template-columns:110px 1fr">
+                        <dt>Business</dt><dd>Sharma Medicals</dd><dt>GSTIN</dt><dd class="mono">08ABCPS1234K1Z5</dd><dt>Location</dt><dd>Shop counter</dd><dt>Customer referred by</dt><dd>Dr. Kapoor <span class="t-sub">(on customer, info only)</span></dd><dt>Note</dt><dd class="muted">Deliver to clinic after 5 pm</dd>
+                    </dl>
+                </div>
+                <details class="card internal owner-only">
+                    <summary>Internal · commission <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span> <span class="badge" style="margin-left:auto">₹12.24 · payable</span></summary>
+                    <dl class="dl mt" style="grid-template-columns:110px 1fr">
+                        <dt>To</dt><dd>Dr. Kapoor <span class="t-sub">doctor</span></dd>
+                        <dt>Amount</dt><dd>₹12.24 <span class="t-sub">helper: 5% of ₹244.77 profit</span></dd>
+                        <dt>Status</dt><dd>Payable · order fully paid 7 Dec</dd>
+                    </dl>
+                    <div class="row mt"><button class="btn sm" data-modal="#comm-modal"><i data-i="edit"></i>Edit</button><a class="btn sm ghost" href="commissions.html?status=payable" data-keep>Commissions <i data-i="arrow"></i></a></div>
+                    <div class="t-sub mt-s">Money viewers only (owner, partners, Accounts). Never printed or sent to the customer.</div>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="payments">
+        <div class="grid g-side">
+            <div class="card flush">
+                <div class="card-head"><h2>Payments on this order</h2><div class="actions"><button class="btn sm" data-modal="#pay-modal"><i data-i="plus"></i>Record payment</button></div></div>
+                <div class="table-wrap mt-s"><table>
+                    <thead><tr><th>Date</th><th>Method</th><th>Reference</th><th>By</th><th class="num">Amount</th><th>Status</th></tr></thead>
+                    <tbody>
+                        <tr><td>7 Dec, 10:42 am</td><td><span class="badge brand"><i data-i="note"></i>Credit note</span></td><td><a href="credit-notes.html?q=CN/2026-27/0004" data-keep class="mono">CN/2026-27/0004</a><div class="t-sub">Manual (loyalty) · fully used</div></td><td>Rakesh Sharma</td><td class="num">₹200.00</td><td><span class="badge ok">Applied</span></td></tr>
+                        <tr><td>7 Dec, 10:51 am</td><td><span class="badge info"><i data-i="link"></i>Payment link</span></td><td><a href="payment-links.html?q=PL-0042" data-keep class="mono">PL-0042</a><div class="t-sub mono">Razorpay pay_NQ7d2Kx91aZ · UPI</div></td><td>Webhook (auto)</td><td class="num">₹1,050.00</td><td><span class="badge ok">Paid</span></td></tr>
+                        <tr><td>7 Dec, 10:43 am</td><td><span class="badge"><i data-i="link"></i>Payment link</span></td><td class="mono">PL-0041<div class="t-sub">PhonePe · replaced by PL-0042</div></td><td>Rakesh Sharma</td><td class="num faint"><s>₹1,050.00</s></td><td><span class="badge">Cancelled</span></td></tr>
+                        <tr><td>on receipt</td><td><span class="badge warn"><i data-i="refresh"></i>Refund</span></td><td><a href="returns.html?id=15" data-keep class="mono">RET/2026-27/0015</a><div class="t-sub">to credit note when item is received</div></td><td class="muted">—</td><td class="num down">−₹180.00</td><td><span class="badge">Scheduled</span></td></tr>
+                    </tbody>
+                    <tfoot>
+                        <tr><td colspan="4" class="t-main" style="padding:10px 14px">Received · 2 payments</td><td class="num t-main">₹1,250.00</td><td></td></tr>
+                        <tr><td colspan="4" class="muted" style="padding:4px 14px">Refunded</td><td class="num">₹0.00</td><td></td></tr>
+                        <tr><td colspan="4" class="t-main" style="padding:10px 14px">Balance due</td><td class="num t-main up">₹0.00</td><td></td></tr>
+                    </tfoot>
+                </table></div>
+            </div>
+            <div class="stack">
+                <div class="card">
+                    <div class="card-head"><h3><i data-i="link"></i> Payment link PL-0042</h3><span class="badge ok">Paid</span></div>
+                    <div class="row"><input class="mono" value="https://rzp.io/l/sm-2041-k9" readonly style="flex:1"><button class="btn sm"><i data-i="copy"></i></button></div>
+                    <dl class="dl mt" style="grid-template-columns:100px 1fr">
+                        <dt>Gateway</dt><dd>Razorpay (your account)</dd><dt>Sent</dt><dd>SMS · WhatsApp share</dd><dt>Created</dt><dd>7 Dec, 10:44 am</dd><dt>Paid</dt><dd>7 Dec, 10:51 am</dd><dt>Expiry</dt><dd>14 Dec 2026</dd>
+                    </dl>
+                    <div class="t-sub mt-s">On <b>paid</b> the webhook records the payment on this order automatically.</div>
+                </div>
+                <div class="card">
+                    <h3>Customer credit</h3>
+                    <div class="row between mt"><span>CN/2026-27/0007</span><span class="badge ok">₹600 available</span></div>
+                    <div class="t-sub mt-s">Offered automatically on Anita’s next order.</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="returns">
+        <div class="grid g-side">
+            <div class="card flush">
+                <div class="card-head"><h2>Returns &amp; exchanges</h2><div class="actions"><button class="btn sm" data-modal="#return-modal"><i data-i="plus"></i>Return / exchange</button></div></div>
+                <div class="table-wrap mt-s"><table>
+                    <thead><tr><th>Return</th><th>Type</th><th>Items</th><th>Reason</th><th>Refund</th><th class="num">Value</th><th>Status</th></tr></thead>
+                    <tbody>
+                        <tr><td><a class="mono t-main" href="returns.html?id=15" data-keep>RET/2026-27/0015</a><div class="t-sub">7 Dec, 4:20 pm · Rakesh</div></td><td><span class="badge">Return</span></td><td>Vitamin C 500 (30s) × 1<div class="t-sub">restock</div></td><td>Not needed</td><td>Credit note</td><td class="num">₹180.00</td><td><span class="badge info">Approved</span><div class="t-sub">awaiting item</div></td></tr>
+                    </tbody>
+                </table></div>
+            </div>
+            <div class="card">
+                <h3>RET/2026-27/0015</h3>
+                <div class="steps mt"><div class="done">Requested</div><div class="active">Approved</div><div>Received</div><div>Credited</div></div>
+                <div class="t-sub">On “received” the item goes back to Shop counter<span class="owner-only"> at its original cost (₹118.00)</span> and CN/2026-27/xxxx for ₹180 is issued.</div>
+                <div class="row mt"><button class="btn sm primary"><i data-i="check"></i>Mark received</button><button class="btn sm danger">Reject</button></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="documents">
+        <div class="card flush">
+            <div class="card-head"><h2>Documents</h2><span class="muted">rendered from the order snapshot with your template</span></div>
+            <div class="table-wrap mt-s"><table>
+                <thead><tr><th>Document</th><th>Number</th><th>Template</th><th>Last sent</th><th></th></tr></thead>
+                <tbody>
+                    <tr><td><div class="t-main"><i data-i="receipt"></i> Tax invoice</div></td><td class="mono">SM/INV/2026-27/2041</td><td>Sharma A4 with QR <span class="badge brand">Customised</span></td><td>SMS · 7 Dec, 10:52 am</td><td class="num"><a class="btn sm" href="invoice.html?id=2041" data-keep target="_blank"><i data-i="eye"></i>Preview</a> <button class="btn sm"><i data-i="download"></i>PDF</button> <button class="btn sm"><i data-i="send"></i>Send</button></td></tr>
+                    <tr><td><div class="t-main"><i data-i="globe"></i> Commercial invoice</div><div class="t-sub">for export / courier</div></td><td class="faint">generated on demand</td><td>Commercial invoice <span class="badge">Platform default</span></td><td class="faint">—</td><td class="num"><a class="btn sm" href="invoice.html?id=2041&amp;type=commercial" data-keep target="_blank"><i data-i="eye"></i>Preview</a> <button class="btn sm"><i data-i="download"></i>PDF</button></td></tr>
+                    <tr><td><div class="t-main"><i data-i="note"></i> Credit note used</div><div class="t-sub">issued earlier · manual (loyalty)</div></td><td class="mono">CN/2026-27/0004</td><td>Credit note <span class="badge">Platform default</span></td><td>Email · 28 Nov</td><td class="num"><a class="btn sm" href="credit-notes.html?q=CN/2026-27/0004" data-keep><i data-i="eye"></i>Open</a></td></tr>
+                </tbody>
+            </table></div>
+            <div class="pager"><span>A return refunded as credit note adds its credit note document here.</span></div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="timeline">
+        <div class="grid g-side">
+            <div class="card">
+                <div class="card-head"><h2>Timeline &amp; audit log</h2><div class="seg" data-param="tl"><button data-value="all" class="active">All</button><button data-value="money">Payments</button><button data-value="changes">Changes</button></div></div>
+                <div class="t-sub mb"><i data-i="lock"></i> Insert-only — nobody can edit or delete this history. Newest first · who · when · old → new.</div>
+                <div class="tl">
+                    <div class="ev warn"><div class="t-main">Return RET/2026-27/0015 approved</div><div class="t-sub">7 Dec, 4:05 pm · Priya Mehta (Management · Approve on Orders) · 1 × Crocin Advance 15s · refund as credit note ₹180.00</div></div>
+                    <div class="ev"><div class="t-main">Return requested</div><div class="t-sub">7 Dec, 3:58 pm · Neha Gupta · reason “wrong strength” · condition: sealed</div></div>
+                    <div class="ev owner-only"><div class="t-main">Commission changed <span class="owner-mark"><i data-i="lock"></i>Money</span></div><div class="t-sub">7 Dec, 11:10 am · Rakesh Sharma · Dr. Verma · <span class="strike">₹10.00</span> → ₹12.24</div></div>
+                    <div class="ev owner-only"><div class="t-main">Commission set <span class="owner-mark"><i data-i="lock"></i>Money</span></div><div class="t-sub">7 Dec, 11:02 am · Rakesh Sharma · Dr. Verma · ₹10.00 (payable)</div></div>
+                    <div class="ev"><div class="t-main">Invoice sent</div><div class="t-sub">7 Dec, 10:52 am · system · SMS template “Invoice SMS” · delivered to 98765 43210</div></div>
+                    <div class="ev ok"><div class="t-main">Link paid ₹1,050.00</div><div class="t-sub">7 Dec, 10:51 am · Razorpay webhook (verified) · PL-0042 · payment recorded · status Due → <b>Paid</b></div></div>
+                    <div class="ev"><div class="t-main">Payment link sent ₹1,050.00</div><div class="t-sub">7 Dec, 10:44 am · Neha Gupta · PL-0042 · SMS + WhatsApp · PL-0041 (PhonePe) cancelled first</div></div>
+                    <div class="ev ok"><div class="t-main">Payment added ₹200.00</div><div class="t-sub">7 Dec, 10:42 am · Neha Gupta · credit note CN/2026-27/0004 · balance on note ₹0</div></div>
+                    <div class="ev"><div class="t-main">Invoice printed</div><div class="t-sub">7 Dec, 10:42 am · Neha Gupta · Tax invoice · thermal 80 mm</div></div>
+                    <div class="ev info"><div class="t-main">Confirmed as ORD/2026-27/2041</div><div class="t-sub">7 Dec, 10:42 am · Neha Gupta · customer, addresses, 4 lines with HSN<span class="owner-only"> &amp; batch cost</span> frozen · stock −8</div></div>
+                    <div class="ev warn"><div class="t-main">Discount changed</div><div class="t-sub">7 Dec, 10:41 am · Neha Gupta · <span class="strike">0%</span> → 12% (over the 10% limit) · approved by Priya Mehta</div></div>
+                    <div class="ev"><div class="t-main">Price changed</div><div class="t-sub">7 Dec, 10:41 am · Neha Gupta · Dolo 650 · <span class="strike">₹32.00</span> → ₹30.00</div></div>
+                    <div class="ev"><div class="t-main">Quantity changed</div><div class="t-sub">7 Dec, 10:40 am · Neha Gupta · Crocin Advance 15s · <span class="strike">1</span> → 2</div></div>
+                    <div class="ev"><div class="t-main">Bill resumed</div><div class="t-sub">7 Dec, 10:40 am · Neha Gupta · held 1 min</div></div>
+                    <div class="ev"><div class="t-main">Bill held</div><div class="t-sub">7 Dec, 10:39 am · Neha Gupta · F6 · next customer served</div></div>
+                    <div class="ev"><div class="t-main">Items added</div><div class="t-sub">7 Dec, 10:38 am · Neha Gupta · 4 lines · scan</div></div>
+                    <div class="ev"><div class="t-main">Created</div><div class="t-sub">7 Dec, 10:38 am · Neha Gupta · Shop counter POS · customer 98765 43210 · IP 103.21.x.x</div></div>
+                </div>
+                <div class="t-sub">Also logged when they happen: customer / address changed · payment reversed · return received / refunded / rejected · exchanged · cancelled (with reason) · commission paid.</div>
+            </div>
+            <div class="card">
+                <h3>Internal note</h3>
+                <textarea rows="4" class="mt" placeholder="Add a note for your team (not printed)"></textarea>
+                <button class="btn sm mt"><i data-i="plus"></i>Add note</button>
+                <div class="t-sub mt-s">Notes join the timeline too, and can’t be edited later.</div>
+            </div>
+        </div>
+    </section>
+
+    <div class="modal-back" id="pay-modal" hidden>
+        <div class="modal">
+            <div class="row between mb"><h2>Record payment · ORD/2026-27/2041</h2><button class="btn sm ghost" data-close><kbd>Esc</kbd><i data-i="x"></i></button></div>
+            <div class="alert info"><i data-i="check"></i><div class="grow">Nothing due on this order. Extra amount is kept as customer advance.</div></div>
+            <div class="form-grid">
+                <div class="field"><label>Amount</label><div class="input-group"><span class="addon">₹</span><input value="0.00"></div></div>
+                <div class="field"><label>Date</label><input type="date" value="2026-12-07"></div>
+                <div class="field full"><label>Method</label><div class="seg"><button class="active">Cash</button><button>UPI</button><button>Card</button><button>Bank</button><button>Cheque</button><button>Credit note</button></div></div>
+                <div class="field full"><label>Reference (UTR / cheque no)</label><input></div>
+            </div>
+            <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Save payment <kbd>F9</kbd></button></div>
+        </div>
+    </div>
+
+    <div class="modal-back" id="link-modal" hidden>
+        <div class="modal">
+            <div class="row between mb"><h2>Send payment link</h2><button class="btn sm ghost" data-close><kbd>Esc</kbd><i data-i="x"></i></button></div>
+            <div class="form-grid">
+                <div class="field"><label>Amount</label><div class="input-group"><span class="addon">₹</span><input value="0.00"></div><div class="hint">Defaults to balance due</div></div>
+                <div class="field"><label>Expires</label><input type="date" value="2026-12-14"></div>
+                <div class="field full"><label>Gateway</label><div class="grid g2"><div class="addr selected" data-select="gw"><b>Razorpay</b><div class="t-sub">your account · live</div></div><div class="addr" data-select="gw"><b>PhonePe</b><div class="t-sub">your account · live</div></div></div></div>
+                <div class="field full row"><label class="check"><input type="checkbox" checked> SMS 98765 43210</label><label class="check"><input type="checkbox" checked> Email</label><label class="check"><input type="checkbox"> WhatsApp share</label></div>
+            </div>
+            <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close><i data-i="send"></i>Create &amp; send</button></div>
+        </div>
+    </div>
+
+    <div class="modal-back" id="return-modal" hidden>
+        <div class="modal" style="width:min(820px,100%)">
+            <div class="row between mb"><h2>Return / exchange · ORD/2026-27/2041</h2><button class="btn sm ghost" data-close><kbd>Esc</kbd><i data-i="x"></i></button></div>
+            <div class="field"><label>Scan returned item</label><div style="position:relative"><input placeholder="Scan or type barcode / SKU…"><kbd style="position:absolute;right:10px;top:9px">F2</kbd></div><div class="hint">Each scan adds 1 to “Return” on the matching line</div></div>
+            <table>
+                <thead><tr><th>Item (as sold)</th><th class="num">Sold</th><th class="num">Return</th><th>Reason</th><th>Condition</th><th class="num">Value</th></tr></thead>
+                <tbody>
+                    <tr><td>Dolo 650 (15s)</td><td class="num">4</td><td class="num"><input value="0" style="width:56px;text-align:right"></td><td class="faint">—</td><td class="faint">—</td><td class="num">₹0.00</td></tr>
+                    <tr><td>Vitamin C 500 (30s)</td><td class="num">2</td><td class="num"><input value="1" style="width:56px;text-align:right"></td><td><select style="padding:5px 8px"><option>Not needed</option><option>Damaged</option><option>Wrong item</option><option>Expired</option></select></td><td><select style="padding:5px 8px"><option>Restock</option><option>Damaged · no restock</option></select></td><td class="num">₹180.00</td></tr>
+                    <tr><td>Accu-Chek Active strips (50)</td><td class="num">1</td><td class="num"><input value="0" style="width:56px;text-align:right"></td><td class="faint">—</td><td class="faint">—</td><td class="num">₹0.00</td></tr>
+                    <tr><td>Digital thermometer</td><td class="num">1</td><td class="num"><input value="0" style="width:56px;text-align:right"></td><td class="faint">—</td><td class="faint">—</td><td class="num">₹0.00</td></tr>
+                </tbody>
+            </table>
+            <div class="field mt"><label>Refund method</label><div class="seg" data-param="refund"><button data-value="cash">Cash</button><button data-value="bank">Bank transfer</button><button data-value="credit" class="active">Credit note</button><button data-value="exchange">Exchange</button></div></div>
+            <div class="form-grid">
+                <div class="field"><label>Bank UTR (bank transfer)</label><input placeholder="12-digit UTR"></div>
+                <div class="field"><label>Credit note expiry</label><input type="date" value="2027-03-31"></div>
+            </div>
+            <div class="alert info"><i data-i="refresh"></i><div class="grow"><b>Exchange</b> opens a new sale for Anita with ₹180.00 already applied — scan the new items (F2); the difference is collected (any mode) or refunded (cash / bank / credit note). <a href="returns.html?new=exchange&amp;order=2041" data-keep>Open exchange flow</a></div></div>
+            <div class="row between"><span class="muted">Return <b>₹180.00</b> (taxable ₹152.54 + GST ₹27.46)</span><div class="row"><button class="btn" data-close>Cancel</button><button class="btn" data-close title="Without Approve on Orders: sends it for approval">Request</button><button class="btn primary" data-close title="Needs Approve on Orders">Approve &amp; receive <kbd>F9</kbd></button></div></div>
+        </div>
+    </div>
+
+    <div class="modal-back" id="cancel-modal" hidden>
+        <div class="modal">
+            <div class="row between mb"><h2>Cancel this order?</h2><button class="btn sm ghost" data-close><kbd>Esc</kbd><i data-i="x"></i></button></div>
+            <div class="alert bad"><i data-i="alert"></i><div class="grow">Stock (8 units) goes back and the ₹200 credit note is restored<span class="owner-only">; any internal commission is cancelled</span>. ₹1,050 received must be refunded or kept as a credit note.</div></div>
+            <div class="field"><label>Reason</label><select><option>Customer changed mind</option><option>Billing error</option><option>Other</option></select></div>
+            <div class="field"><label>Money received</label><select><option>Issue credit note ₹1,050</option><option>Refund via Razorpay</option><option>Cash refund</option></select></div>
+            <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Keep order</button><button class="btn danger" data-close>Cancel order</button></div>
+            <div class="t-sub mt-s">Cancelling needs Approve on Orders (owner, partners, Management); others send a request.</div>
+        </div>
+    </div>
+
+    <div class="modal-back owner-only" id="comm-modal" hidden>
+        <div class="modal">
+            <div class="row between mb"><h2>Internal commission <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></h2><button class="btn sm ghost" data-close><kbd>Esc</kbd><i data-i="x"></i></button></div>
+            <div class="form-grid">
+                <div class="field full"><label>Commission to</label><select><option>Dr. Kapoor · doctor</option><option>Ramesh · electrician</option><option>Neha · employee</option><option>+ New party…</option><option>— none —</option></select></div>
+                <div class="field full"><label>Calculate</label><div class="seg"><button>Fixed ₹</button><button>% of order amount</button><button class="active">% of profit</button></div></div>
+                <div class="field"><label>Rate (helper)</label><div class="input-group"><input value="5"><span class="addon">%</span></div><div class="hint">of profit ₹244.77</div></div>
+                <div class="field"><label>Commission amount (saved)</label><div class="input-group"><span class="addon">₹</span><input value="12.24"></div></div>
+            </div>
+            <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Save <kbd>F9</kbd></button></div>
+        </div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Access: anyone with Orders = View sees the order, Payments = Edit takes payments; cancel and return approval need Approve on Orders; profit and commission cards only when <code>canSeeMoney</code> (owner, partner, or a department with money on). API: <code>GET /api/v1/client/orders/2041</code> returns the order with <code>party_info</code> (snapshot) plus <code>live_customer_changed_at</code> for the muted note; tabs lazy-load <code>/orders/2041/payments</code>, <code>/documents</code>, <code>/timeline</code> (insert-only <code>z_application_log</code> rows, <code>module_name = order</code>, written in the same transaction as the change; no edit / delete endpoint; kept 8 years; <code>commission_*</code> rows and money values in <code>changed_values</code> only for money viewers; filter <code>?tl=</code>). Actions: <code>POST /orders/2041/payments</code>, <code>POST /payment-links</code> (order_id), <code>POST /orders/2041/returns</code> (lines, reason, condition, refund_method cash|bank|credit_note|exchange, utr), <code>POST /orders/2041/cancel</code>; documents <code>GET /orders/2041/documents/{tax-invoice|commercial-invoice}</code>. Active tab in <code>?tab=</code>. Rule: everything shown under “as at order time” comes only from the snapshot — editing the customer, address, phone or product never changes it. Revenue excludes GST; margin uses the stored line cost. Commission is internal, money viewers only: the <code>commission</code> key is absent without <code>canSeeMoney</code>, set by hand via <code>PUT /orders/2041/commission</code> (party + ₹ amount; % helpers are UI-only), never on documents or links. Without <code>canSeeMoney</code> responses omit unit_cost, cost_total, margin, booked_profit, realised_profit and commission (the Money cards / columns); cancel and approve-return need Approve on Orders (others get 403 and send a request). Realised profit = booked profit × paid ÷ total, net of returns / refunds and commission. Shortcuts: F8 payment, F9 / Ctrl+Enter save, F2 scan, Esc close.</div>
+</main>
+</body>
+</html>

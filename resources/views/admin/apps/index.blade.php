@@ -64,9 +64,9 @@
                         </td>
                         <td class="small">{{ $app->hasGrantType('client_credentials') ? 'Client credentials' : 'Password' }}</td>
                         <td><code class="sa-code">{{ $app->id }}</code></td>
-                        <td>{{ $use->sessions ?? 0 }}</td>
-                        <td>{{ $use->users ?? 0 }}</td>
-                        <td>{{ $use->devices ?? 0 }}</td>
+                        <td>{{ $use['sessions'] ?? 0 }}</td>
+                        <td>{{ $use['users'] ?? 0 }}</td>
+                        <td>{{ $use['devices'] ?? 0 }}</td>
                         <td class="small text-nowrap">{{ $app->created_at?->format('d M Y') }}</td>
                         <td class="text-end"><a href="{{ route('admin.apps.show', $app->id) }}" class="btn sa-btn-ghost sa-btn-sm">Open</a></td>
                     </tr>

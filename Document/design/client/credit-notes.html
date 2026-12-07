@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credit notes · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>td.mono, td .mono { white-space: nowrap; }</style>
+</head>
+<body data-page="credit-notes">
+<main class="main">
+    <div class="page-head">
+        <div><h1>Credit notes</h1><div class="sub">Store credit owed to customers · offered automatically on their next order</div></div>
+        <div class="actions">
+            <button class="btn"><i data-i="download"></i>Export</button>
+            <button class="btn primary" data-modal="#new-cn"><i data-i="plus"></i>New credit note <kbd>Alt+N</kbd></button>
+        </div>
+    </div>
+
+    <div class="grid g4">
+        <div class="card kpi"><div class="label">Open balance</div><div class="value">₹8,940</div><div class="delta">23 notes · liability to customers</div></div>
+        <div class="card kpi"><div class="label">Issued this FY</div><div class="value">₹31,260</div><div class="delta">from returns ₹22,480 · manual ₹8,780</div></div>
+        <div class="card kpi"><div class="label">Used this FY</div><div class="value">₹21,980</div><div class="delta up">70% redemption</div></div>
+        <div class="card kpi"><div class="label">Expiring in 30 days</div><div class="value">₹1,340</div><div class="delta down">4 notes · reminder SMS scheduled</div></div>
+    </div>
+
+    <div class="card flush mt">
+        <div class="toolbar">
+            <div class="grow" style="position:relative"><input data-url="q" placeholder="Search CN number, customer name or mobile…" style="padding-left:36px"><span class="faint" style="position:absolute;left:12px;top:9px"><i data-i="search"></i></span></div>
+            <div class="seg" data-param="status"><button data-value="open" class="active">Open</button><button data-value="used">Used</button><button data-value="expired">Expired</button><button data-value="cancelled">Cancelled</button><button data-value="all">All</button></div>
+            <select data-url="source"><option value="">Any source</option><option value="return">Sales return</option><option value="manual">Manual</option></select>
+        </div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Number</th><th>Date</th><th>Customer</th><th>Source</th><th class="num">Amount</th><th class="num">Used</th><th class="num">Balance</th><th>Expiry</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                <tr><td class="mono t-main">CN/2026-27/0011</td><td>6 Dec</td><td>Pooja Mehta<div class="t-sub">98290 33771</div></td><td><span class="badge">Sales return</span><div class="t-sub">RET/2026-27/0012 · ORD/2026-27/2035</div></td><td class="num">₹1,420.00</td><td class="num">₹0.00</td><td class="num up">₹1,420.00</td><td>31 Mar 2027</td><td><span class="badge ok">Open</span></td><td class="num"><a class="btn sm" href="credit-note.html?id=11" data-keep target="_blank"><i data-i="receipt"></i></a></td></tr>
+                <tr><td class="mono t-main">CN/2026-27/0010</td><td>5 Dec</td><td>Kapoor Clinic<div class="t-sub">98290 77810</div></td><td><span class="badge">Sales return</span><div class="t-sub">RET/2026-27/0010 · ORD/2026-27/1990</div></td><td class="num">₹1,180.00</td><td class="num">₹640.00</td><td class="num up">₹540.00</td><td>31 Mar 2027</td><td><span class="badge warn">Partly used</span></td><td class="num"><a class="btn sm" href="credit-note.html?id=10" data-keep target="_blank"><i data-i="receipt"></i></a></td></tr>
+                <tr><td class="mono t-main">CN/2026-27/0009</td><td>3 Dec</td><td>Rohit Bansal<div class="t-sub">90010 22663</div></td><td><span class="badge">Manual</span><div class="t-sub">short-served order</div></td><td class="num">₹50.00</td><td class="num">₹0.00</td><td class="num up">₹50.00</td><td>3 Jan 2027</td><td><span class="badge ok">Open</span></td><td class="num"><a class="btn sm" href="credit-note.html?id=9" data-keep target="_blank"><i data-i="receipt"></i></a></td></tr>
+                <tr><td class="mono t-main">CN/2026-27/0008</td><td>1 Dec</td><td>Gupta Hardware<div class="t-sub">GSTIN 08AAGFG1209L1Z1</div></td><td><span class="badge">Sales return</span><div class="t-sub">ORD/2026-27/1964 · 4 items</div></td><td class="num">₹2,360.00</td><td class="num">₹2,360.00</td><td class="num">₹0.00</td><td>31 Mar 2027</td><td><span class="badge">Used</span></td><td class="num"><a class="btn sm" href="credit-note.html?id=8" data-keep target="_blank"><i data-i="receipt"></i></a></td></tr>
+                <tr><td class="mono t-main">CN/2026-27/0007</td><td>2 Nov</td><td><a href="customer.html?id=301&amp;tab=credit" data-keep>Anita Verma</a><div class="t-sub">98765 43210</div></td><td><span class="badge">Sales return</span><div class="t-sub">ORD/2026-27/1811</div></td><td class="num">₹600.00</td><td class="num">₹0.00</td><td class="num up">₹600.00</td><td>31 Mar 2027</td><td><span class="badge ok">Open</span></td><td class="num"><a class="btn sm" href="credit-note.html?id=7" data-keep target="_blank"><i data-i="receipt"></i></a></td></tr>
+                <tr><td class="mono t-main">CN/2026-27/0006</td><td>28 Oct</td><td>Sunil Traders<div class="t-sub">94130 88231</div></td><td><span class="badge">Manual</span><div class="t-sub">rate difference</div></td><td class="num">₹480.00</td><td class="num">₹0.00</td><td class="num up">₹480.00</td><td class="down">20 Dec 2026</td><td><span class="badge warn">Expires soon</span></td><td class="num"><a class="btn sm" href="credit-note.html?id=6" data-keep target="_blank"><i data-i="receipt"></i></a></td></tr>
+                <tr><td class="mono t-main">CN/2026-27/0004</td><td>28 Nov</td><td>Anita Verma<div class="t-sub">98765 43210</div></td><td><span class="badge">Manual</span><div class="t-sub">loyalty</div></td><td class="num">₹200.00</td><td class="num">₹200.00</td><td class="num">₹0.00</td><td class="faint">—</td><td><span class="badge">Used</span><div class="t-sub">ORD/2026-27/2041</div></td><td class="num"><a class="btn sm" href="credit-note.html?id=4" data-keep target="_blank"><i data-i="receipt"></i></a></td></tr>
+                <tr><td class="mono t-main">CN/2026-27/0001</td><td>14 Apr</td><td>Harish Kumar<div class="t-sub">97720 10021</div></td><td><span class="badge">Manual</span></td><td class="num">₹300.00</td><td class="num">₹0.00</td><td class="num faint">₹300.00</td><td>14 Jul 2026</td><td><span class="badge bad">Expired</span></td><td class="num"><a class="btn sm" href="credit-note.html?id=1" data-keep target="_blank"><i data-i="receipt"></i></a></td></tr>
+            </tbody>
+        </table></div>
+        <div class="pager"><span>Showing 8 of 41 · open balance ₹8,940</span><button class="btn sm">Previous</button><button class="btn sm" style="margin-left:0">Next</button></div>
+    </div>
+
+    <div class="grid g3 mt">
+        <div class="card"><div class="card-head"><h3><i data-i="refresh"></i> From a sales return</h3></div><div class="muted">Order → Return / exchange, refund method “Credit note”. Issued when the return is received; items go back to stock<span class="owner-only"> at original cost</span>. <a href="returns.html" data-keep>Returns</a></div></div>
+        <div class="card"><div class="card-head"><h3><i data-i="edit"></i> Manual</h3></div><div class="muted">Goodwill, rate difference, short supply or a thank-you — issued by hand with a printed reason.</div></div>
+        <div class="card"><div class="card-head"><h3><i data-i="zap"></i> Auto-offered at POS</h3></div><div class="muted">At the next sale the open notes are pre-ticked; partial use leaves the rest on the note.</div></div>
+    </div>
+
+    <div class="modal-back" id="new-cn" hidden>
+        <div class="modal">
+            <div class="row between mb"><h2>New credit note</h2><button class="btn sm ghost" data-close><kbd>Esc</kbd><i data-i="x"></i></button></div>
+            <div class="field"><label>Customer mobile</label><div class="row"><div class="input-group" style="flex:1"><span class="addon">+91</span><input value="9876543210"></div><span class="badge ok"><i data-i="check"></i>Anita Verma</span></div></div>
+            <div class="form-grid">
+                <div class="field"><label>Source</label><select><option>Manual</option><option>Against order (no stock return)</option></select></div>
+                <div class="field"><label>Against order (optional)</label><select><option>— none —</option><option>ORD/2026-27/2041 · ₹1,250</option><option>ORD/2026-27/2034 · ₹540</option></select></div>
+                <div class="field"><label>Amount</label><div class="input-group"><span class="addon">₹</span><input value="250.00"></div></div>
+                <div class="field"><label>Expiry (optional)</label><input type="date" value="2027-03-31"></div>
+                <div class="field"><label>Business</label><select><option>Sharma Medicals</option><option>Any of my businesses</option></select></div>
+                <div class="field"><label>Number</label><input class="mono" value="CN/2026-27/0012" readonly><div class="hint">Next in series · Settings → Numbering</div></div>
+                <div class="field full"><label>Reason (printed)</label><input placeholder="e.g. Rate difference on ORD/2026-27/2034"></div>
+                <div class="field full row"><label class="check"><input type="checkbox" checked> SMS the customer</label><label class="check"><input type="checkbox"> Email PDF</label></div>
+            </div>
+            <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Issue credit note <kbd>F9</kbd></button></div>
+        </div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Access: everyone with that area sees and uses credit notes. API: <code>GET /api/v1/client/credit-notes?q=&amp;status=&amp;source=&amp;page=</code>, <code>POST /api/v1/client/credit-notes</code> (manual), returns create them via <code>POST /orders/{id}/returns</code>; print <code>GET /credit-notes/{id}/document?format=html|pdf</code> rendered with the <code>credit_note</code> template. Open notes for a customer come back in <code>GET /customers/lookup?mobile=</code> so POS can pre-apply them. Sources are only <b>return</b> and <b>manual</b> (a cancelled paid order settles as a return). Rule: balance = amount − Σ used; partial use allowed; an expired note cannot be applied; usage rows reference the order. URL state: <code>?q= &amp;status= &amp;source=</code>. Everyone sees the same data: credit-note amounts and balances are customer money, so nothing is omitted.</div>
+</main>
+</body>
+</html>

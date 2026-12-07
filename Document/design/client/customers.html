@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customers · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+</head>
+<body data-page="customers">
+<main class="main">
+    <div class="page-head">
+        <div><h1>Customers</h1><div class="sub">Shared across all your businesses · 1,284 customers</div></div>
+        <div class="actions">
+            <button class="btn"><i data-i="upload"></i>Import CSV</button>
+            <button class="btn"><i data-i="download"></i>Export</button>
+            <button class="btn primary" data-modal="#new-customer"><i data-i="plus"></i>Add customer <kbd>Alt+N</kbd></button>
+        </div>
+    </div>
+
+    <div class="grid g4">
+        <div class="card kpi"><div class="label">Active (90 days)</div><div class="value">642</div><div class="delta up">▲ 38 new this month</div></div>
+        <div class="card kpi"><div class="label">Receivable</div><div class="value">₹62,140</div><div class="delta down">18 customers · 4 over 30 days</div></div>
+        <div class="card kpi"><div class="label">Credit notes open</div><div class="value">₹8,940</div><div class="delta">23 notes · offered at next sale</div></div>
+        <div class="card kpi"><div class="label">Referred customers</div><div class="value">214</div><div class="delta">31 by other customers · 183 by contacts</div></div>
+    </div>
+
+    <div class="card flush mt">
+        <div class="toolbar">
+            <div class="grow" style="position:relative"><input data-url="q" inputmode="search" placeholder="Search by mobile or name…  ( / )" value="" style="padding-left:36px"><span class="faint" style="position:absolute;left:12px;top:9px"><i data-i="search"></i></span></div>
+            <div class="seg" data-param="filter"><button data-value="all" class="active">All</button><button data-value="due">With dues</button><button data-value="credit">Has credit</button><button data-value="referred">Referred</button><button data-value="b2b">With GSTIN</button></div>
+            <select data-url="sort"><option value="recent">Last order (newest)</option><option value="ltv">Lifetime value</option><option value="due">Due (highest)</option><option value="name">Name A–Z</option></select>
+        </div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Customer</th><th>Mobile</th><th class="num">Orders</th><th class="num">Lifetime value</th><th class="num">Due</th><th class="num">Credit available</th><th>Referred by</th><th>Last order</th><th></th></tr></thead>
+            <tbody>
+                <tr><td><a class="t-main" href="customer.html?id=301" data-keep>Anita Verma</a><div class="t-sub">anita.v@example.test · since 2024</div></td><td class="mono">98765 43210</td><td class="num">27</td><td class="num">₹38,420</td><td class="num down">₹2,115</td><td class="num up">₹600<div class="t-sub">CN/2026-27/0007</div></td><td>Dr. Kapoor <span class="t-sub">doctor</span></td><td>7 Dec<div class="t-sub">₹1,250 · Sharma Medicals</div></td><td><a class="btn sm" href="pos.html?mobile=9876543210" data-keep title="New sale"><i data-i="zap"></i></a></td></tr>
+                <tr><td><a class="t-main" href="customer.html?id=288" data-keep>Suresh Electricals</a><div class="t-sub">GSTIN 08AAKCS4421M1Z3</div></td><td class="mono">94140 55120</td><td class="num">41</td><td class="num">₹3,12,900</td><td class="num down">₹6,800</td><td class="num faint">—</td><td>Ramesh <span class="t-sub">electrician</span></td><td>6 Dec<div class="t-sub">₹14,800 · Sharma Electricals</div></td><td><a class="btn sm" href="pos.html?mobile=9414055120" data-keep><i data-i="zap"></i></a></td></tr>
+                <tr><td><a class="t-main" href="customer.html?id=412" data-keep>Meena Joshi</a><div class="t-sub">referred by Anita Verma</div></td><td class="mono">99280 11118</td><td class="num">6</td><td class="num">₹7,240</td><td class="num down">₹2,115</td><td class="num faint">—</td><td>Anita Verma <span class="badge brand">customer</span></td><td>6 Dec<div class="t-sub">₹2,115 · Sharma Medicals</div></td><td><a class="btn sm" href="pos.html?mobile=9928011118" data-keep><i data-i="zap"></i></a></td></tr>
+                <tr><td><a class="t-main" href="customer.html?id=96" data-keep>Kapoor Clinic</a><div class="t-sub">GSTIN 08AABFK7781Q1Z9 · referred 41</div></td><td class="mono">98290 77810</td><td class="num">58</td><td class="num">₹4,86,300</td><td class="num">₹0</td><td class="num faint">—</td><td class="faint">—</td><td>6 Dec<div class="t-sub">₹9,640 · Sharma Medicals</div></td><td><a class="btn sm" href="pos.html?mobile=9829077810" data-keep><i data-i="zap"></i></a></td></tr>
+                <tr><td><a class="t-main" href="customer.html?id=430" data-keep>Gupta Hardware</a><div class="t-sub">GSTIN 08AAGFG1209L1Z1</div></td><td class="mono">97830 44120</td><td class="num">12</td><td class="num">₹1,48,760</td><td class="num down">₹12,380</td><td class="num faint">—</td><td>Ramesh <span class="t-sub">electrician</span></td><td>4 Dec<div class="t-sub">₹22,380 · Sharma Electricals</div></td><td><a class="btn sm" href="pos.html?mobile=9783044120" data-keep><i data-i="zap"></i></a></td></tr>
+                <tr><td><a class="t-main" href="customer.html?id=377" data-keep>Pooja Mehta</a><div class="t-sub">pooja.m@example.test</div></td><td class="mono">98290 33771</td><td class="num">9</td><td class="num">₹6,980</td><td class="num">₹0</td><td class="num up">₹1,420<div class="t-sub">from cancelled order</div></td><td class="faint">—</td><td>5 Dec<div class="t-sub">cancelled · Sharma Medicals</div></td><td><a class="btn sm" href="pos.html?mobile=9829033771" data-keep><i data-i="zap"></i></a></td></tr>
+                <tr><td><a class="t-main" href="customer.html?id=455" data-keep>Vikram Singh</a><div class="t-sub">walk-in → saved</div></td><td class="mono">97720 88402</td><td class="num">3</td><td class="num">₹2,140</td><td class="num">₹0</td><td class="num faint">—</td><td class="faint">—</td><td>5 Dec<div class="t-sub">draft · Sharma Electricals</div></td><td><a class="btn sm" href="pos.html?mobile=9772088402" data-keep><i data-i="zap"></i></a></td></tr>
+                <tr><td><a class="t-main" href="customer.html?id=219" data-keep>Rohit Bansal</a><div class="t-sub">tea regular</div></td><td class="mono">90010 22663</td><td class="num">96</td><td class="num">₹11,520</td><td class="num">₹0</td><td class="num up">₹50<div class="t-sub">goodwill</div></td><td class="faint">—</td><td>4 Dec<div class="t-sub">₹460 · City Tea House</div></td><td><a class="btn sm" href="pos.html?mobile=9001022663" data-keep><i data-i="zap"></i></a></td></tr>
+            </tbody>
+        </table></div>
+        <div class="pager"><span>Showing 1–8 of 1,284</span><button class="btn sm">Previous</button><button class="btn sm" style="margin-left:0">Next</button></div>
+    </div>
+
+    <div class="modal-back" id="new-customer" hidden>
+        <div class="modal" style="width:min(640px,100%)">
+            <div class="row between mb"><h2>Add customer</h2><button class="btn sm ghost" data-close><kbd>Esc</kbd><i data-i="x"></i></button></div>
+            <div class="form-grid">
+                <div class="field"><label>Mobile *</label><div class="input-group"><span class="addon">+91</span><input inputmode="tel" maxlength="10" placeholder="10-digit mobile"></div><div class="hint">Unique per client · used for lookup at POS</div></div>
+                <div class="field"><label>Name *</label><input placeholder="Full name or firm"></div>
+                <div class="field"><label>Email</label><input type="email"></div>
+                <div class="field"><label>GSTIN (B2B)</label><input placeholder="08XXXXX0000X1Z0"></div>
+                <div class="field"><label>Referred by (info only)</label><select><option>— none —</option><option>Existing customer (search mobile)…</option><option>Dr. Kapoor · doctor (contact)</option><option>Ramesh · electrician (contact)</option><option>+ New contact…</option></select></div>
+                <div class="field"><label>Credit limit</label><div class="input-group"><span class="addon">₹</span><input value="0"></div></div>
+            </div>
+            <hr>
+            <h3 class="mb">First address</h3>
+            <div class="form-grid">
+                <div class="field"><label>Label</label><input value="Home"></div>
+                <div class="field"><label>Contact phone</label><input placeholder="same as mobile"></div>
+                <div class="field full"><label>Address line</label><input placeholder="House / street / area"></div>
+                <div class="field"><label>City</label><input value="Jaipur"></div>
+                <div class="field"><label>Pincode</label><input maxlength="6"></div>
+                <div class="field"><label>State</label><select><option>Rajasthan (08)</option><option>Delhi (07)</option><option>Maharashtra (27)</option></select></div>
+                <div class="field row" style="align-self:end"><label class="check"><input type="checkbox" checked> Billing</label><label class="check"><input type="checkbox" checked> Delivery</label><span class="badge ok">Default</span></div>
+            </div>
+            <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn" data-close>Save</button><button class="btn primary" data-close><i data-i="zap"></i>Save &amp; start sale <kbd>F9</kbd></button></div>
+        </div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Access: everyone with that area sees and edits customers. API: <code>GET /api/v1/client/customers?q=&amp;filter=&amp;sort=&amp;page=</code> — <code>q</code> matches mobile prefix (indexed) or name; dues, lifetime value and credit available are pre-aggregated per customer (updated on order / payment / credit-note events) so the list is one query. Create: <code>POST /api/v1/client/customers</code> with <code>address</code> (first address becomes default). Customers belong to the client and are shared by all its businesses; the top-bar business only filters the order-based columns. “Referred by” is captured on the customer (<code>referrer_customer_id</code> or <code>referrer_contact_id</code>) for information and the referrals report only — no reward or commission is derived from it. Alt+N opens Add customer, F9 saves. URL state: <code>?q= &amp;filter= &amp;sort=</code>. Everyone gets the same list: it carries no cost, margin or commission fields.</div>
+</main>
+</body>
+</html>

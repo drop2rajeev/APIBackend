@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New sale · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+</head>
+<body data-page="pos">
+<main class="main">
+    <div class="page-head">
+        <div><div class="crumbs"><a href="orders.html" data-keep>Orders</a> / New sale</div><h1>New sale <span class="badge">Draft · number on confirm</span></h1></div>
+        <div class="actions">
+            <select style="width:auto"><option>Sharma Medicals</option><option>Sharma Electricals</option><option>City Tea House</option></select>
+            <select style="width:auto"><option>Main godown</option><option>Shop counter</option></select>
+            <button class="btn" data-key="F6" onclick="Design.toast('<b>Bill held · Token 7</b> — screen cleared for the next customer')"><i data-i="clock"></i>Hold bill<kbd class="hint">F6</kbd></button>
+            <button class="btn" data-key="F7" data-modal="#held"><i data-i="layers"></i>Held bills<span class="badge brand">3</span><kbd class="hint">F7</kbd></button>
+        </div>
+    </div>
+
+    <div class="row mb" style="flex-wrap:wrap;gap:8px">
+        <span class="muted" style="font-size:13px">Held:</span>
+        <button class="chip" title="Resume"><i data-i="refresh"></i>Token 7 · 2 items · ₹64 · 3 min</button>
+        <button class="chip" title="Resume"><i data-i="refresh"></i>Blue shirt · Meena 99•••••118 · 5 items · ₹1,480 · 11 min</button>
+        <button class="chip" title="Resume"><i data-i="refresh"></i>Suresh Electricals · 12 items · ₹14,800 · 42 min</button>
+    </div>
+
+    <div class="grid g-side">
+        <!-- Left: customer + items -->
+        <div class="stack">
+            <div class="card">
+                <div class="card-head"><h2><i data-i="user"></i> Customer</h2>
+                    <div class="actions"><button class="btn sm ghost">Walk-in (no customer)</button></div></div>
+                <div class="row">
+                    <div class="input-group" style="flex:1;max-width:340px"><span class="addon">+91</span><input id="mobile" data-url="mobile" data-key="F4" inputmode="tel" maxlength="10" value="9876543210" placeholder="Mobile number"></div>
+                    <span class="badge ok"><i data-i="check"></i>Existing customer</span>
+                </div>
+
+                <div class="grid g3 mt">
+                    <div>
+                        <div class="t-main" style="font-size:16px">Anita Verma</div>
+                        <div class="t-sub">anita.v@example.test · GSTIN —</div>
+                        <div class="row mt-s"><span class="badge brand">Customer since 2024</span><span class="badge">27 orders</span></div>
+                    </div>
+                    <dl class="dl" style="grid-template-columns:110px 1fr">
+                        <dt>Lifetime</dt><dd>₹38,420</dd><dt>Last order</dt><dd>2 Dec · ₹1,250</dd><dt>Most bought</dt><dd>Dolo 650, Vitamin C</dd>
+                    </dl>
+                    <dl class="dl" style="grid-template-columns:110px 1fr">
+                        <dt>Due</dt><dd class="down">₹2,115</dd><dt>Credit notes</dt><dd class="up">₹600 available</dd><dt>Referred by</dt><dd>Dr. Kapoor</dd>
+                    </dl>
+                </div>
+
+                <hr>
+                <div class="row between"><h3>Addresses</h3><button class="btn sm" data-modal="#addr-modal"><i data-i="plus"></i>Add address</button></div>
+                <div class="grid g3 mt-s">
+                    <div class="addr selected" data-select="addr"><div class="row between"><b>Home</b><span class="badge ok">Default</span></div><div class="t-sub mt-s">B-14, Shanti Nagar, Jaipur, RJ 302001</div><div class="row mt-s"><span class="badge">Billing</span><span class="badge">Delivery</span></div></div>
+                    <div class="addr" data-select="addr"><div class="row between"><b>Clinic</b><button class="btn sm ghost">Make default</button></div><div class="t-sub mt-s">12 MI Road, Jaipur, RJ 302005</div><div class="row mt-s"><span class="badge">Delivery</span></div></div>
+                    <div class="addr" data-select="addr" style="display:grid;place-items:center;color:var(--muted)" data-modal="#addr-modal"><span><i data-i="plus"></i> New address</span></div>
+                </div>
+                <div class="row mt"><label class="check"><input type="checkbox" checked> Delivery address same as billing</label></div>
+            </div>
+
+            <div class="card flush">
+                <div class="toolbar">
+                    <div class="grow" style="position:relative"><input data-key="F2" data-scan="added to the bill" placeholder="Scan barcode or search product / SKU…" autofocus><kbd style="position:absolute;right:10px;top:9px">F2</kbd></div>
+                    <button class="btn"><i data-i="plus"></i>Quick add</button>
+                </div>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>Item</th><th>Batch</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Disc</th><th class="num">GST</th><th class="num">Total</th><th class="num owner-only">Margin</th><th></th></tr></thead>
+                    <tbody>
+                        <tr><td><div class="t-main">Dolo 650 (15s)</div><div class="t-sub">HSN 3004 · in stock 120</div></td><td><select style="width:auto;padding:5px 8px"><option>B2391 · exp 03/27</option></select></td><td class="num"><input value="2" style="width:64px;text-align:right"></td><td class="num">₹32.00</td><td class="num">—</td><td class="num">12%</td><td class="num">₹64.00</td><td class="num up">₹19.40</td><td><button class="btn sm ghost"><i data-i="x"></i></button></td></tr>
+                        <tr><td><div class="t-main">Vitamin C 500 (30s)</div><div class="t-sub">HSN 2936 · in stock 42</div></td><td><select style="width:auto;padding:5px 8px"><option>V118 · exp 11/26</option></select></td><td class="num"><input value="1" style="width:64px;text-align:right"></td><td class="num">₹180.00</td><td class="num">₹10.00</td><td class="num">18%</td><td class="num">₹170.00</td><td class="num up">₹38.10</td><td><button class="btn sm ghost"><i data-i="x"></i></button></td></tr>
+                        <tr><td><div class="t-main">Paracetamol 500 (10s)</div><div class="t-sub down">only 4 left · low stock</div></td><td><select style="width:auto;padding:5px 8px"><option>P772 · exp 08/27</option></select></td><td class="num"><input value="3" style="width:64px;text-align:right"></td><td class="num">₹18.00</td><td class="num">—</td><td class="num">12%</td><td class="num">₹54.00</td><td class="num up">₹12.90</td><td><button class="btn sm ghost"><i data-i="x"></i></button></td></tr>
+                    </tbody>
+                </table></div>
+            </div>
+        </div>
+
+        <!-- Right: totals, referral, credit, payment -->
+        <div class="stack">
+            <div class="card">
+                <h2>Summary</h2>
+                <dl class="dl mt" style="grid-template-columns:1fr auto">
+                    <dt>Subtotal (6 items)</dt><dd class="num">₹288.00</dd>
+                    <dt title="Above the business limit it needs Approve on Sales">Discount</dt><dd class="num">−₹10.00</dd>
+                    <dt>Delivery <span class="t-sub">self pickup</span></dt><dd class="num">₹0.00</dd>
+                    <dt>GST (incl.)</dt><dd class="num">₹33.86</dd>
+                    <dt>Round off</dt><dd class="num">₹0.00</dd>
+                    <dt>Credit note CN/2026-27/0007</dt><dd class="num up">−₹278.00</dd>
+                </dl>
+                <hr>
+                <div class="row between"><b style="font-size:16px">To pay</b><b style="font-size:24px">₹0.00</b></div>
+                <div class="t-sub mt-s owner-only"><span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span> Margin on this sale ₹70.40 (25.3%) · real cost ₹207.60</div>
+            </div>
+
+            <div class="card">
+                <div class="card-head"><h3><i data-i="truck"></i> Delivery</h3></div>
+                <div class="seg" data-tabs="delivery"><button data-tab="pickup">Self pickup · ₹0</button><button data-tab="home">Home delivery</button></div>
+                <div class="t-sub mt-s" data-pane-of="delivery" data-pane="pickup">Customer takes the goods now. No delivery charge.</div>
+                <div class="mt-s" data-pane-of="delivery" data-pane="home">
+                    <div class="form-grid">
+                        <div class="field"><label>Deliver to</label><select><option>Home · B-14, Shanti Nagar</option><option>Clinic · 12 MI Road</option></select></div>
+                        <div class="field"><label>Charge ₹ (before GST)</label><input class="num" value="50.00"></div>
+                    </div>
+                    <div class="t-sub mt-s">Business default ₹50 · free above ₹999 · change it for this order if needed. GST 12% (main item rate) is added.</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head"><h3><i data-i="note"></i> Credit notes</h3><span class="badge ok">₹600 available</span></div>
+                <label class="check"><input type="checkbox" checked> Apply CN/2026-27/0007 (₹600, expires 31 Mar 2027)</label>
+                <div class="t-sub mt-s">Applied ₹278 · ₹322 stays on the note for the next order.</div>
+            </div>
+
+            <details class="card owner-only" style="padding:14px 18px">
+                <summary class="row between" style="cursor:pointer;list-style:none"><span class="muted">Internal · commission <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></span><span class="t-sub">none</span></summary>
+                <div class="mt">
+                    <div class="field"><label>Commission to</label><select><option>— none —</option><option>Ramesh (electrician)</option><option>Dr. Kapoor</option></select></div>
+                    <div class="seg" data-param="cby"><button data-value="fixed" class="active">₹ fixed</button><button data-value="amount">% of amount</button><button data-value="profit">% of profit</button></div>
+                    <div class="field mt"><label>Amount</label><div class="input-group"><span class="addon">₹</span><input value="0.00"></div></div>
+                    <div class="t-sub">Optional, set per order. Never printed on the invoice or shown to the customer; payable once the order is fully paid.</div>
+                </div>
+            </details>
+
+            <div class="card">
+                <div class="card-head"><h3><i data-i="wallet"></i> Payment</h3></div>
+                <div class="seg" data-param="pay" data-key="F8"><button data-value="cash" class="active">Cash</button><button data-value="upi">UPI</button><button data-value="card">Card</button><button data-value="link">Link</button><button data-value="credit">Credit</button></div>
+                <div class="field mt"><label>Amount received</label><div class="input-group"><span class="addon">₹</span><input value="0.00"></div></div>
+                <div class="t-sub">“Link” sends a Razorpay / PhonePe payment link by SMS / email using your own gateway (Settings → Integrations).</div>
+                <div class="row mt"><button class="btn primary lg" style="flex:1" data-key="F9"><i data-i="check"></i>Confirm &amp; print<kbd class="hint">F9</kbd></button><button class="btn lg" title="Save draft"><i data-i="file"></i></button></div>
+                <div class="row mt-s"><label class="check"><input type="checkbox" checked> Send invoice by SMS</label><label class="check"><input type="checkbox"> Email</label></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-back" id="held" hidden>
+        <div class="modal" style="width:min(760px,100%)">
+            <div class="row between mb"><h2>Held bills · Sharma Medicals</h2><button class="btn sm ghost" data-close><kbd>Esc</kbd><i data-i="x"></i></button></div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Bill</th><th class="num">Items</th><th class="num">Amount</th><th>Held by</th><th>Held</th><th></th></tr></thead>
+                <tbody>
+                    <tr><td><div class="t-main">Token 7</div><div class="t-sub">Walk-in · Shop counter</div></td><td class="num">2</td><td class="num">₹64.00</td><td>Neha</td><td>3 min ago</td><td class="num"><button class="btn sm primary">Resume <kbd>Enter</kbd></button> <button class="btn sm ghost danger" title="Needs Approve on Sales; others ask for approval">Discard</button></td></tr>
+                    <tr><td><div class="t-main">Blue shirt</div><div class="t-sub">Meena Joshi · 99•••••118 · Shop counter</div></td><td class="num">5</td><td class="num">₹1,480.00</td><td>Rakesh Sharma</td><td>11 min ago</td><td class="num"><button class="btn sm">Resume</button> <button class="btn sm ghost danger" title="Needs Approve on Sales; others ask for approval">Discard</button></td></tr>
+                    <tr><td><div class="t-main">Suresh Electricals</div><div class="t-sub">94140 55120 · Main godown</div></td><td class="num">12</td><td class="num">₹14,800.00</td><td>Amit</td><td>42 min ago</td><td class="num"><button class="btn sm">Resume</button> <button class="btn sm ghost danger" title="Needs Approve on Sales; others ask for approval">Discard</button></td></tr>
+                </tbody>
+            </table></div>
+            <div class="alert info mt"><i data-i="alert"></i><div class="grow">Stock is not reserved while a bill is held. On resume, prices and stock are re-checked and any change is highlighted on the line.</div></div>
+        </div>
+    </div>
+
+    <div class="modal-back" id="addr-modal" hidden>
+        <div class="modal">
+            <div class="row between mb"><h2>New address · Anita Verma</h2><button class="btn sm ghost" data-close><i data-i="x"></i></button></div>
+            <div class="form-grid">
+                <div class="field"><label>Label</label><input placeholder="Home, Office, Clinic…"></div>
+                <div class="field"><label>Contact phone</label><input value="9876543210"></div>
+                <div class="field full"><label>Address line</label><input placeholder="House / street / area"></div>
+                <div class="field"><label>City</label><input></div>
+                <div class="field"><label>Pincode</label><input maxlength="6"></div>
+                <div class="field"><label>State</label><select><option>Rajasthan (08)</option></select></div>
+                <div class="field"><label>GSTIN (optional)</label><input></div>
+                <div class="field full row"><label class="check"><input type="checkbox" checked> Billing</label><label class="check"><input type="checkbox" checked> Delivery</label><label class="check"><input type="checkbox"> Make default</label></div>
+            </div>
+            <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Save &amp; use</button></div>
+        </div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Access: Sales = Edit sells and holds bills; discarding a held bill or a discount above the limit needs Approve on Sales; margin and commission only for people who can see money. Opened from the top-bar box: <code>pos.html?mobile=9876543210</code> — one call <code>GET /customers/lookup?mobile=</code> returns profile, addresses, dues, available credit notes and who referred the customer (information only). Unknown number → the same card turns into a quick “new customer” form. On confirm, customer name / phone / GSTIN and the chosen billing + delivery address are copied into <code>orders.party_info</code>, item name / HSN / unit / cost into <code>order_items</code>, so later edits to the customer, address or product never change this order. Scanner: a scan anywhere on this page adds the item (qty +1 if already on the bill). Shortcuts: <kbd>F2</kbd> product, <kbd>F4</kbd> mobile, <kbd>F8</kbd> payment, <kbd>F9</kbd>/<kbd>Ctrl+Enter</kbd> confirm, <kbd>?</kbd> all. Hold / park: <kbd>F6</kbd> saves the bill instantly as a draft (customer if entered, items, qty, optional label such as “Token 7”), shows “Bill held · Token 7”, clears the screen and puts focus back on the scan box; <kbd>F7</kbd> or a chip resumes it. Held bills are shared across counters of the business, never reserve stock (prices and stock re-checked on resume) and get no order number until confirm. API: <code>POST /orders</code> (status draft, <code>hold_label</code>) · <code>GET /orders?status=draft</code> · <code>POST /orders/{id}/confirm</code> assigns <code>order_no</code>; held amounts are selling prices, so everyone sees them. Delivery: self pickup (₹0) by default; choosing home delivery needs a delivery address and prefills the charge from the business default (fixed ₹, free above ₹X) — editable here; sent as <code>delivery_method</code> + <code>shipping_charge</code>, GST on it at the main item rate is added by the server, and the change is logged (<code>delivery_changed</code>). Commission is internal: a collapsed section, money viewers only. Without <code>canSeeMoney</code>, responses omit unit_cost, cost_total, margin and commission, and the API rejects commission fields without <code>canSeeMoney</code>; discarding a held bill or a discount above the limit needs Approve on Sales (others get an approval prompt).</div>
+</main>
+</body>
+</html>

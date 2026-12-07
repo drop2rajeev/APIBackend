@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit log · BizDesk Admin</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+</head>
+<body data-app="admin" data-page="audit-log">
+<main class="main">
+    <div class="page-head">
+        <div><div class="crumbs">Security / Audit log</div><h1>Audit log</h1></div>
+        <div class="actions"><a class="btn primary" href="http://127.0.0.1:8000/admin/audit-log">Open live page <i data-i="arrow"></i></a></div>
+    </div>
+
+    <div class="card" style="max-width:820px">
+        <div class="card-head"><h2><i data-i="activity"></i> Already built in the live admin panel</h2><span class="badge ok"><i data-i="check"></i>Live</span></div>
+        <p class="muted" style="margin-top:0">This page exists in the Blade + Bootstrap panel, so it is not redesigned here. It already uses the same light / dark theme and sidebar.</p>
+        <ul style="padding-left:20px;margin:0;line-height:1.8">
+                <li>Every admin write action and every sign-in attempt (success or failure), newest first.</li>
+                <li>Filters: area (module), action, admin, record #, date range.</li>
+                <li>Columns: when, admin, area, action, record, changed values (secrets never logged), IP.</li>
+                <li>Old rows are deleted by the daily <code>app:housekeeping</code> cron per <code>APP_SETTINGS.retention</code>.</li>
+        </ul>
+        <div class="row mt"><a class="btn" href="http://127.0.0.1:8000/admin/audit-log"><i data-i="globe"></i>http://127.0.0.1:8000/admin/audit-log</a></div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Exists: GET /admin/audit-log → <code>admin.audit-log</code> (<code>resources/views/admin/audit-log/index.blade.php</code>). Table <code>z_application_log</code> via <code>ApplicationLog::record()</code>; filters are in the query string. New modules from these designs (client, subscription, payment, plan, template, cache, admin) must be added to <code>ApplicationLog::ADMIN_MODULES</code>.</div>
+</main>
+</body>
+</html>

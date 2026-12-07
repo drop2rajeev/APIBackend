@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Businesses · BizDesk Admin</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+</head>
+<body data-app="admin" data-page="businesses">
+<main class="main">
+    <div class="page-head">
+        <div><div class="crumbs">Customers / Businesses</div><h1>Businesses <span class="badge">1,529</span></h1><div class="sub">Every business across all clients. A plan belongs to a business, not to a client.</div></div>
+        <div class="actions"><button class="btn"><i data-i="download"></i>Export CSV</button></div>
+    </div>
+
+    <div class="card flush">
+        <div class="toolbar">
+            <div class="seg" data-param="status"><button data-value="all" class="active">All</button><button data-value="active">Paid</button><button data-value="trial">Trial</button><button data-value="expiring">Ends ≤ 7 d</button><button data-value="expired">Expired (read-only)</button><button data-value="inactive">Inactive</button></div>
+            <select data-url="plan"><option value="">Any plan</option><option value="base">Base</option><option value="silver">Silver</option><option value="platinum">Platinum</option></select>
+            <select data-url="type"><option value="">Any type</option><option>Pharmacy</option><option>Electrical retail</option><option>Café</option><option>Furniture</option><option>Grocery</option></select>
+            <select data-url="idle"><option value="">Any activity</option><option value="7">Idle 7+ days</option><option value="30">Idle 30+ days</option></select>
+            <div class="grow"><input data-url="q" placeholder="Search business, client, GSTIN, phone…"></div>
+        </div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Business</th><th>Client</th><th>Type</th><th>Plan</th><th>Ends in</th><th>Status</th><th>Last activity</th><th class="num">Orders (30 d)</th><th></th></tr></thead>
+            <tbody>
+                <tr><td><div class="t-main">Sharma Medicals</div><div class="t-sub">#12 · Jaipur</div></td><td><a href="client.html?id=101">Sharma Group</a></td><td>Pharmacy</td><td><span class="badge ok">Silver · 12 m</span></td><td>214 d<div class="t-sub">9 Jul 2027</div></td><td><span class="badge ok">Active</span></td><td>4 min ago</td><td class="num">1,108</td><td class="num"><a class="btn sm ghost" href="client.html?id=101&amp;tab=businesses"><i data-i="arrow"></i></a></td></tr>
+                <tr><td><div class="t-main">Sharma Electricals</div><div class="t-sub">#15 · Jaipur</div></td><td><a href="client.html?id=101">Sharma Group</a></td><td>Electrical retail</td><td><span class="badge">Base · 3 m</span></td><td>61 d<div class="t-sub">6 Feb 2027</div></td><td><span class="badge ok">Active</span></td><td>1 h ago</td><td class="num">412</td><td class="num"><a class="btn sm ghost" href="client.html?id=101&amp;tab=businesses"><i data-i="arrow"></i></a></td></tr>
+                <tr><td><div class="t-main">City Tea House</div><div class="t-sub">#18 · Jaipur</div></td><td><a href="client.html?id=101">Sharma Group</a></td><td>Café</td><td><span class="badge warn">Trial</span></td><td class="down">7 d<div class="t-sub">14 Dec 2026</div></td><td><span class="badge warn">Trial</span></td><td>Yesterday</td><td class="num">96</td><td class="num"><a class="btn sm ghost" href="client.html?id=101&amp;tab=businesses"><i data-i="arrow"></i></a></td></tr>
+                <tr><td><div class="t-main">Gupta Furnitures – Jaipur</div><div class="t-sub">#21 · Jaipur</div></td><td><a href="client.html?id=102">Gupta Furnitures</a></td><td>Furniture</td><td><span class="badge brand">Platinum · 12 m</span></td><td>143 d<div class="t-sub">29 Apr 2027</div></td><td><span class="badge ok">Active</span></td><td>20 min ago</td><td class="num">88</td><td class="num"><a class="btn sm ghost" href="client.html?id=102&amp;tab=businesses"><i data-i="arrow"></i></a></td></tr>
+                <tr><td><div class="t-main">Gupta Furnitures – Kota</div><div class="t-sub">#22 · Kota</div></td><td><a href="client.html?id=102">Gupta Furnitures</a></td><td>Furniture</td><td><span class="badge brand">Platinum · 12 m</span></td><td class="down">2 d<div class="t-sub">9 Dec 2026</div></td><td><span class="badge ok">Active</span></td><td>3 h ago</td><td class="num">41</td><td class="num"><a class="btn sm ghost" href="client.html?id=102&amp;tab=businesses"><i data-i="arrow"></i></a></td></tr>
+                <tr><td><div class="t-main">Patel Tea Co.</div><div class="t-sub">#930 · Ahmedabad</div></td><td><a href="client.html?id=919">Patel Tea Co.</a></td><td>Wholesale tea</td><td><span class="badge ok">Silver · 12 m</span></td><td>365 d<div class="t-sub">7 Dec 2027</div></td><td><span class="badge ok">Active</span></td><td>Today 09:20</td><td class="num">3</td><td class="num"><a class="btn sm ghost" href="client.html?id=919&amp;tab=businesses"><i data-i="arrow"></i></a></td></tr>
+                <tr><td><div class="t-main">Singh Auto Parts</div><div class="t-sub">#260 · Ludhiana</div></td><td><a href="client.html?id=244">Singh Auto Parts</a></td><td>Auto parts</td><td><span class="badge">Base · 6 m</span></td><td class="faint">−18 d<div class="t-sub">19 Nov 2026</div></td><td><span class="badge bad">Expired · read-only</span></td><td>19 Nov</td><td class="num faint">0</td><td class="num"><a class="btn sm ghost" href="client.html?id=244&amp;tab=businesses"><i data-i="arrow"></i></a></td></tr>
+            </tbody>
+        </table></div>
+        <div class="pager">Showing 1–25 of 1,529<button class="btn sm">Previous</button><button class="btn sm">Next</button></div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> GET /admin/businesses → <code>admin.businesses.index</code>. Reads <code>businesses</code> (<code>subscription_ends_at</code> is the denormalised end used for sorting / “ends in”) ⨝ <code>clients</code>, current row of <code>subscriptions</code>; last activity = latest <code>orders.created_at</code> / sign-in, precomputed nightly to keep the list fast. URL state: <code>?status=</code> <code>?plan=</code> <code>?type=</code> <code>?idle=</code> <code>?q=</code> <code>?page=</code>. Actions live on the client page’s Businesses tab.</div>
+</main>
+</body>
+</html>

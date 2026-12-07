@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admins · BizDesk Admin</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+</head>
+<body data-app="admin" data-page="admins">
+<main class="main">
+    <div class="page-head">
+        <div><div class="crumbs">Security / Admins</div><h1>Admins <span class="badge">4</span></h1><div class="sub">People who can sign in to this panel. No self sign-up: an admin is invited, then verifies their email.</div></div>
+        <div class="actions"><button class="btn primary" data-modal="#invite"><i data-i="plus"></i>Invite admin</button></div>
+    </div>
+
+    <div class="card flush">
+        <div class="toolbar">
+            <div class="seg" data-param="status"><button data-value="all" class="active">All</button><button data-value="active">Active</button><button data-value="inactive">Deactivated</button></div>
+            <div class="grow"><input data-url="q" placeholder="Search name or email…"></div>
+        </div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Admin</th><th>Email</th><th>2-step (code sign-in)</th><th>Last sign-in</th><th class="num">Live sessions</th><th>Push devices</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                <tr><td><div class="row" style="flex-wrap:nowrap"><span class="avatar">SA</span><div><div class="t-main">Super Admin <span class="badge info">you</span></div><div class="t-sub">admin@example.test</div></div></div></td><td><span class="badge ok"><i data-i="check"></i>Verified</span></td><td><span class="badge ok">SMS · +91 98•••••01</span></td><td>Today 09:02<div class="t-sub">password · 103.21.x.x · Chrome / Linux</div></td><td class="num">2</td><td>1 · Chrome</td><td><span class="badge ok">Active</span></td><td class="num"><button class="btn sm ghost" disabled title="You cannot deactivate yourself">—</button></td></tr>
+                <tr><td><div class="row" style="flex-wrap:nowrap"><span class="avatar">PN</span><div><div class="t-main">Priya Nair</div><div class="t-sub">priya.nair@example.test</div></div></div></td><td><span class="badge ok"><i data-i="check"></i>Verified</span></td><td><span class="badge ok">SMS · +91 97•••••88</span></td><td>Yesterday 18:40<div class="t-sub">Google · 49.36.x.x · Safari / macOS</div></td><td class="num">1</td><td>—</td><td><span class="badge ok">Active</span></td><td class="num"><button class="btn sm danger" data-modal="#deactivate">Deactivate</button></td></tr>
+                <tr><td><div class="row" style="flex-wrap:nowrap"><span class="avatar">AK</span><div><div class="t-main">Arjun Kapoor</div><div class="t-sub">arjun.k@example.test</div></div></div></td><td><span class="badge warn">Pending</span><div class="t-sub">invited 5 Dec · <a href="#">resend</a></div></td><td><span class="badge">No phone</span></td><td class="faint">never</td><td class="num">0</td><td>—</td><td><span class="badge warn">Invited</span></td><td class="num"><button class="btn sm ghost">Cancel invite</button></td></tr>
+                <tr><td><div class="row" style="flex-wrap:nowrap"><span class="avatar" style="background:var(--faint)">MD</span><div><div class="t-main">Manish Dubey</div><div class="t-sub">manish.d@example.test</div></div></div></td><td><span class="badge ok"><i data-i="check"></i>Verified</span></td><td><span class="badge">No phone</span></td><td>14 Oct 2026<div class="t-sub">password</div></td><td class="num">0</td><td>—</td><td><span class="badge bad">Deactivated</span><div class="t-sub">by Super Admin · 20 Oct</div></td><td class="num"><button class="btn sm">Reactivate</button></td></tr>
+            </tbody>
+        </table></div>
+    </div>
+
+    <div class="card mt">
+        <div class="card-head"><h2><i data-i="shield"></i> Sign-in policy</h2><span class="muted">LOGIN section of system config · <a href="system-config.html">edit there</a></span></div>
+        <div class="grid g4">
+            <div><div class="t-sub">Code sign-in (OTP)</div><div class="t-main">Enabled · SMS + email</div></div>
+            <div><div class="t-sub">Google / GitHub</div><div class="t-main">Google on · GitHub off</div></div>
+            <div><div class="t-sub">Idle logout</div><div class="t-main">120 min (SESSION_LIFETIME)</div></div>
+            <div><div class="t-sub">Password re-confirm</div><div class="t-main">every 15 min for dangerous actions</div></div>
+        </div>
+    </div>
+
+    <div class="modal-back" id="invite" hidden><div class="modal">
+        <h2>Invite an admin</h2>
+        <p class="muted">They get an email link to set a password; the link verifies their email at the same time and expires in 60 min.</p>
+        <div class="form-grid">
+            <div class="field"><label>Full name</label><input value="Arjun Kapoor"></div>
+            <div class="field"><label>Email</label><input type="email" value="arjun.k@example.test"></div>
+            <div class="field full"><label>Mobile (optional, for code sign-in)</label><div class="input-group"><span class="addon">+91</span><input placeholder="10-digit mobile"></div></div>
+        </div>
+        <div class="alert warn"><i data-i="shield"></i><div class="grow">Admins have full access. Needs your password if not confirmed in the last 15 min; written to the audit log.</div></div>
+        <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close><i data-i="send"></i>Send invite</button></div>
+    </div></div>
+
+    <div class="modal-back" id="deactivate" hidden><div class="modal">
+        <h2>Deactivate Priya Nair?</h2>
+        <p class="muted">She is signed out everywhere at once (1 live session deleted), her push devices are removed and she can no longer sign in by password, code or Google. Her audit history stays.</p>
+        <div class="field"><label>Reason (logged)</label><input value="Left the company"></div>
+        <div class="alert warn"><i data-i="shield"></i><div class="grow">Needs your password if not confirmed in the last 15 min; written to the audit log.</div></div>
+        <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn danger" data-close>Deactivate</button></div>
+    </div></div>
+
+    <div class="design-note"><b>Design note.</b> GET /admin/admins → <code>admin.admins.index</code>; POST <code>admin.admins.store</code> (invite: creates the row with a random password + sends a reset link, ConfirmAdminPassword); POST <code>admin.admins.deactivate</code> / <code>reactivate</code> (sets <code>is_active</code>, deletes that admin’s rows in <code>sessions</code> via <code>AdminSession</code> and <code>admin_devices</code>). Reads <code>admins</code> (<code>email_verified_at</code>, <code>phone</code>, <code>is_active</code>), <code>sessions</code>, <code>admin_devices</code>; last sign-in = latest <code>z_application_log</code> row of module <code>admin_auth</code>. 2-step is derived from <code>phone</code> + <code>LOGIN.otp</code>, no new column. New audit module <code>admin</code>. URL state: <code>?status=</code> <code>?q=</code>.</div>
+</main>
+</body>
+</html>

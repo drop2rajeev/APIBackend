@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · BizDesk Admin</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+.funnel .step { display: grid; grid-template-columns: 150px 1fr 90px; gap: 12px; align-items: center; padding: 8px 0; }
+.funnel .bar { height: 26px; border-radius: 8px; }
+.funnel .bar > i { border-radius: 8px; }
+.health { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.health:last-child { border-bottom: 0; }
+.health .ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--bg-2); color: var(--muted); }
+.axis text { fill: var(--faint); font-size: 11px; }
+.gridline { stroke: var(--line); }
+</style>
+</head>
+<body data-app="admin" data-page="dashboard">
+<main class="main">
+    <div class="page-head">
+        <div><h1>Platform overview</h1><div class="sub">Monday, 7 Dec 2026 · figures in INR, GST excluded</div></div>
+        <div class="actions">
+            <div class="seg" data-param="period"><button data-value="month" class="active">This month</button><button data-value="30d">30 days</button><button data-value="quarter">Quarter</button><button data-value="fy">FY 2026-27</button></div>
+        </div>
+    </div>
+
+    <div class="alert warn"><i data-i="alert"></i><div class="grow"><b>3 failed queue jobs</b> on <span class="mono">notifications</span> since 06:10 — SMS provider returned 401. <span class="muted">Admins were notified by email.</span></div><a class="btn sm" href="jobs.html">Open queue jobs</a></div>
+
+    <div class="grid g3">
+        <div class="card kpi"><div class="label">MRR</div><div class="value">₹4,86,240</div><div class="delta up">▲ 6.8% vs Nov · ARR ₹58.3 L</div></div>
+        <div class="card kpi"><div class="label">Revenue this month</div><div class="value">₹1,42,880</div><div class="delta">96 payments · ₹25,718 GST collected</div></div>
+        <div class="card kpi"><div class="label">Active paid businesses</div><div class="value">1,284</div><div class="delta up">▲ 41 this month · across 912 clients</div></div>
+        <div class="card kpi"><div class="label">On trial</div><div class="value">173</div><div class="delta">38% convert within 30 days</div></div>
+        <div class="card kpi"><div class="label">Expiring in 7 days</div><div class="value">58</div><div class="delta down">₹71,420 MRR at risk · reminder sent</div></div>
+        <div class="card kpi"><div class="label">Churned this month</div><div class="value">12</div><div class="delta down">0.9% · ₹9,840 MRR lost</div></div>
+    </div>
+
+    <div class="grid g-side mt">
+        <div class="card">
+            <div class="card-head"><h2>Revenue</h2><div class="legend"><span><i style="background:#4f6bff"></i>New + renewals</span><span><i style="background:#22c55e"></i>MRR</span></div>
+                <div class="actions"><a class="btn sm ghost" href="payments.html">All payments <i data-i="arrow"></i></a></div></div>
+            <svg viewBox="0 0 700 210" style="width:100%;height:220px;display:block">
+                <g class="axis"><text x="0" y="14">₹5 L</text><text x="0" y="74">₹3 L</text><text x="0" y="134">₹1 L</text></g>
+                <g class="gridline"><path d="M40 10H700M40 70H700M40 130H700M40 180H700"/></g>
+                <g fill="#4f6bff" opacity=".85">
+                    <rect x="56" y="140" width="30" height="40" rx="4"/><rect x="110" y="132" width="30" height="48" rx="4"/><rect x="164" y="128" width="30" height="52" rx="4"/><rect x="218" y="134" width="30" height="46" rx="4"/>
+                    <rect x="272" y="120" width="30" height="60" rx="4"/><rect x="326" y="116" width="30" height="64" rx="4"/><rect x="380" y="108" width="30" height="72" rx="4"/><rect x="434" y="112" width="30" height="68" rx="4"/>
+                    <rect x="488" y="98" width="30" height="82" rx="4"/><rect x="542" y="94" width="30" height="86" rx="4"/><rect x="596" y="86" width="30" height="94" rx="4"/><rect x="650" y="132" width="30" height="48" rx="4" opacity=".5"/>
+                </g>
+                <path d="M71,92 L125,86 179,80 233,76 287,68 341,60 395,52 449,48 503,40 557,34 611,28 665,22" fill="none" stroke="#22c55e" stroke-width="2.5"/>
+                <circle cx="665" cy="22" r="4" fill="#22c55e"/>
+            </svg>
+            <div class="row between faint" style="font-size:12px;padding-left:56px"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec*</span></div>
+            <div class="t-sub mt-s">* December to date (7 days). Bars = cash collected; line = MRR at month end.</div>
+        </div>
+        <div class="card">
+            <div class="card-head"><h2>Platform health</h2><span class="badge ok">OK</span></div>
+            <div class="health"><span class="ic"><i data-i="server"></i></span><div><div class="t-main">Queue backlog</div><div class="t-sub">default 4 · notifications 12 · long 0</div></div><span class="badge ok">16</span></div>
+            <div class="health"><span class="ic"><i data-i="alert"></i></span><div><div class="t-main">Failed jobs</div><div class="t-sub">last 24 h · SendSmsJob ×3</div></div><a class="badge bad" href="jobs.html">3</a></div>
+            <div class="health"><span class="ic"><i data-i="clock"></i></span><div><div class="t-main">Crons</div><div class="t-sub">7 active · housekeeping ran 02:00 (1.4 s)</div></div><span class="badge ok">All ran</span></div>
+            <div class="health"><span class="ic"><i data-i="globe"></i></span><div><div class="t-main">API status</div><div class="t-sub">maintenance off · p95 182 ms</div></div><span class="badge ok">Up</span></div>
+            <div class="health"><span class="ic"><i data-i="database"></i></span><div><div class="t-main">Redis</div><div class="t-sub">38 MB used · hit rate 97.2%</div></div><a class="badge" href="cache.html">Cache</a></div>
+        </div>
+    </div>
+
+    <div class="grid g2 mt">
+        <div class="card">
+            <div class="card-head"><h2>Sign-up funnel</h2><span class="muted">this month</span></div>
+            <div class="funnel">
+                <div class="step"><span>Registered</span><div class="bar"><i style="width:100%"></i></div><span class="num"><b>214</b></span></div>
+                <div class="step"><span>Email verified</span><div class="bar"><i style="width:81%"></i></div><span class="num"><b>174</b> <span class="faint">81%</span></span></div>
+                <div class="step"><span>Business created</span><div class="bar"><i style="width:62%"></i></div><span class="num"><b>133</b> <span class="faint">76%</span></span></div>
+                <div class="step"><span>Paid</span><div class="bar"><i style="width:24%;background:#22c55e"></i></div><span class="num"><b>51</b> <span class="faint">38%</span></span></div>
+            </div>
+            <div class="t-sub mt-s">Biggest drop: verified → business created (41 users). Their reminder email is the “Finish setup” template.</div>
+        </div>
+        <div class="card flush">
+            <div class="card-head"><h2>Recent sign-ups</h2><div class="actions"><a class="btn sm ghost" href="clients.html?sort=joined">All clients</a></div></div>
+            <div class="table-wrap"><table>
+                <tbody>
+                    <tr><td><a href="client.html?id=921" class="t-main">Joshi Opticals</a><div class="t-sub">Neha Joshi · neha@joshiopticals.in</div></td><td><span class="badge ok"><i data-i="check"></i>Verified</span></td><td><span class="badge warn">Trial · 29 d</span></td><td class="num faint">12 min ago</td></tr>
+                    <tr><td><a href="client.html?id=920" class="t-main">Khan Mobile Point</a><div class="t-sub">Imran Khan · imran.k@example.test</div></td><td><span class="badge">Unverified</span></td><td><span class="faint">No business</span></td><td class="num faint">1 h ago</td></tr>
+                    <tr><td><a href="client.html?id=919" class="t-main">Patel Tea Co.</a><div class="t-sub">Hitesh Patel · hitesh@pateltea.in</div></td><td><span class="badge ok"><i data-i="check"></i>Verified</span></td><td><span class="badge ok">Silver · 12 m</span></td><td class="num faint">Today 09:14</td></tr>
+                    <tr><td><a href="client.html?id=918" class="t-main">Reddy Hardware</a><div class="t-sub">K. Reddy · reddy.hw@example.test</div></td><td><span class="badge ok"><i data-i="check"></i>Verified</span></td><td><span class="badge warn">Trial · 28 d</span></td><td class="num faint">Yesterday</td></tr>
+                </tbody>
+            </table></div>
+        </div>
+    </div>
+
+    <div class="card flush mt">
+        <div class="card-head"><h2>Expiring in the next 7 days</h2><span class="badge warn">58</span><div class="actions"><a class="btn sm ghost" href="subscriptions.html?status=expiring">See all</a></div></div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Business</th><th>Client</th><th>Plan</th><th>Ends</th><th class="num">Renewal value</th><th>Reminder</th><th></th></tr></thead>
+            <tbody>
+                <tr><td class="t-main">City Tea House</td><td><a href="client.html?id=101">Sharma Group</a></td><td><span class="badge warn">Trial</span></td><td>14 Dec 2026 <span class="t-sub">· 7 d</span></td><td class="num">—</td><td><span class="badge ok">Email + SMS sent</span></td><td class="num"><a class="btn sm" href="subscriptions.html?status=expiring&amp;extend=18">Extend</a></td></tr>
+                <tr><td class="t-main">Gupta Furnitures – Kota</td><td><a href="client.html?id=102">Gupta Furnitures</a></td><td><span class="badge brand">Platinum · 12 m</span></td><td>9 Dec 2026 <span class="t-sub">· 2 d</span></td><td class="num">₹11,999</td><td><span class="badge ok">Email sent</span></td><td class="num"><a class="btn sm" href="subscriptions.html?status=expiring&amp;extend=22">Extend</a></td></tr>
+                <tr><td class="t-main">Verma Kirana</td><td><a href="client.html?id=377">Verma Stores</a></td><td><span class="badge">Base · 1 m</span></td><td>11 Dec 2026 <span class="t-sub">· 4 d</span></td><td class="num">₹499</td><td><span class="badge bad">SMS failed</span></td><td class="num"><a class="btn sm" href="subscriptions.html?status=expiring&amp;extend=388">Extend</a></td></tr>
+            </tbody>
+        </table></div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> GET /admin → <code>admin.dashboard</code> (exists; this replaces its placeholder body). Reads <code>subscriptions</code>, <code>subscription_payments</code>, <code>businesses</code>, <code>users</code>, <code>jobs</code> / <code>failed_jobs</code>, <code>cron_logs</code>, <code>system_configs</code> (maintenance). All KPIs come from one service call cached in Redis for 5 min (<code>admin:dashboard:{period}</code>) to stay inside the 2-second budget. URL state: <code>?period=</code>.</div>
+</main>
+</body>
+</html>

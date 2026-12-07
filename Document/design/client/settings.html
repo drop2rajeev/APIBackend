@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+.int-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.int-logo { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--bg-2); border: 1px solid var(--line); color: var(--brand-2); }
+.int-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 12px; margin-top: 4px; border-top: 1px solid var(--line); font-size: 13px; }
+.tpl-edit { display: grid; grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.ph { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-radius: 8px; font-size: 12px; cursor: pointer; }
+.ph:hover { background: var(--bg-2); }
+.ph code { color: var(--brand-2); }
+.mail-prev { background: #fff; color: #1b1f2e; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+.mail-prev .mh { padding: 10px 14px; background: #f3f4f8; font-size: 12px; color: #5f667d; border-bottom: 1px solid #e3e5ee; }
+.mail-prev .mb2 { padding: 16px; font-size: 13px; line-height: 1.6; white-space: pre-line; }
+.mail-prev .pay { display: inline-block; margin-top: 10px; padding: 8px 16px; border-radius: 8px; background: #4f46e5; color: #fff; font-weight: 600; }
+.bubble { max-width: 300px; padding: 10px 12px; border-radius: 14px 14px 14px 4px; background: var(--bg-2); border: 1px solid var(--line); font-size: 13px; white-space: pre-line; }
+.matrix td, .matrix th { text-align: center; } .matrix td:first-child, .matrix th:first-child { text-align: left; }
+@media (max-width: 1200px) { .tpl-edit { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-page="settings">
+<main class="main">
+    <div class="page-head">
+        <div><h1>Settings</h1><div class="sub">Sharma Group · applies to all businesses unless marked per business</div></div>
+    </div>
+
+    <div class="tabs" data-tabs="tab">
+        <button data-tab="profile">Profile</button>
+        <button data-tab="company" class="account-only">Company <span class="owner-mark"><i data-i="lock"></i>Owner</span></button>
+        <button data-tab="integrations" class="partner-only">Integrations</button>
+        <button data-tab="templates" class="partner-only">Templates</button>
+        <button data-tab="commission" class="partner-only">Commission</button>
+        <button data-tab="notifications" class="partner-only">Notifications</button>
+        <button data-tab="numbering" class="partner-only">Invoice numbering</button>
+        <button data-tab="barcode" class="partner-only">Barcode &amp; printing</button>
+        <button data-tab="security">Security</button>
+    </div>
+
+    <section class="pane" data-pane-of="tab" data-pane="profile">
+        <div class="grid g-side">
+            <div class="card">
+                <div class="card-head"><h2>My profile</h2></div>
+                <div class="row mb"><span class="avatar" style="width:64px;height:64px;font-size:22px">RS</span><button class="btn sm"><i data-i="upload"></i>Change photo</button><span class="t-sub">square, max 1 MB</span></div>
+                <div class="form-grid">
+                    <div class="field"><label>Full name</label><input value="Rakesh Sharma"></div>
+                    <div class="field"><label>Mobile (login)</label><div class="input-group"><span class="addon">+91</span><input value="9414022110"></div><div class="hint">Changing it needs an OTP on the new number</div></div>
+                    <div class="field"><label>Email (login)</label><div class="row"><input value="rakesh@sharmagroup.example" style="flex:1"><span class="badge ok"><i data-i="check"></i>Verified</span></div></div>
+                    <div class="field"><label>Language</label><select><option>English</option><option>हिन्दी</option></select></div>
+                    <div class="field"><label>Default business on login</label><select><option>All businesses</option><option>Sharma Medicals</option><option>Sharma Electricals</option><option>City Tea House</option></select></div>
+                    <div class="field"><label>Theme</label><select><option>Follow system</option><option>Light</option><option>Dark</option></select></div>
+                </div>
+                <button class="btn primary">Save profile</button>
+            </div>
+            <div class="card">
+                <h3>My access</h3>
+                <div class="list mt">
+                    <div class="list-item account-only"><i data-i="crown"></i><div class="grow"><b>Owner · Sharma Group</b><div class="t-sub">all 3 businesses · sell, purchase, stock + cost &amp; profit</div></div></div>
+                    <div class="list-item"><i data-i="user"></i><div class="grow"><b>Gupta Hardware (another client)</b><div class="t-sub">Main shop: Management · Godown: Warehouse</div></div></div>
+                </div>
+                <div class="t-sub mt">One login per person. The owner can do everything in every business; a partner runs the businesses they are a partner in, money data included; employees work in a department per business and see cost, purchase rates, margin, profit, commission or vendor dues only when their department has “Can see money” on.</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane account-only" data-pane-of="tab" data-pane="company">
+        <div class="grid g-side">
+            <div class="card">
+                <div class="card-head"><h2>Company (client)</h2><span class="muted">printed on documents unless a business overrides it</span></div>
+                <div class="form-grid">
+                    <div class="field"><label>Legal name</label><input value="Sharma Group (Rakesh Sharma, Prop.)"></div>
+                    <div class="field"><label>Trade name</label><input value="Sharma Group"></div>
+                    <div class="field"><label>GSTIN</label><div class="row"><input class="mono" value="08ABCPS1234K1Z5" style="flex:1"><span class="badge ok">Valid · Rajasthan</span></div></div>
+                    <div class="field"><label>PAN</label><input class="mono" value="ABCPS1234K"></div>
+                    <div class="field full"><label>Billing address</label><input value="Shop 4, Raja Park Main Road"></div>
+                    <div class="field"><label>City</label><input value="Jaipur"></div>
+                    <div class="field"><label>Pincode</label><input value="302004"></div>
+                    <div class="field"><label>State</label><select><option>Rajasthan (08)</option></select></div>
+                    <div class="field"><label>Contact email</label><input value="accounts@sharmagroup.example"></div>
+                    <div class="field"><label>Currency</label><div class="input-group"><input value="INR — Indian Rupee (₹)" readonly><span class="addon"><i data-i="lock"></i></span></div><div class="hint">INR for every client; multi-currency only on the commercial (export) invoice.</div></div>
+                    <div class="field"><label>Financial year starts</label><input value="1 April" readonly></div>
+                    <div class="field"><label>Time zone</label><input value="Asia/Kolkata (IST)" readonly></div>
+                    <div class="field"><label>Logo</label><div class="row"><span class="brand-mark">S</span><button class="btn sm"><i data-i="upload"></i>Upload</button></div></div>
+                </div>
+                <button class="btn primary">Save company</button>
+            </div>
+            <div class="card">
+                <h3>Bank &amp; UPI (printed on invoices)</h3>
+                <div class="field mt"><label>Bank</label><input value="HDFC Bank · Raja Park"></div>
+                <div class="field"><label>Account no</label><input class="mono" value="50100234881 2"></div>
+                <div class="field"><label>IFSC</label><input class="mono" value="HDFC0001234"></div>
+                <div class="field"><label>UPI ID (for invoice QR)</label><input class="mono" value="sharmamed@okhdfc"></div>
+                <div class="t-sub">Each business can override these under Businesses → Edit.</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane partner-only" data-pane-of="tab" data-pane="integrations">
+        <div class="alert info"><i data-i="shield"></i><div class="grow">Your own accounts. Keys are stored encrypted and never shown again in full — leave a field blank to keep the saved value. Partners see each status and can send a test; keys and settings are owner-only. SMS and email use these for every message to your customers.</div></div>
+        <div class="grid g2">
+            <div class="card">
+                <div class="int-head"><div class="int-logo"><i data-i="phone"></i></div><div class="grow" style="flex:1"><h2>SMS</h2><div class="t-sub">invoices, OTP to customers, payment links, reminders</div></div><input type="checkbox" class="switch account-only" checked></div>
+                <div class="seg mb account-only" data-param="sms"><button data-value="msg91" class="active">MSG91</button><button data-value="twilio">Twilio</button><button data-value="gupshup">Gupshup</button></div>
+                <div class="form-grid account-only">
+                    <div class="field"><label>Auth key</label><div class="eye"><input type="password" placeholder="Saved · ••••••••a91F"><button type="button" data-eye><i data-i="eye"></i></button></div></div>
+                    <div class="field"><label>Sender ID</label><input value="SHRMAG" maxlength="6"></div>
+                    <div class="field"><label>DLT entity ID</label><input class="mono" value="1201160000012345678"></div>
+                    <div class="field"><label>Route</label><select><option>Transactional</option></select></div>
+                </div>
+                <div class="int-foot"><span class="badge ok"><i data-i="check"></i>Last test OK</span><span class="muted">6 Dec, 5:12 pm · to 94140 22110 · 1.2 s</span><div class="row" style="margin-left:auto"><input value="9414022110" style="width:130px"><button class="btn sm"><i data-i="send"></i>Send test</button><button class="btn sm primary account-only">Save <kbd>F9</kbd></button></div></div>
+            </div>
+
+            <div class="card">
+                <div class="int-head"><div class="int-logo"><i data-i="mail"></i></div><div class="grow" style="flex:1"><h2>Email</h2><div class="t-sub">invoice PDFs, payment links, statements</div></div><input type="checkbox" class="switch account-only" checked></div>
+                <div class="seg mb account-only" data-param="mail"><button data-value="smtp" class="active">SMTP</button><button data-value="ses">Amazon SES</button></div>
+                <div class="form-grid account-only">
+                    <div class="field"><label>Host</label><input value="smtp.zoho.in"></div>
+                    <div class="field"><label>Port · encryption</label><div class="input-group"><input value="587"><select style="width:auto"><option>TLS</option><option>SSL</option></select></div></div>
+                    <div class="field"><label>Username</label><input value="billing@sharmagroup.example"></div>
+                    <div class="field"><label>Password</label><div class="eye"><input type="password" placeholder="Saved · ••••••••"><button type="button" data-eye><i data-i="eye"></i></button></div></div>
+                    <div class="field"><label>From name</label><input value="Sharma Group"></div>
+                    <div class="field"><label>From address</label><input value="billing@sharmagroup.example"></div>
+                </div>
+                <div class="int-foot"><span class="badge bad"><i data-i="x"></i>Last test failed</span><span class="muted">5 Dec · 535 authentication failed</span><div class="row" style="margin-left:auto"><button class="btn sm"><i data-i="send"></i>Send test</button><button class="btn sm primary account-only">Save <kbd>F9</kbd></button></div></div>
+            </div>
+
+            <div class="card">
+                <div class="int-head"><div class="int-logo"><i data-i="card"></i></div><div class="grow" style="flex:1"><h2>Razorpay</h2><div class="t-sub">payment links · UPI, cards, netbanking</div></div><span class="badge ok">Live</span><input type="checkbox" class="switch account-only" checked></div>
+                <div class="form-grid account-only">
+                    <div class="field"><label>Key ID</label><input class="mono" value="rzp_live_••••••••9KdQ" readonly></div>
+                    <div class="field"><label>Key secret</label><div class="eye"><input type="password" placeholder="Saved · ••••••••"><button type="button" data-eye><i data-i="eye"></i></button></div></div>
+                    <div class="field"><label>Webhook secret</label><div class="eye"><input type="password" placeholder="Saved · ••••••••"><button type="button" data-eye><i data-i="eye"></i></button></div></div>
+                    <div class="field"><label>Mode</label><div class="seg"><button>Test</button><button class="active">Live</button></div></div>
+                    <div class="field full"><label>Webhook URL (paste in Razorpay dashboard)</label><div class="row"><input class="mono" value="https://api.bizdesk.example/api/v1/webhooks/razorpay/c_8812" readonly style="flex:1"><button class="btn sm"><i data-i="copy"></i></button></div><div class="hint">Events: payment_link.paid, payment_link.expired, payment_link.cancelled</div></div>
+                </div>
+                <div class="int-foot"><span class="badge ok"><i data-i="check"></i>Last test OK</span><span class="muted">6 Dec · ₹1 link created &amp; cancelled · webhook received</span><div class="row" style="margin-left:auto"><button class="btn sm"><i data-i="zap"></i>Test connection</button><button class="btn sm primary account-only">Save <kbd>F9</kbd></button></div></div>
+            </div>
+
+            <div class="card">
+                <div class="int-head"><div class="int-logo"><i data-i="wallet"></i></div><div class="grow" style="flex:1"><h2>PhonePe</h2><div class="t-sub">payment links · UPI</div></div><span class="badge ok">Live</span><input type="checkbox" class="switch account-only" checked></div>
+                <div class="form-grid account-only">
+                    <div class="field"><label>Merchant ID</label><input class="mono" value="SHARMAMED••••" readonly></div>
+                    <div class="field"><label>Salt key</label><div class="eye"><input type="password" placeholder="Saved · ••••••••"><button type="button" data-eye><i data-i="eye"></i></button></div></div>
+                    <div class="field"><label>Salt index</label><input value="1"></div>
+                    <div class="field"><label>Mode</label><div class="seg"><button>UAT</button><button class="active">Production</button></div></div>
+                </div>
+                <div class="int-foot"><span class="badge ok"><i data-i="check"></i>Last test OK</span><span class="muted">6 Dec, 11:02 am</span><div class="row" style="margin-left:auto"><button class="btn sm"><i data-i="zap"></i>Test connection</button><button class="btn sm primary account-only">Save <kbd>F9</kbd></button></div></div>
+            </div>
+
+            <div class="card">
+                <div class="int-head"><div class="int-logo"><i data-i="bell"></i></div><div class="grow" style="flex:1"><h2>Push (FCM)</h2><div class="t-sub">alerts to your staff app · order, low stock, payment</div></div><input type="checkbox" class="switch account-only"></div>
+                <div class="field account-only"><label>Service account JSON</label><div class="addr" style="display:flex;align-items:center;gap:12px;border-style:dashed"><i data-i="upload"></i><div class="grow"><b>Drop firebase-adminsdk.json</b><div class="t-sub">stored encrypted · only project id is shown after upload</div></div><button class="btn sm">Choose</button></div></div>
+                <div class="field account-only"><label>Project ID</label><input class="mono" placeholder="—" readonly></div>
+                <div class="int-foot"><span class="badge">Not configured</span><span class="muted">disabled until a key is uploaded</span><div class="row" style="margin-left:auto"><button class="btn sm" disabled><i data-i="send"></i>Send test push</button><button class="btn sm primary account-only">Save <kbd>F9</kbd></button></div></div>
+            </div>
+
+            <div class="card">
+                <div class="int-head"><div class="int-logo"><i data-i="activity"></i></div><div class="grow" style="flex:1"><h2>Usage this month</h2><div class="t-sub">billed by your providers, not by BizDesk</div></div></div>
+                <dl class="dl" style="grid-template-columns:1fr auto">
+                    <dt>SMS sent</dt><dd>1,842 <span class="badge ok">98.6% delivered</span></dd>
+                    <dt>Emails sent</dt><dd>412 <span class="badge warn">6 failed</span></dd>
+                    <dt>Payment links</dt><dd>118 · ₹84,250 collected</dd>
+                    <dt>Push</dt><dd class="faint">—</dd>
+                </dl>
+                <a class="btn sm mt" href="#" data-keep>Delivery log</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane partner-only" data-pane-of="tab" data-pane="templates">
+        <div class="grid g-side-l">
+            <div class="card flush">
+                <div class="toolbar"><div class="seg" data-param="ttype"><button data-value="all" class="active">All</button><button data-value="docs">Documents</button><button data-value="email">Email</button><button data-value="sms">SMS</button></div></div>
+                <div class="list" style="padding:0 16px">
+                    <div class="list-item"><i data-i="receipt"></i><div class="grow"><div class="t-main">Tax invoice</div><div class="t-sub">A4 · per business</div></div><span class="badge brand">Customised</span></div>
+                    <div class="list-item"><i data-i="globe"></i><div class="grow"><div class="t-main">Commercial invoice</div><div class="t-sub">export · A4</div></div><span class="badge">Platform default</span></div>
+                    <div class="list-item"><i data-i="note"></i><div class="grow"><div class="t-main">Credit note</div><div class="t-sub">A5</div></div><span class="badge">Platform default</span></div>
+                    <div class="list-item"><i data-i="receipt"></i><div class="grow"><div class="t-main">Thermal receipt 80mm</div><div class="t-sub">City Tea House</div></div><span class="badge brand">Customised</span></div>
+                    <div class="list-item" style="background:rgba(124,92,255,.08);margin:0 -16px;padding-left:16px;padding-right:16px;box-shadow:inset 2px 0 0 var(--brand)"><i data-i="mail"></i><div class="grow"><div class="t-main">Payment link · email</div><div class="t-sub">editing</div></div><span class="badge brand">Customised</span></div>
+                    <div class="list-item"><i data-i="mail"></i><div class="grow"><div class="t-main">Invoice · email</div><div class="t-sub">PDF attached</div></div><span class="badge">Platform default</span></div>
+                    <div class="list-item"><i data-i="mail"></i><div class="grow"><div class="t-main">Due reminder · email</div></div><span class="badge">Platform default</span></div>
+                    <div class="list-item"><i data-i="phone"></i><div class="grow"><div class="t-main">Payment link · SMS</div><div class="t-sub">DLT template 1207…441</div></div><span class="badge brand">Customised</span></div>
+                    <div class="list-item"><i data-i="phone"></i><div class="grow"><div class="t-main">Invoice · SMS</div></div><span class="badge">Platform default</span></div>
+                    <div class="list-item"><i data-i="phone"></i><div class="grow"><div class="t-main">Credit note issued · SMS</div></div><span class="badge">Platform default</span></div>
+                    <div class="list-item"><i data-i="phone"></i><div class="grow"><div class="t-main">Due reminder · SMS</div></div><span class="badge">Platform default</span></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head"><h2>Payment link · email</h2><span class="badge brand">Customised</span><span class="t-sub">platform default updated 2 Dec — review</span>
+                    <div class="actions"><button class="btn sm" data-modal="#reset-modal"><i data-i="refresh"></i>Reset to default</button><button class="btn sm primary"><i data-i="check"></i>Save <kbd>F9</kbd></button></div></div>
+                <div class="tpl-edit">
+                    <div>
+                        <label>Placeholders</label>
+                        <div class="t-sub mb">click to insert</div>
+                        <div class="ph"><code>{{customer.name}}</code><span class="faint">Anita</span></div>
+                        <div class="ph"><code>{{customer.mobile}}</code></div>
+                        <div class="ph"><code>{{order.no}}</code></div>
+                        <div class="ph"><code>{{order.date}}</code></div>
+                        <div class="ph"><code>{{order.total}}</code></div>
+                        <div class="ph"><code>{{order.due}}</code></div>
+                        <div class="ph"><code>{{payment_link}}</code></div>
+                        <div class="ph"><code>{{link.expires}}</code></div>
+                        <div class="ph"><code>{{business.name}}</code></div>
+                        <div class="ph"><code>{{business.phone}}</code></div>
+                        <div class="ph"><code>{{credit.balance}}</code></div>
+                        <div class="t-sub mt">Unknown placeholders are rejected on save.</div>
+                    </div>
+                    <div>
+                        <div class="field"><label>Subject</label><input id="tpl-subject" value="Payment for {{order.no}} — {{business.name}}"></div>
+                        <div class="field"><label>Body</label><textarea id="tpl-body" rows="13" class="mono">Hi {{customer.name}},
+
+Thank you for shopping at {{business.name}}.
+Your order {{order.no}} dated {{order.date}} comes to ₹{{order.total}}; ₹{{order.due}} is due.
+
+Pay securely by UPI, card or netbanking:
+{{payment_link}}
+
+The link is valid till {{link.expires}}.
+Questions? Call us on {{business.phone}}.</textarea></div>
+                        <div class="row"><label class="check"><input type="checkbox" checked> Attach invoice PDF</label><span class="faint" style="margin-left:auto;font-size:12px">Version 3 · edited by Rakesh, 4 Dec</span></div>
+                    </div>
+                    <div>
+                        <div class="row between mb-s"><label style="margin:0">Live preview</label><span class="t-sub">sample: ORD/2026-27/2041</span></div>
+                        <div class="mail-prev mt-s">
+                            <div class="mh"><b>To:</b> Anita Verma &lt;anita.v@example.test&gt;<br><b>Subject:</b> <span id="pv-subject"></span></div>
+                            <div class="mb2"><span id="pv-body"></span><br><span class="pay">Pay ₹1,250.00</span></div>
+                        </div>
+                        <label class="mt">SMS version</label>
+                        <div class="bubble">Hi Anita, pay ₹1,250.00 for ORD/2026-27/2041 at Sharma Medicals: https://rzp.io/l/sm-2041-k9 -SHRMAG</div>
+                        <div class="t-sub mt-s">118 / 160 chars · 1 SMS</div>
+                        <button class="btn sm mt"><i data-i="send"></i>Send test to me</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane partner-only" data-pane-of="tab" data-pane="commission">
+        <div class="grid g-side" style="align-items:start">
+            <div class="card">
+                <div class="card-head"><h2><i data-i="lock"></i> Commission on orders</h2><span class="muted">internal · never on documents or customer screens</span></div>
+                <div class="field"><label>Who can set or edit commission on an order</label>
+                    <div class="list">
+                        <label class="list-item check"><input type="checkbox" checked disabled><span class="grow">Owner · partners</span><span class="t-sub">always</span></label>
+                        <label class="list-item check"><input type="checkbox" checked><span class="grow">Departments with “Can see money”</span><span class="t-sub">Accounts by default</span></label>
+                        <div class="list-item t-sub">Everyone else never sees or sets commission — the API drops it.</div>
+                    </div>
+                </div>
+                <label class="check mb"><input type="checkbox" class="switch" checked> Payable only after the order is fully paid</label>
+                <div class="field"><label>Default calculation helper</label><div class="seg" data-param="calc"><button data-value="fixed" class="active">Fixed ₹</button><button data-value="amount">% of order amount</button><button data-value="profit">% of profit</button></div><div class="hint">Only pre-selects the helper on the order; the saved value is always the ₹ amount.</div></div>
+                <button class="btn primary">Save <kbd>F9</kbd></button>
+            </div>
+            <div class="card">
+                <h3>Referrals</h3>
+                <div class="muted mt-s">“Referred by” on a customer is stored for information only (Reports → Referrals). It never creates a reward, credit note or commission.</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane partner-only" data-pane-of="tab" data-pane="notifications">
+        <div class="card flush">
+            <div class="card-head"><h2>Who gets told what</h2><span class="muted">SMS / email use your own providers (Integrations); push goes to your staff app</span></div>
+            <div class="table-wrap mt-s"><table class="matrix">
+                <thead>
+                    <tr><th rowspan="2">Event</th><th colspan="3" style="border-left:1px solid var(--line)">To customer</th><th colspan="3" style="border-left:1px solid var(--line)">To owner / staff</th><th rowspan="2">Template</th></tr>
+                    <tr><th style="border-left:1px solid var(--line)">SMS</th><th>Email</th><th>Push</th><th style="border-left:1px solid var(--line)">SMS</th><th>Email</th><th>Push</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td class="t-main">Order confirmed (invoice)</td><td style="border-left:1px solid var(--line)"><input type="checkbox" class="switch" checked></td><td><input type="checkbox" class="switch" checked></td><td class="faint">—</td><td style="border-left:1px solid var(--line)"><input type="checkbox" class="switch"></td><td><input type="checkbox" class="switch"></td><td><input type="checkbox" class="switch"></td><td><a href="settings.html?tab=templates" data-keep>Invoice</a></td></tr>
+                    <tr><td class="t-main">Payment received</td><td style="border-left:1px solid var(--line)"><input type="checkbox" class="switch" checked></td><td><input type="checkbox" class="switch"></td><td class="faint">—</td><td style="border-left:1px solid var(--line)"><input type="checkbox" class="switch"></td><td><input type="checkbox" class="switch"></td><td><input type="checkbox" class="switch" checked></td><td><a href="settings.html?tab=templates" data-keep>Receipt</a></td></tr>
+                    <tr><td class="t-main">Payment link created</td><td style="border-left:1px solid var(--line)"><input type="checkbox" class="switch" checked></td><td><input type="checkbox" class="switch" checked></td><td class="faint">—</td><td style="border-left:1px solid var(--line)" class="faint">—</td><td class="faint">—</td><td class="faint">—</td><td><a href="settings.html?tab=templates" data-keep>Payment link</a></td></tr>
+                    <tr><td class="t-main">Payment link paid</td><td style="border-left:1px solid var(--line)"><input type="checkbox" class="switch"></td><td><input type="checkbox" class="switch"></td><td class="faint">—</td><td style="border-left:1px solid var(--line)"><input type="checkbox" class="switch"></td><td><input type="checkbox" class="switch"></td><td><input type="checkbox" class="switch" checked></td><td class="faint">—</td></tr>
+                    <tr><td class="t-main">Credit note issued</td><td style="border-left:1px solid var(--line)"><input type="checkbox" class="switch" checked></td><td><input type="checkbox" class="switch"></td><td class="faint">—</td><td style="border-left:1px solid var(--line)" class="faint">—</td><td class="faint">—</td><td class="faint">—</td><td><a href="settings.html?tab=templates" data-keep>Credit note</a></td></tr>
+                    <tr><td class="t-main">Due reminder <span class="t-sub">every 7 days, max 3</span></td><td style="border-left:1px solid var(--line)"><input type="checkbox" class="switch" checked></td><td><input type="checkbox" class="switch" checked></td><td class="faint">—</td><td style="border-left:1px solid var(--line)" class="faint">—</td><td><input type="checkbox" class="switch" checked></td><td class="faint">—</td><td><a href="settings.html?tab=templates" data-keep>Due reminder</a></td></tr>
+                    <tr><td class="t-main">Low stock <span class="t-sub">daily 9 am digest</span></td><td style="border-left:1px solid var(--line)" class="faint">—</td><td class="faint">—</td><td class="faint">—</td><td style="border-left:1px solid var(--line)"><input type="checkbox" class="switch"></td><td><input type="checkbox" class="switch" checked></td><td><input type="checkbox" class="switch" checked></td><td class="faint">system</td></tr>
+                </tbody>
+            </table></div>
+            <div class="pager"><span>Owner contacts: 94140 22110 · rakesh@sharmagroup.example</span><button class="btn sm primary">Save <kbd>F9</kbd></button></div>
+        </div>
+    </section>
+
+    <section class="pane partner-only" data-pane-of="tab" data-pane="numbering">
+        <div class="card flush">
+            <div class="card-head"><h2>Document numbering</h2><span class="muted">tokens: {FY} {YYYY} {MM} {BIZ} · numbers never reused, gaps logged</span></div>
+            <div class="table-wrap mt-s"><table>
+                <thead><tr><th>Document</th><th>Scope</th><th>Prefix</th><th class="num">Padding</th><th class="num">Next no</th><th>Reset each FY</th><th>Preview</th></tr></thead>
+                <tbody>
+                    <tr><td class="t-main">Order</td><td>Client</td><td><input class="mono" value="ORD/{FY}/" style="width:150px"></td><td class="num"><input value="4" style="width:56px;text-align:right"></td><td class="num"><input value="2042" style="width:80px;text-align:right"></td><td><input type="checkbox" class="switch" checked></td><td class="mono">ORD/2026-27/2042</td></tr>
+                    <tr><td class="t-main">Tax invoice</td><td>Per business</td><td><input class="mono" value="{BIZ}/INV/{FY}/" style="width:150px"></td><td class="num"><input value="4" style="width:56px;text-align:right"></td><td class="num"><input value="2042" style="width:80px;text-align:right"></td><td><input type="checkbox" class="switch" checked></td><td class="mono">SM/INV/2026-27/2042</td></tr>
+                    <tr><td class="t-main">Commercial invoice</td><td>Per business</td><td><input class="mono" value="{BIZ}/EXP/{FY}/" style="width:150px"></td><td class="num"><input value="3" style="width:56px;text-align:right"></td><td class="num"><input value="1" style="width:80px;text-align:right"></td><td><input type="checkbox" class="switch" checked></td><td class="mono">SM/EXP/2026-27/001</td></tr>
+                    <tr><td class="t-main">Credit note</td><td>Client</td><td><input class="mono" value="CN/{FY}/" style="width:150px"></td><td class="num"><input value="4" style="width:56px;text-align:right"></td><td class="num"><input value="12" style="width:80px;text-align:right"></td><td><input type="checkbox" class="switch" checked></td><td class="mono">CN/2026-27/0012</td></tr>
+                    <tr><td class="t-main">Payment link</td><td>Client</td><td><input class="mono" value="PL-" style="width:150px"></td><td class="num"><input value="4" style="width:56px;text-align:right"></td><td class="num"><input value="49" style="width:80px;text-align:right"></td><td><input type="checkbox" class="switch"></td><td class="mono">PL-0049</td></tr>
+                    <tr><td class="t-main">Purchase</td><td>Client</td><td><input class="mono" value="PUR/{FY}/" style="width:150px"></td><td class="num"><input value="4" style="width:56px;text-align:right"></td><td class="num"><input value="389" style="width:80px;text-align:right"></td><td><input type="checkbox" class="switch" checked></td><td class="mono">PUR/2026-27/0389</td></tr>
+                </tbody>
+            </table></div>
+            <div class="pager"><span><i data-i="alert"></i> GST rule: invoice numbers max 16 characters, unique per FY per GSTIN.</span><button class="btn sm primary">Save numbering</button></div>
+        </div>
+    </section>
+
+    <section class="pane partner-only" data-pane-of="tab" data-pane="barcode">
+        <div class="grid g2">
+            <div class="card">
+                <div class="card-head"><h2><i data-i="tag"></i> Barcodes</h2></div>
+                <div class="field"><label>Format for products without a barcode</label>
+                    <div class="grid g2"><div class="addr selected" data-select="bc"><b>EAN-13 in-store</b><div class="t-sub">auto 2xxxxxxxxxxx · prefix 2 = never clashes with maker codes</div></div><div class="addr" data-select="bc"><b>Code 128 of SKU</b><div class="t-sub">e.g. SM-DOLO650-15</div></div></div></div>
+                <div class="form-grid">
+                    <div class="field"><label>Next in-store code</label><input class="mono" value="200000001428 7" readonly></div>
+                    <div class="field"><label>Scanner</label><input value="USB / Bluetooth (keyboard mode)" readonly><div class="hint">a scan anywhere in a sale adds the item</div></div>
+                    <div class="field"><label>Same code scanned twice</label><select><option>Add 1 to quantity</option><option>Add a new line</option></select></div>
+                    <div class="field"><label>Weighing-scale barcodes</label><select><option>Off</option><option>Prefix 21 · 5-digit PLU · weight in grams</option></select></div>
+                </div>
+                <div class="row"><span class="muted">Test:</span><div style="position:relative;flex:1"><input placeholder="Scan any item here to test…"><kbd style="position:absolute;right:10px;top:9px">F2</kbd></div></div>
+            </div>
+            <div class="card">
+                <div class="card-head"><h2><i data-i="receipt"></i> Labels</h2></div>
+                <div class="form-grid">
+                    <div class="field"><label>Label size</label><select><option>50 × 25 mm · thermal roll</option><option>A4 sheet · 65 labels (38 × 21 mm)</option></select></div>
+                    <div class="field"><label>Label printer</label><select><option>TSC TE244 (browser print)</option><option>System default</option></select></div>
+                    <div class="field full"><label>Fields on label</label><div class="row"><label class="check"><input type="checkbox" checked> Name</label><label class="check"><input type="checkbox" checked> MRP</label><label class="check"><input type="checkbox" checked> Selling price</label><label class="check"><input type="checkbox"> Batch / expiry</label><label class="check"><input type="checkbox"> Business name</label></div></div>
+                </div>
+                <div class="row" style="align-items:flex-start;gap:16px">
+                    <div style="width:190px;height:95px;background:#fff;color:#111;border-radius:6px;padding:6px 8px;font-size:10px;line-height:1.3;box-shadow:var(--shadow)">
+                        <b style="font-size:11px">Dolo 650 (15s)</b><br>MRP ₹34.50 · <b>₹32.00</b>
+                        <div style="height:34px;margin:4px 0 2px;background:repeating-linear-gradient(90deg,#111 0 2px,#fff 2px 3px,#111 3px 4px,#fff 4px 7px,#111 7px 8px,#fff 8px 10px)"></div>
+                        <div style="text-align:center;font-family:monospace;letter-spacing:2px">8901234567896</div>
+                    </div>
+                    <div class="t-sub">Preview at 50 × 25 mm. Print from Products → select → Print labels.</div>
+                </div>
+            </div>
+            <div class="card span2">
+                <div class="card-head"><h2><i data-i="file"></i> Receipts &amp; invoices</h2></div>
+                <div class="form-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+                    <div class="field"><label>Sharma Medicals</label><select><option>A4 tax invoice</option><option>80 mm thermal</option><option>58 mm thermal</option></select></div>
+                    <div class="field"><label>Sharma Electricals</label><select><option>A4 tax invoice</option><option>80 mm thermal</option></select></div>
+                    <div class="field"><label>City Tea House</label><select><option>58 mm thermal</option><option>80 mm thermal</option><option>A4 tax invoice</option></select></div>
+                    <div class="field"><label>Copies</label><select><option>1</option><option>2 (customer + office)</option></select></div>
+                </div>
+                <div class="row"><label class="check"><input type="checkbox" class="switch" checked> Auto-print on confirm (F9)</label><label class="check"><input type="checkbox" class="switch"> Open cash drawer on cash payment</label><button class="btn sm" style="margin-left:auto"><i data-i="receipt"></i>Print test page</button><button class="btn sm primary">Save <kbd>F9</kbd></button></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="security">
+        <div class="grid g2">
+            <div class="card">
+                <div class="card-head"><h2><i data-i="key"></i> Change password</h2></div>
+                <div class="field"><label>Current password</label><div class="eye"><input type="password" value="secretpass"><button type="button" data-eye><i data-i="eye"></i></button></div></div>
+                <div class="field"><label>New password</label><div class="eye"><input type="password"><button type="button" data-eye><i data-i="eye"></i></button></div><div class="hint">min 10 characters · not a breached password</div></div>
+                <div class="field"><label>Confirm new password</label><div class="eye"><input type="password"><button type="button" data-eye><i data-i="eye"></i></button></div></div>
+                <label class="check mb"><input type="checkbox" checked> Sign out all other sessions</label>
+                <button class="btn primary">Update password</button>
+            </div>
+            <div class="stack">
+                <div class="card">
+                    <div class="card-head"><h2><i data-i="shield"></i> 2-step verification</h2><input type="checkbox" class="switch" checked style="margin-left:auto"></div>
+                    <div class="muted">After the password, an OTP is sent to your mobile <b>94140 •••10</b>.</div>
+                    <div class="seg mt" data-param="otp"><button data-value="sms" class="active">SMS OTP</button><button data-value="email">Email OTP</button></div>
+                    <label class="check mt"><input type="checkbox" checked> Ask again on a new device only (trust for 30 days)</label>
+                </div>
+                <div class="card flush">
+                    <div class="card-head"><h2>Active sessions</h2><div class="actions"><button class="btn sm danger">Sign out others</button></div></div>
+                    <div class="list" style="padding:0 18px 8px">
+                        <div class="list-item"><i data-i="globe"></i><div class="grow"><b>Chrome · Ubuntu</b> <span class="badge ok">This device</span><div class="t-sub">Jaipur · 49.36.x.x · active now</div></div></div>
+                        <div class="list-item"><i data-i="phone"></i><div class="grow"><b>Android app · Samsung A54</b><div class="t-sub">Jaipur · 2 h ago</div></div><button class="btn sm ghost"><i data-i="logout"></i></button></div>
+                        <div class="list-item"><i data-i="globe"></i><div class="grow"><b>Edge · Windows (shop counter)</b><div class="t-sub">Jaipur · yesterday 9:40 pm</div></div><button class="btn sm ghost"><i data-i="logout"></i></button></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="modal-back" id="reset-modal" hidden>
+        <div class="modal">
+            <div class="row between mb"><h2>Reset to platform default?</h2><button class="btn sm ghost" data-close><kbd>Esc</kbd><i data-i="x"></i></button></div>
+            <p class="muted">Your customised “Payment link · email” (version 3) is archived and the platform default is used from now on. You can customise it again any time.</p>
+            <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Keep mine</button><button class="btn danger" data-close>Reset</button></div>
+        </div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Access: employees without Business settings access (every seeded department) keep only Profile and Security (own name, login, password, 2-step, sessions) — <code>/settings/*</code>, <code>/integrations/*</code> and <code>/templates/*</code> answer 403 for them; owner and partners also use Templates, Commission, Notifications, Numbering, Barcode &amp; printing and see integration status + send tests; Company and every integration key / setting (<code>PUT /integrations/*</code>, <code>PUT /settings/company</code>) are owner-only (403 for partners). API: <code>GET|PUT /api/v1/client/profile</code>, <code>GET|PUT /settings/company</code> (currency fixed INR, not writable), <code>GET|PUT /integrations/{sms|email|push|razorpay|phonepe}</code> + <code>POST /integrations/{type}/test</code> (secrets write-only: responses carry only <code>last4</code>, <code>enabled</code>, <code>last_test_at</code>, <code>last_test_status</code>), <code>GET /templates</code>, <code>GET|PUT|DELETE /templates/{key}</code> (DELETE = reset to platform default) and <code>POST /templates/{key}/preview</code> (server renders with sample order), <code>GET|PUT /settings/{commission|notifications|numbering|barcode-printing}</code> (commission + barcode-printing are sections of one client settings row), <code>PUT /profile/password</code>, <code>GET|DELETE /sessions</code>. Active tab in <code>?tab=</code>, provider pickers in <code>?sms= &amp;mail=</code>, template filter in <code>?ttype=</code>.</div>
+</main>
+<script>
+// Mockup-only live preview: renders the template with sample order data as you type.
+(() => {
+    const data = { 'customer.name': 'Anita', 'customer.mobile': '98765 43210', 'order.no': 'ORD/2026-27/2041', 'order.date': '7 Dec 2026', 'order.total': '1,250.00', 'order.due': '1,250.00', payment_link: 'https://rzp.io/l/sm-2041-k9', 'link.expires': '14 Dec 2026', 'business.name': 'Sharma Medicals', 'business.phone': '94140 22110', 'credit.balance': '600.00' };
+    const fill = (t) => t.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (m, k) => data[k] ?? m);
+    const render = () => { const s = document.getElementById('tpl-subject'), b = document.getElementById('tpl-body'); if (!s) return; document.getElementById('pv-subject').textContent = fill(s.value); document.getElementById('pv-body').textContent = fill(b.value); };
+    document.addEventListener('input', (e) => { if (e.target.id === 'tpl-subject' || e.target.id === 'tpl-body') render(); });
+    document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', () => setTimeout(render)) : setTimeout(render);
+})();
+</script>
+</body>
+</html>

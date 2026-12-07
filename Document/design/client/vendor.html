@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apex Pharma Distributors · Vendors · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+    .gw { display: flex; align-items: center; gap: 12px; }
+    .gw .logo { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; color: #fff; flex: none; }
+    .addr.disabled { opacity: .55; cursor: not-allowed; }
+    .btn kbd { background: transparent; color: inherit; border-color: currentColor; opacity: .7; }
+    td:first-child, td.mono { white-space: nowrap; }
+</style>
+</head>
+<body data-page="vendors">
+<main class="main">
+    <div class="page-head">
+        <div><div class="crumbs"><a href="vendors.html" data-keep>Vendors</a> / Apex Pharma Distributors</div>
+            <h1>Apex Pharma Distributors <span class="badge bad owner-only">₹8,400 overdue</span></h1>
+            <div class="sub">GSTIN 08AABCA7712P1ZQ · Rajasthan · 30-day terms · supplies Sharma Medicals</div></div>
+        <div class="actions">
+            <a class="btn" href="purchases.html?tab=new&amp;vendor=41" data-keep><i data-i="file"></i>New purchase</a>
+            <button class="btn" data-modal="#return"><i data-i="refresh"></i>Return to vendor</button>
+            <button class="btn primary owner-only" data-modal="#pay"><i data-i="wallet"></i>Pay vendor</button>
+        </div>
+    </div>
+
+    <div class="grid g4 mb owner-only">
+        <div class="card kpi"><div class="label">You owe <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></div><div class="value">₹45,920</div><div class="delta">3 unpaid bills</div></div>
+        <div class="card kpi"><div class="label">Overdue</div><div class="value down">₹8,400</div><div class="delta down">PUR/2026-27/0071 · 18 days late</div></div>
+        <div class="card kpi"><div class="label">Purchases FY</div><div class="value">₹6,82,400</div><div class="delta">41 bills · avg ₹16,644</div></div>
+        <div class="card kpi"><div class="label">Avg. pay time</div><div class="value">27 d</div><div class="delta up">within 30-day terms</div></div>
+    </div>
+
+    <div class="tabs" data-tabs="tab">
+        <button data-tab="overview">Overview</button>
+        <button data-tab="purchases">Purchases<span class="count">41</span></button>
+        <button data-tab="payments" class="owner-only">Payments <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></button>
+        <button data-tab="returns">Returns<span class="count">2 open</span></button>
+        <button data-tab="ledger" class="owner-only">Ledger <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></button>
+    </div>
+
+    <section class="pane" data-pane-of="tab" data-pane="overview">
+        <div class="grid g-side">
+            <div class="stack">
+                <div class="card">
+                    <div class="card-head"><h2>Details</h2><div class="actions"><button class="btn sm"><i data-i="edit"></i>Edit</button></div></div>
+                    <div class="grid g2">
+                        <dl class="dl"><dt>Contact</dt><dd>Mahesh Agarwal</dd><dt>Mobile</dt><dd>+91 98290 44120</dd><dt>Email</dt><dd>orders@apexpharma.in</dd><dt>Address</dt><dd>14 Chandpole Bazar, Jaipur, RJ 302001</dd></dl>
+                        <dl class="dl" style="align-content:start"><dt>Drug licence</dt><dd class="mono">RJ-JPR-20B-1180</dd><dt>Terms</dt><dd>30 days</dd><dt class="owner-only">UPI</dt><dd class="mono owner-only">apexpharma@okhdfc</dd><dt class="owner-only">Bank</dt><dd class="owner-only">HDFC ••••4471 · HDFC0001123</dd></dl>
+                    </div>
+                </div>
+                <div class="card flush owner-only">
+                    <div class="card-head"><h2>Unpaid bills <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></h2><div class="actions"><button class="btn sm primary" data-modal="#pay">Pay selected</button></div></div>
+                    <div class="table-wrap"><table>
+                        <thead><tr><th>Purchase</th><th>Vendor invoice</th><th>Due</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th></tr></thead>
+                        <tbody>
+                            <tr><td><a href="purchases.html?id=71" data-keep>PUR/2026-27/0071</a><div class="t-sub">20 Oct 2026</div></td><td class="mono">APD/4471</td><td><span class="badge bad">19 Nov · overdue</span></td><td class="num">₹47,880</td><td class="num">₹39,480</td><td class="num"><b>₹8,400</b></td></tr>
+                            <tr><td><a href="purchases.html?id=103" data-keep>PUR/2026-27/0103</a><div class="t-sub">17 Nov 2026</div></td><td class="mono">APD/4598</td><td><span class="badge warn">17 Dec</span></td><td class="num">₹19,680</td><td class="num">₹10,000</td><td class="num"><b>₹9,680</b></td></tr>
+                            <tr><td><a href="purchases.html?id=118" data-keep>PUR/2026-27/0118</a><div class="t-sub">2 Dec 2026</div></td><td class="mono">APD/4702</td><td><span class="badge">1 Jan 2027</span></td><td class="num">₹27,840</td><td class="num">₹0</td><td class="num"><b>₹27,840</b></td></tr>
+                        </tbody>
+                    </table></div>
+                </div>
+            </div>
+            <div class="stack">
+                <div class="card">
+                    <h3>Top products bought</h3>
+                    <div class="list mt-s">
+                        <div class="list-item"><div class="grow"><div class="t-main">Dolo 650 (15s)</div><div class="bar mt-s"><i style="width:88%"></i></div></div><span class="num">1,450</span></div>
+                        <div class="list-item"><div class="grow"><div class="t-main">Paracetamol 500 (10s)</div><div class="bar mt-s"><i style="width:70%"></i></div></div><span class="num">1,160</span></div>
+                        <div class="list-item"><div class="grow"><div class="t-main">Azithromycin 500 (3s)</div><div class="bar mt-s"><i style="width:32%"></i></div></div><span class="num">520</span></div>
+                    </div>
+                </div>
+                <div class="card owner-only">
+                    <h3>Purchase rate trend · Dolo 650 <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></h3>
+                    <dl class="dl mt-s" style="grid-template-columns:1fr auto"><dt>20 Oct</dt><dd class="num">₹21.00</dd><dt>2 Dec</dt><dd class="num down">₹22.00 (+4.8%)</dd><dt>MedLine (14 Nov)</dt><dd class="num">₹21.50</dd></dl>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="purchases">
+        <div class="alert info"><i data-i="layers"></i><div class="grow"><b>Without money access, people record quantities; the owner, a partner or Accounts fills the rates.</b> Anyone can receive goods from this vendor (warehouse, invoice no. / date, product, qty, batch, expiry); rates, GST amounts, other charges, totals and dues are only for people who can see money.</div></div>
+        <div class="card flush">
+            <div class="toolbar">
+                <div class="grow"><input data-url="pq" placeholder="Purchase or vendor invoice no…"></div>
+                <select data-url="pstatus" class="owner-only"><option value="">All</option><option value="unpaid">Unpaid</option><option value="partial">Partly paid</option><option value="paid">Paid</option></select>
+                <a class="btn sm primary" href="purchases.html?tab=new&amp;vendor=41" data-keep><i data-i="plus"></i>New purchase <kbd>Alt+N</kbd></a>
+            </div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Purchase</th><th>Invoice</th><th>Warehouse</th><th class="num">Items</th><th class="num owner-only">Other charges <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></th><th class="num owner-only">Total</th><th class="num owner-only">Balance</th><th class="owner-only">Payment</th></tr></thead>
+                <tbody>
+                    <tr><td><a href="purchases.html?id=118" data-keep>PUR/2026-27/0118</a><div class="t-sub">2 Dec 2026</div></td><td class="mono">APD/4702</td><td>Main godown</td><td class="num">12</td><td class="num">₹960</td><td class="num">₹27,840</td><td class="num">₹27,840</td><td><span class="badge bad">Unpaid</span></td></tr>
+                    <tr><td><a href="purchases.html?id=103" data-keep>PUR/2026-27/0103</a><div class="t-sub">17 Nov 2026</div></td><td class="mono">APD/4598</td><td>Main godown</td><td class="num">8</td><td class="num">₹420</td><td class="num">₹19,680</td><td class="num">₹9,680</td><td><span class="badge warn">Partial</span></td></tr>
+                    <tr><td><a href="purchases.html?id=71" data-keep>PUR/2026-27/0071</a><div class="t-sub">20 Oct 2026</div></td><td class="mono">APD/4471</td><td>Main godown</td><td class="num">17</td><td class="num">₹840</td><td class="num">₹47,880</td><td class="num">₹8,400</td><td><span class="badge warn">Partial · overdue</span></td></tr>
+                    <tr><td><a href="purchases.html?id=58" data-keep>PUR/2026-27/0058</a><div class="t-sub">29 Sep 2026</div></td><td class="mono">APD/4390</td><td>Main godown</td><td class="num">11</td><td class="num">₹600</td><td class="num">₹22,460</td><td class="num">₹0</td><td><span class="badge ok">Paid</span></td></tr>
+                </tbody>
+            </table></div>
+        </div>
+    </section>
+
+    <section class="pane owner-only" data-pane-of="tab" data-pane="payments">
+        <div class="card flush">
+            <div class="card-head"><h2>Payments made</h2><div class="actions"><button class="btn sm primary" data-modal="#pay"><i data-i="wallet"></i>Pay vendor</button></div></div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Payment</th><th>Date</th><th>Method</th><th>Reference</th><th>Against</th><th class="num">Amount</th><th>Status</th></tr></thead>
+                <tbody>
+                    <tr><td class="mono">VPY/2026-27/0061</td><td>28 Nov</td><td><span class="badge info">UPI</span></td><td class="mono">UTR 433218876102</td><td>PUR/2026-27/0103</td><td class="num">₹10,000</td><td><span class="badge ok">Paid</span></td></tr>
+                    <tr><td class="mono">VPY/2026-27/0054</td><td>18 Nov</td><td><span class="badge brand">Razorpay payout · IMPS</span></td><td class="mono">pout_P8x2KqLm41</td><td>PUR/2026-27/0071</td><td class="num">₹21,000</td><td><span class="badge ok">Processed</span></td></tr>
+                    <tr><td class="mono">VPY/2026-27/0047</td><td>5 Nov</td><td><span class="badge">Bank · NEFT</span></td><td class="mono">HDFCN52026110512</td><td>PUR/2026-27/0071</td><td class="num">₹18,480</td><td><span class="badge ok">Paid</span></td></tr>
+                    <tr><td class="mono">VPY/2026-27/0039</td><td>27 Oct</td><td><span class="badge">Cash</span></td><td>Voucher 0039 · Rakesh S.</td><td>PUR/2026-27/0058</td><td class="num">₹22,460</td><td><span class="badge ok">Paid</span></td></tr>
+                </tbody>
+            </table></div>
+        </div>
+    </section>
+
+    <section class="pane owner-only" data-pane-of="tab" data-pane="ledger">
+        <div class="card flush">
+            <div class="toolbar"><input type="date" data-url="from" value="2026-10-01" style="min-width:0"><input type="date" data-url="to" value="2026-12-07" style="min-width:0"><button class="btn sm" style="margin-left:auto"><i data-i="download"></i>Statement PDF</button></div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Date</th><th>Entry</th><th>Reference</th><th class="num">Bill (+)</th><th class="num">Paid (−)</th><th class="num">You owe</th></tr></thead>
+                <tbody>
+                    <tr><td>1 Oct</td><td class="t-sub">Balance brought forward</td><td></td><td class="num"></td><td class="num"></td><td class="num">₹0</td></tr>
+                    <tr><td>20 Oct</td><td>Purchase</td><td>PUR/2026-27/0071</td><td class="num">₹47,880</td><td class="num"></td><td class="num">₹47,880</td></tr>
+                    <tr><td>5 Nov</td><td>Payment · bank</td><td>VPY/2026-27/0047</td><td class="num"></td><td class="num">₹18,480</td><td class="num">₹29,400</td></tr>
+                    <tr><td>17 Nov</td><td>Purchase</td><td>PUR/2026-27/0103</td><td class="num">₹19,680</td><td class="num"></td><td class="num">₹49,080</td></tr>
+                    <tr><td>18 Nov</td><td>Payment · Razorpay payout</td><td>VPY/2026-27/0054</td><td class="num"></td><td class="num">₹21,000</td><td class="num">₹28,080</td></tr>
+                    <tr><td>28 Nov</td><td>Payment · UPI</td><td>VPY/2026-27/0061</td><td class="num"></td><td class="num">₹10,000</td><td class="num">₹18,080</td></tr>
+                    <tr><td>2 Dec</td><td>Purchase</td><td>PUR/2026-27/0118</td><td class="num">₹27,840</td><td class="num"></td><td class="num"><b>₹45,920</b></td></tr>
+                </tbody>
+            </table></div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="returns">
+        <div class="card mb">
+            <div class="row between"><b>Return flow</b><span class="t-sub">a return is a debit note to the vendor; stock leaves when it is sent</span></div>
+            <div class="steps mt-s" style="margin-bottom:0"><div class="done">1 · Requested</div><div class="done">2 · Sent (stock out)</div><div class="done">3 · Credited or refunded</div><div class="done">4 · Closed</div></div>
+        </div>
+        <div class="card flush">
+            <div class="toolbar">
+                <select data-url="rstatus"><option value="">Any status</option><option value="requested">Requested</option><option value="sent">Sent</option><option value="credited">Credited</option><option value="refunded">Refunded</option><option value="closed">Closed</option></select>
+                <button class="btn sm primary" style="margin-left:auto" data-modal="#return"><i data-i="refresh"></i>Return to vendor</button>
+            </div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Return</th><th>Against</th><th>Items</th><th>Reason</th><th class="num owner-only">Value <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></th><th class="owner-only">Settlement</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    <tr><td class="mono">PRT/2026-27/0007<div class="t-sub">7 Dec · Priya M.</div></td><td>PUR/2026-27/0071</td><td>Vitamin C 500 (30s) · V118 × 6</td><td><span class="badge warn">Near expiry</span></td><td class="num">₹824</td><td>Vendor credit</td><td><span class="badge">Requested</span></td><td class="num"><button class="btn sm">Mark sent</button></td></tr>
+                    <tr><td class="mono">PRT/2026-27/0006<div class="t-sub">4 Dec · Arjun S.</div></td><td>PUR/2026-27/0103</td><td>Azithromycin 500 (3s) × 10</td><td><span class="badge bad">Damaged in transit</span></td><td class="num">₹654</td><td>Vendor credit</td><td><span class="badge info">Sent · 6 Dec</span><div class="t-sub">awaiting their credit note</div></td><td class="num"><button class="btn sm owner-only">Record credit</button></td></tr>
+                    <tr><td class="mono">PRT/2026-27/0005<div class="t-sub">22 Nov · Rakesh S.</div></td><td>PUR/2026-27/0058</td><td>Cough syrup 100 ml · CS19 × 12</td><td><span class="badge warn">Near expiry</span></td><td class="num">₹996</td><td>Refund · cash</td><td><span class="badge ok">Refunded · closed</span><div class="t-sub">voucher 0042 · 25 Nov</div></td><td></td></tr>
+                </tbody>
+            </table></div>
+            <div class="pager owner-only">Credited returns reduce what you owe (ledger line “Return credit”); refunds come back as cash or bank and leave dues unchanged.</div>
+        </div>
+    </section>
+
+    <div class="modal-back" id="return" hidden>
+        <div class="modal" style="width:min(760px,100%)">
+            <div class="row between mb"><h2><i data-i="refresh"></i> Return to Apex Pharma Distributors <span class="badge">PRT/2026-27/0008</span></h2><button class="btn sm ghost" data-close><i data-i="x"></i></button></div>
+            <div class="form-grid">
+                <div class="field"><label>Against purchase</label><select><option>PUR/2026-27/0118 · 2 Dec</option><option>PUR/2026-27/0103 · 17 Nov</option><option>PUR/2026-27/0071 · 20 Oct</option></select></div>
+                <div class="field"><label>Take stock out of</label><select><option>Main godown</option><option>Shop counter</option></select></div>
+            </div>
+            <div class="card" style="padding:0;margin-bottom:14px"><div class="table-wrap"><table>
+                <thead><tr><th>Product · batch</th><th class="num">Received</th><th class="num">Return qty</th><th>Reason</th><th class="num owner-only">Value <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></th></tr></thead>
+                <tbody>
+                    <tr><td>Dolo 650 (15s) · B2391</td><td class="num">100</td><td class="num"><input value="5" style="width:64px;text-align:right"></td><td><select style="padding:5px 8px"><option>Damaged</option><option>Near expiry</option><option>Wrong item</option><option>Excess supplied</option></select></td><td class="num">₹123.20</td></tr>
+                </tbody>
+            </table></div><div style="position:relative;padding:10px 12px"><input placeholder="Scan or type barcode / SKU to add a line" style="padding-right:46px"><kbd style="position:absolute;right:22px;top:19px">F2</kbd></div></div>
+            <div class="owner-only"><label>Settlement</label>
+            <div class="seg mb" data-param="settle"><button data-value="credit" class="active">Vendor credit (reduce dues)</button><button data-value="cash">Refund · cash</button><button data-value="bank">Refund · bank transfer</button></div></div>
+            <div class="t-sub mb owner-only">Value = bill price + GST (₹22.00 × 5 = ₹110.00 + 12%). Stock leaves at the batch’s landed cost when marked <b>Sent</b>; product average cost is unchanged.</div>
+            <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel <kbd>Esc</kbd></button><button class="btn" data-close>Save as requested</button><button class="btn primary" data-close><i data-i="send"></i>Mark sent <kbd>F9</kbd></button></div>
+        </div>
+    </div>
+
+    <div class="modal-back owner-only" id="pay" hidden>
+        <div class="modal" style="width:min(760px,100%)">
+            <div class="row between mb"><h2><i data-i="wallet"></i> Pay Apex Pharma Distributors</h2><button class="btn sm ghost" data-close title="Esc"><i data-i="x"></i></button></div>
+
+            <label>Against which purchases</label>
+            <div class="card" style="padding:0;margin-bottom:14px"><div class="table-wrap"><table>
+                <thead><tr><th style="width:30px"></th><th>Purchase</th><th>Due</th><th class="num">Balance</th><th class="num">Pay now</th></tr></thead>
+                <tbody>
+                    <tr><td><input type="checkbox" checked></td><td>PUR/2026-27/0071</td><td class="down">overdue 18 d</td><td class="num">₹8,400</td><td class="num"><input value="8,400" style="width:110px;text-align:right"></td></tr>
+                    <tr><td><input type="checkbox" checked></td><td>PUR/2026-27/0103</td><td>17 Dec</td><td class="num">₹9,680</td><td class="num"><input value="9,680" style="width:110px;text-align:right"></td></tr>
+                    <tr><td><input type="checkbox"></td><td>PUR/2026-27/0118</td><td>1 Jan 2027</td><td class="num">₹27,840</td><td class="num"><input value="0" style="width:110px;text-align:right"></td></tr>
+                </tbody>
+            </table></div></div>
+            <div class="form-grid">
+                <div class="field"><label>Amount</label><div class="input-group"><span class="addon">₹</span><input value="18,080" style="flex:1;min-width:0;font-weight:700"></div><div class="hint">Oldest bills first; anything extra stays as an advance</div></div>
+                <div class="field"><label>Date</label><input type="date" value="2026-12-07"></div>
+            </div>
+
+            <label>Method</label>
+            <div class="tabs" data-tabs="method" style="margin-bottom:14px"><button data-tab="cash"><i data-i="rupee"></i> Cash</button><button data-tab="upi"><i data-i="phone"></i> UPI</button><button data-tab="bank"><i data-i="building"></i> Bank transfer</button><button data-tab="gateway"><i data-i="zap"></i> Gateway payout</button></div>
+
+            <section class="pane" data-pane-of="method" data-pane="cash">
+                <div class="form-grid"><div class="field"><label>Paid from</label><select><option>Shop counter cash drawer (₹21,400)</option><option>Owner’s cash</option></select></div><div class="field"><label>Handed to</label><input value="Mahesh Agarwal"></div></div>
+                <div class="t-sub">Prints a cash payment voucher for the vendor’s signature.</div>
+            </section>
+            <section class="pane" data-pane-of="method" data-pane="upi">
+                <div class="form-grid"><div class="field"><label>Vendor UPI ID</label><input class="mono" value="apexpharma@okhdfc" readonly></div><div class="field"><label>UTR / reference (after paying in your UPI app)</label><input class="mono" placeholder="12-digit UTR"></div></div>
+            </section>
+            <section class="pane" data-pane-of="method" data-pane="bank">
+                <div class="form-grid"><div class="field"><label>From account</label><select><option>HDFC current ••••2210</option><option>SBI current ••••8813</option></select></div><div class="field"><label>Mode</label><select><option>NEFT</option><option>IMPS</option><option>RTGS</option></select></div><div class="field"><label>To</label><input value="HDFC ••••4471 · HDFC0001123" readonly></div><div class="field"><label>UTR / reference</label><input class="mono"></div></div>
+            </section>
+            <section class="pane" data-pane-of="method" data-pane="gateway">
+                <div class="grid g2 mb">
+                    <div class="addr selected" data-select="gw"><div class="gw"><span class="logo" style="background:#2b6cff">R</span><div><b>RazorpayX Payouts</b><div class="t-sub">Connected · balance ₹1,24,500</div></div><span class="badge ok" style="margin-left:auto">Ready</span></div></div>
+                    <div class="addr disabled"><div class="gw"><span class="logo" style="background:#5f259f">P</span><div><b>PhonePe Payouts</b><div class="t-sub">Not configured</div></div><a class="btn sm" style="margin-left:auto" href="settings.html?tab=integrations" data-keep>Set up</a></div></div>
+                </div>
+                <div class="form-grid">
+                    <div class="field"><label>Send to</label><select><option>Bank HDFC ••••4471 (IMPS)</option><option>UPI apexpharma@okhdfc</option></select></div>
+                    <div class="field"><label>Narration</label><input value="Sharma Medicals PUR 0071 0103"></div>
+                </div>
+                <div class="alert info" style="margin:0"><i data-i="shield"></i><div class="grow">Paid from <b>your own</b> RazorpayX account (keys in Settings → Integrations). Fee ≈ ₹5.90 + GST. The payment shows “Processing” until Razorpay’s webhook confirms, then the bills are marked paid; a failed payout reopens them.</div></div>
+            </section>
+
+            <div class="field mt"><label>Note</label><input placeholder="Optional"></div>
+            <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel <kbd>Esc</kbd></button><button class="btn primary"><i data-i="check"></i>Pay ₹18,080 <kbd>F9</kbd></button></div>
+        </div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Access: everyone with that area sees the vendor and receives goods; dues, rates, payments and the ledger are only for people who can see money. Returns: <code>GET /vendors/{id}/returns?status=</code>, <code>POST /purchase-returns</code> {purchase_id, warehouse_id, lines, settlement: credit|cash|bank}, <code>POST /purchase-returns/{id}/send</code> (stock out, one movement per line), <code>/credit</code> {vendor_credit_note_no, amount} or <code>/refund</code> {method, reference}, then <code>/close</code>; status requested → sent → credited | refunded → closed. Without <code>canSeeMoney</code>, responses omit vendor <code>balance</code> / overdue / <code>purchases_fy</code>, UPI and bank details, purchase <code>other_charges</code>, <code>total</code>, <code>balance</code> and payment status, return <code>value</code> and settlement; <code>/payments</code>, <code>/ledger</code> and <code>/credit</code> / <code>/refund</code> answer 403. People without money access create goods receipts against the vendor; a money viewer (owner, partner, Accounts) fills rates. Tab in <code>?tab=</code>, payment method in <code>?method=</code>, filters <code>?pq ?pstatus ?from ?to</code>. API: <code>GET /api/v1/client/vendors/{id}</code> (details + unpaid bills), <code>/vendors/{id}/purchases</code>, <code>/vendors/{id}/payments</code>, <code>/vendors/{id}/ledger?from=&amp;to=</code>. Pay: <code>POST /api/v1/client/vendors/{id}/payments</code> {amount, date, method: cash|upi|bank|gateway, gateway?: razorpayx|phonepe, allocations: [{purchase_id, amount}], reference?, note?} with an <code>Idempotency-Key</code> header. Gateway payouts are queued, call the client’s own configured gateway (credentials encrypted per client, never the platform’s) and settle from its webhook; cash / UPI / bank are recorded immediately. F9 confirms, Esc closes.</div>
+</main>
+</body>
+</html>

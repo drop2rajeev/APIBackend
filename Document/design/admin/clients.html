@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clients · BizDesk Admin</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+</head>
+<body data-app="admin" data-page="clients">
+<main class="main">
+    <div class="page-head">
+        <div><div class="crumbs">Customers / Clients</div><h1>Clients <span class="badge">1,186</span></h1><div class="sub">A client is the paying account; it owns one or more businesses.</div></div>
+        <div class="actions"><button class="btn"><i data-i="download"></i>Export CSV</button></div>
+    </div>
+
+    <div class="grid g4 mb">
+        <div class="card kpi"><div class="label">Active</div><div class="value">1,171</div><div class="delta">912 with a paid business</div></div>
+        <div class="card kpi"><div class="label">Suspended</div><div class="value">15</div><div class="delta down">2 this month</div></div>
+        <div class="card kpi"><div class="label">Email not verified</div><div class="value">64</div><div class="delta">cannot use the API yet</div></div>
+        <div class="card kpi"><div class="label">Trial used</div><div class="value">1,043</div><div class="delta">once per client, first business only</div></div>
+    </div>
+
+    <div class="card flush">
+        <div class="toolbar">
+            <div class="seg" data-param="status"><button data-value="all" class="active">All</button><button data-value="active">Active</button><button data-value="suspended">Suspended</button></div>
+            <select data-url="plan"><option value="">Any plan</option><option value="base">Has Base</option><option value="silver">Has Silver</option><option value="platinum">Has Platinum</option><option value="none">No paid plan</option></select>
+            <select data-url="trial"><option value="">Trial: any</option><option value="on">On trial now</option><option value="used">Trial used</option><option value="never">Never trialled</option></select>
+            <select data-url="verified"><option value="">Email: any</option><option value="yes">Verified</option><option value="no">Not verified</option></select>
+            <div class="grow"><input data-url="q" placeholder="Search client, owner, email, mobile or GSTIN…"></div>
+        </div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Client</th><th>Owner</th><th>Email</th><th class="num">Businesses</th><th>Plan mix</th><th class="num">Revenue (LTV)</th><th>Joined</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                <tr><td><a class="t-main" href="client.html?id=101">Sharma Group</a><div class="t-sub">GSTIN 08AAACS1234F1Z5 · Jaipur, RJ</div></td><td>Rakesh Sharma<div class="t-sub">+91 98290 •••12</div></td><td><span class="badge ok"><i data-i="check"></i>Verified</span></td><td class="num">3</td><td><div class="row" style="gap:4px"><span class="badge ok">Silver</span><span class="badge">Base</span><span class="badge warn">Trial</span></div></td><td class="num">₹18,446</td><td>14 Mar 2025</td><td><span class="badge ok">Active</span></td><td class="num"><a class="btn sm ghost" href="client.html?id=101"><i data-i="arrow"></i></a></td></tr>
+                <tr><td><a class="t-main" href="client.html?id=102">Gupta Furnitures</a><div class="t-sub">GSTIN 08AAGFG8821K1ZQ · Kota, RJ</div></td><td>Sunil Gupta<div class="t-sub">+91 94140 •••77</div></td><td><span class="badge ok"><i data-i="check"></i>Verified</span></td><td class="num">2</td><td><div class="row" style="gap:4px"><span class="badge brand">Platinum ×2</span></div></td><td class="num">₹71,964</td><td>2 Jun 2024</td><td><span class="badge ok">Active</span></td><td class="num"><a class="btn sm ghost" href="client.html?id=102"><i data-i="arrow"></i></a></td></tr>
+                <tr><td><a class="t-main" href="client.html?id=919">Patel Tea Co.</a><div class="t-sub">GSTIN 24AAJFP5512C1Z2 · Ahmedabad, GJ</div></td><td>Hitesh Patel<div class="t-sub">+91 99250 •••41</div></td><td><span class="badge ok"><i data-i="check"></i>Verified</span></td><td class="num">1</td><td><span class="badge ok">Silver</span></td><td class="num">₹5,999</td><td>7 Dec 2026</td><td><span class="badge ok">Active</span></td><td class="num"><a class="btn sm ghost" href="client.html?id=919"><i data-i="arrow"></i></a></td></tr>
+                <tr><td><a class="t-main" href="client.html?id=921">Joshi Opticals</a><div class="t-sub">no GSTIN · Pune, MH</div></td><td>Neha Joshi<div class="t-sub">+91 90110 •••08</div></td><td><span class="badge ok"><i data-i="check"></i>Verified</span></td><td class="num">1</td><td><span class="badge warn">Trial · 29 d</span></td><td class="num faint">₹0</td><td>7 Dec 2026</td><td><span class="badge ok">Active</span></td><td class="num"><a class="btn sm ghost" href="client.html?id=921"><i data-i="arrow"></i></a></td></tr>
+                <tr><td><a class="t-main" href="client.html?id=920">Khan Mobile Point</a><div class="t-sub">no GSTIN · Lucknow, UP</div></td><td>Imran Khan<div class="t-sub">+91 98390 •••65</div></td><td><span class="badge">Not verified</span> <a href="#" class="t-sub">Resend</a></td><td class="num faint">0</td><td><span class="faint">—</span></td><td class="num faint">₹0</td><td>7 Dec 2026</td><td><span class="badge ok">Active</span></td><td class="num"><a class="btn sm ghost" href="client.html?id=920"><i data-i="arrow"></i></a></td></tr>
+                <tr><td><a class="t-main" href="client.html?id=377">Verma Stores</a><div class="t-sub">GSTIN 09AAKFV3381P1Z9 · Kanpur, UP</div></td><td>Anil Verma<div class="t-sub">+91 94150 •••90</div></td><td><span class="badge ok"><i data-i="check"></i>Verified</span></td><td class="num">1</td><td><span class="badge">Base</span></td><td class="num">₹3,992</td><td>19 Aug 2025</td><td><span class="badge ok">Active</span></td><td class="num"><a class="btn sm ghost" href="client.html?id=377"><i data-i="arrow"></i></a></td></tr>
+                <tr><td><a class="t-main" href="client.html?id=244">Singh Auto Parts</a><div class="t-sub">GSTIN 03AAPFS7710L1Z1 · Ludhiana, PB</div></td><td>Gurpreet Singh<div class="t-sub">+91 98140 •••23</div></td><td><span class="badge ok"><i data-i="check"></i>Verified</span></td><td class="num">2</td><td><div class="row" style="gap:4px"><span class="badge bad">Expired ×2</span></div></td><td class="num">₹11,980</td><td>5 Jan 2025</td><td><span class="badge bad">Suspended</span><div class="t-sub">chargeback · 2 Dec</div></td><td class="num"><a class="btn sm ghost" href="client.html?id=244"><i data-i="arrow"></i></a></td></tr>
+            </tbody>
+        </table></div>
+        <div class="pager">Showing 1–25 of 1,186 · sorted by joined, newest first<button class="btn sm">Previous</button><button class="btn sm">Next</button></div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> GET /admin/clients → <code>admin.clients.index</code>. Reads <code>clients</code> ⨝ <code>users</code> (owner, <code>email_verified_at</code>), counts <code>businesses</code>, current plan per business from <code>subscriptions</code>, LTV = sum of paid <code>subscription_payments</code> (aggregated in one grouped query, 25 per page). URL state: <code>?status=</code> <code>?plan=</code> <code>?trial=</code> <code>?verified=</code> <code>?q=</code> <code>?page=</code>. Owner mobile is masked in the list.</div>
+</main>
+</body>
+</html>

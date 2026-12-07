@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tax invoice SM/INV/2026-27/2041 · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+.print-bar { position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; align-items: center; padding: 12px 24px; background: color-mix(in srgb, var(--bg) 85%, transparent); border-bottom: 1px solid var(--line); backdrop-filter: blur(12px); }
+.paper { width: 210mm; min-height: 297mm; margin: 24px auto; padding: 14mm 14mm 12mm; background: #fff; color: #1b1f2e; box-shadow: 0 10px 40px rgba(0, 0, 0, .35); border-radius: 4px; font-size: 12px; line-height: 1.45; color-scheme: light; }
+.paper * { border-color: #d9dce6; }
+.paper h1 { font-size: 20px; color: #1b1f2e; }
+.paper .muted, .paper small { color: #5f667d; }
+.paper table { border-collapse: collapse; width: 100%; }
+.paper th { color: #3c4257; font-size: 10.5px; background: #f3f4f8; padding: 6px 8px; border: 1px solid #d9dce6; text-transform: uppercase; letter-spacing: .03em; }
+.paper td { padding: 6px 8px; border: 1px solid #d9dce6; vertical-align: top; }
+.paper tbody tr:hover td { background: none; }
+.paper .num { text-align: right; }
+.inv-head { display: flex; justify-content: space-between; gap: 20px; padding-bottom: 12px; border-bottom: 2px solid #1b1f2e; }
+.logo { width: 46px; height: 46px; border-radius: 10px; background: linear-gradient(135deg, #7c5cff, #22d3ee); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 20px; }
+.parties { display: grid; grid-template-columns: 1fr 1fr 1fr; border: 1px solid #d9dce6; border-top: 0; }
+.parties > div { padding: 8px 10px; } .parties > div + div { border-left: 1px solid #d9dce6; }
+.lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #7a8098; margin-bottom: 3px; }
+.qr { width: 104px; height: 104px; word-break: break-all; border: 1.5px dashed #9aa0b5; display: grid; place-items: center; text-align: center; font-size: 10px; color: #7a8098; background: repeating-linear-gradient(45deg, #f6f7fb 0 6px, #fff 6px 12px); }
+.totals td { border: 0; padding: 3px 0; } .totals .grand td { border-top: 2px solid #1b1f2e; padding-top: 6px; font-size: 15px; font-weight: 800; }
+.stamp { display: inline-block; border: 2px solid #16a34a; color: #16a34a; border-radius: 6px; padding: 2px 10px; font-weight: 800; letter-spacing: .1em; transform: rotate(-6deg); }
+@media print { .print-bar, .design-note { display: none; } body { background: #fff !important; } .paper { margin: 0; box-shadow: none; border-radius: 0; } }
+</style>
+</head>
+<body data-layout="bare">
+<div class="print-bar">
+    <a class="btn sm ghost" href="order.html?id=2041&amp;tab=documents" data-keep><i data-i="arrow"></i>Back to order</a>
+    <div class="seg" data-param="type"><button data-value="tax" class="active">Tax invoice</button><button data-value="commercial">Commercial invoice</button></div>
+    <span class="badge brand">Template: Sharma A4 with QR · Customised</span>
+    <div class="row" style="margin-left:auto">
+        <button class="btn sm"><i data-i="send"></i>Send</button>
+        <button class="btn sm"><i data-i="download"></i>PDF</button>
+        <button class="btn sm primary" data-print><i data-i="receipt"></i>Print</button>
+    </div>
+</div>
+
+<div class="paper">
+    <div class="inv-head">
+        <div class="row" style="align-items:flex-start;gap:12px;flex-wrap:nowrap">
+            <div class="logo">S</div>
+            <div>
+                <h1>Sharma Medicals</h1>
+                <div>Shop 4, Raja Park Main Road, Jaipur, Rajasthan 302004</div>
+                <div>+91 94140 22110 · sharmamedicals@example.test</div>
+                <div><b>GSTIN</b> 08ABCPS1234K1Z5 · <b>PAN</b> ABCPS1234K · DL No RJ-JPR-20B-1142</div>
+            </div>
+        </div>
+        <div style="text-align:right">
+            <div style="font-size:18px;font-weight:800;letter-spacing:.04em">TAX INVOICE</div>
+            <small>Original for recipient</small>
+            <table style="margin-top:8px;width:auto;margin-left:auto;white-space:nowrap">
+                <tr><td class="muted" style="border:0;padding:1px 8px">Invoice no</td><td style="border:0;padding:1px 0"><b>SM/INV/2026-27/2041</b></td></tr>
+                <tr><td class="muted" style="border:0;padding:1px 8px">Date</td><td style="border:0;padding:1px 0">07-12-2026 10:42</td></tr>
+                <tr><td class="muted" style="border:0;padding:1px 8px">Order</td><td style="border:0;padding:1px 0">ORD/2026-27/2041</td></tr>
+                <tr><td class="muted" style="border:0;padding:1px 8px">Place of supply</td><td style="border:0;padding:1px 0">Rajasthan (08)</td></tr>
+            </table>
+        </div>
+    </div>
+
+    <div class="parties" style="margin-top:10px;border-top:1px solid #d9dce6">
+        <div><div class="lbl">Billed to</div><b>Anita Verma</b><br>B-14, Shanti Nagar<br>Jaipur, Rajasthan (08) 302001<br>+91 98765 43210<br><span class="muted">GSTIN: Unregistered (B2C)</span></div>
+        <div><div class="lbl">Shipped to</div><b>Anita Verma · Clinic</b><br>12 MI Road<br>Jaipur, Rajasthan (08) 302005<br>+91 98765 43210</div>
+        <div><div class="lbl">Details</div>Payment: <b>Paid</b><br>Reverse charge: No<br>Sold by: Rakesh Sharma</div>
+    </div>
+
+    <table style="margin-top:10px">
+        <thead><tr><th>#</th><th style="text-align:left">Item</th><th>HSN</th><th>Batch / Exp</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Taxable</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">Amount</th></tr></thead>
+        <tbody>
+            <tr><td>1</td><td><b>Dolo 650 (15s)</b></td><td>3004</td><td>B2391 · 03/27</td><td class="num">4 strip</td><td class="num">28.57</td><td class="num">114.29</td><td class="num">6.86<br><small>6%</small></td><td class="num">6.85<br><small>6%</small></td><td class="num">128.00</td></tr>
+            <tr><td>2</td><td><b>Vitamin C 500 (30s)</b></td><td>2936</td><td>V118 · 11/27</td><td class="num">2 bottle</td><td class="num">152.54</td><td class="num">305.08</td><td class="num">27.46<br><small>9%</small></td><td class="num">27.46<br><small>9%</small></td><td class="num">360.00</td></tr>
+            <tr><td>3</td><td><b>Accu-Chek Active strips (50)</b></td><td>9027</td><td>AC09 · 06/27</td><td class="num">1 box</td><td class="num">535.71</td><td class="num">535.71</td><td class="num">32.14<br><small>6%</small></td><td class="num">32.15<br><small>6%</small></td><td class="num">600.00</td></tr>
+            <tr><td>4</td><td><b>Digital thermometer</b></td><td>9025</td><td>—</td><td class="num">1 pc</td><td class="num">137.29</td><td class="num">137.29</td><td class="num">12.36<br><small>9%</small></td><td class="num">12.35<br><small>9%</small></td><td class="num">162.00</td></tr>
+            <tr><td colspan="4"><b>Total</b></td><td class="num"><b>8</b></td><td></td><td class="num"><b>1,092.37</b></td><td class="num"><b>78.82</b></td><td class="num"><b>78.81</b></td><td class="num"><b>1,250.00</b></td></tr>
+        </tbody>
+    </table>
+
+    <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:16px;margin-top:12px">
+        <div>
+            <div class="lbl">HSN / SAC summary</div>
+            <table>
+                <thead><tr><th>HSN</th><th class="num">Taxable</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">Total tax</th></tr></thead>
+                <tbody>
+                    <tr><td>3004 @12%</td><td class="num">114.29</td><td class="num">6.86</td><td class="num">6.85</td><td class="num">13.71</td></tr>
+                    <tr><td>2936 @18%</td><td class="num">305.08</td><td class="num">27.46</td><td class="num">27.46</td><td class="num">54.92</td></tr>
+                    <tr><td>9027 @12%</td><td class="num">535.71</td><td class="num">32.14</td><td class="num">32.15</td><td class="num">64.29</td></tr>
+                    <tr><td>9025 @18%</td><td class="num">137.29</td><td class="num">12.36</td><td class="num">12.35</td><td class="num">24.71</td></tr>
+                </tbody>
+            </table>
+            <div style="margin-top:10px"><div class="lbl">Amount in words</div><b>Indian Rupees One Thousand Two Hundred Fifty Only</b></div>
+        </div>
+        <div>
+            <table class="totals">
+                <tr><td>Taxable value</td><td class="num">₹1,092.37</td></tr>
+                <tr><td>CGST</td><td class="num">₹78.82</td></tr>
+                <tr><td>SGST</td><td class="num">₹78.81</td></tr>
+                <tr><td>Delivery charge <span class="muted">(free above ₹999)</span></td><td class="num">₹0.00</td></tr>
+                <tr><td>Round off</td><td class="num">₹0.00</td></tr>
+                <tr class="grand"><td>Invoice total</td><td class="num">₹1,250.00</td></tr>
+                <tr><td class="muted">Credit note CN/2026-27/0004</td><td class="num muted">−₹200.00</td></tr>
+                <tr><td class="muted">Paid · Razorpay UPI (PL-0042)</td><td class="num muted">−₹1,050.00</td></tr>
+                <tr><td><b>Balance due</b></td><td class="num"><b>₹0.00</b></td></tr>
+            </table>
+            <div style="text-align:right;margin-top:8px"><span class="stamp">PAID</span></div>
+        </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:auto 1fr auto;gap:16px;margin-top:16px;padding-top:12px;border-top:1px solid #d9dce6;align-items:end">
+        <div class="row" style="align-items:flex-end;gap:10px">
+            <div class="qr">UPI QR<br>sharmamed@okhdfc<br>₹ due</div>
+            <div><div class="lbl">Bank</div>HDFC Bank · A/c 5010 0234 8812<br>IFSC HDFC0001234</div>
+        </div>
+        <div><div class="lbl">Terms</div>1. Goods once sold will be taken back within 7 days with bill (medicines unopened).<br>2. Returns are settled as a credit note, usable on your next purchase.<br>3. Subject to Jaipur jurisdiction.</div>
+        <div style="text-align:center;min-width:150px"><div style="height:40px"></div><div style="border-top:1px solid #1b1f2e;padding-top:4px">For Sharma Medicals<br><small>Authorised signatory</small></div></div>
+    </div>
+    <div style="text-align:center;margin-top:14px;font-size:10.5px;color:#7a8098">Thank you for shopping with us · This is a computer-generated invoice · Generated by BizDesk on 07-12-2026</div>
+</div>
+
+<div class="design-note" style="width:210mm;margin:0 auto 24px"><b>Design note.</b> Access: identical for everyone. Rendered server-side from the <b>order snapshot</b> only (seller GSTIN, buyer billing / shipping, item name / HSN / unit as at order time) through the business’s <code>tax_invoice</code> template: <code>GET /api/v1/client/orders/2041/documents/tax-invoice?format=html|pdf</code>. <code>?type=commercial</code> switches to the commercial (export) invoice template (IGST / LUT, currency, port, incoterms). Intra-state → CGST + SGST split per HSN; inter-state → IGST. Always printed on white paper, whatever the app theme. Same for everyone: the document carries only selling prices and taxes, never unit_cost, margin or commission.</div>
+</body>
+</html>

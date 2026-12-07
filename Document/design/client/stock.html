@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+    input.switch[type=checkbox] { width: 38px; } /* design.css: input[type=checkbox] width:auto beats .switch */
+    .btn kbd { background: transparent; color: inherit; border-color: currentColor; opacity: .7; }
+    .scan { position: relative; flex: 1; min-width: 240px; }
+    .toolbar .scan input { width: 100%; }
+    .scan input { padding-left: 40px; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(124, 92, 255, .12); }
+    .scan svg { position: absolute; left: 12px; top: 11px; color: var(--brand); }
+    .scan kbd { position: absolute; right: 10px; top: 10px; }
+    .big-scan input { height: 52px; font-size: 16px; } .big-scan svg { top: 17px; } .big-scan kbd { top: 16px; }
+    .wh-card .bar { margin-top: 10px; }
+    .wh-card.selected { border-color: var(--brand); box-shadow: var(--glow); }
+    .flow { display: grid; grid-template-columns: 1fr 44px 1fr; gap: 10px; align-items: end; }
+    .flow .mid { display: grid; place-items: center; height: 40px; color: var(--brand); }
+</style>
+</head>
+<body data-page="stock">
+<main class="main">
+    <div class="page-head">
+        <div><h1>Stock</h1><div class="sub">Sharma Medicals · 2 warehouses<span class="owner-only"> · values at real cost <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></span></div></div>
+        <div class="actions">
+            <a class="btn" href="stock.html?tab=count" data-keep><i data-i="grid"></i>Stock take</a>
+            <button class="btn" data-modal="#adjust"><i data-i="edit"></i>Adjust stock</button>
+            <button class="btn"><i data-i="download"></i>Stock report</button>
+            <a class="btn primary" href="purchases.html?tab=new" data-keep><i data-i="plus"></i>New purchase <kbd>Alt+N</kbd></a>
+        </div>
+    </div>
+
+    <div class="tabs" data-tabs="tab">
+        <button data-tab="warehouse">By warehouse</button>
+        <button data-tab="low">Low stock<span class="count" style="background:var(--bad-bg);color:var(--bad)">4</span></button>
+        <button data-tab="movements">Movements ledger</button>
+        <button data-tab="transfer">Transfer</button>
+        <button data-tab="count"><i data-i="grid"></i> Stock take</button>
+    </div>
+
+    <section class="pane" data-pane-of="tab" data-pane="warehouse">
+        <div class="grid g3 mb">
+            <div class="card wh-card selected" data-select="wh"><div class="row between"><b>Main godown</b><span class="badge">WH-01</span></div><div class="kpi owner-only"><div class="value" style="font-size:22px">₹8,42,310</div></div><div class="t-sub">1,206 products · 2 low · 1 out</div><div class="bar"><i style="width:81%"></i></div></div>
+            <div class="card wh-card" data-select="wh"><div class="row between"><b>Shop counter</b><span class="badge">WH-02 · POS</span></div><div class="kpi owner-only"><div class="value" style="font-size:22px">₹1,96,540</div></div><div class="t-sub">912 products · 0 low</div><div class="bar"><i style="width:19%"></i></div></div>
+            <div class="card wh-card" style="border-style:dashed;display:grid;place-items:center;color:var(--muted)"><a href="business.html?business=12&amp;tab=warehouses"><i data-i="plus"></i> Add warehouse · 1 left on Silver</a></div>
+        </div>
+        <div class="card flush">
+            <div class="toolbar">
+                <div class="scan"><i data-i="search"></i><input data-url="q" placeholder="Scan or type barcode / SKU, or search…"><kbd>F2</kbd></div>
+                <select data-url="wh"><option value="">All warehouses</option><option value="main">Main godown</option><option value="shop">Shop counter</option></select>
+                <select data-url="category"><option value="">All categories</option><option>Medicines</option><option>OTC &amp; wellness</option><option>Surgical</option></select>
+                <div class="seg" data-param="state"><button data-value="all" class="active">All</button><button data-value="low">Low</button><button data-value="out">Out</button><button data-value="expiring">Expiring</button></div>
+            </div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Product</th><th>Warehouse</th><th class="num">On hand</th><th class="num">Low at</th><th class="num owner-only">Cost <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></th><th class="num owner-only">Value</th><th>Nearest expiry</th><th>Last movement</th><th>Status</th></tr></thead>
+                <tbody>
+                    <tr><td><a class="t-main" href="product.html?id=301&amp;tab=stock" data-keep>Dolo 650 (15s)</a><div class="t-sub mono">MED-DOLO-650</div></td><td>Main godown</td><td class="num">90</td><td class="num">20</td><td class="num">₹22.70</td><td class="num">₹2,043</td><td>03/2027</td><td class="t-sub">Transfer out 20 · 6 Dec</td><td><span class="badge ok">OK</span></td></tr>
+                    <tr><td><a class="t-main" href="product.html?id=301&amp;tab=stock" data-keep>Dolo 650 (15s)</a><div class="t-sub mono">MED-DOLO-650</div></td><td>Shop counter</td><td class="num">30</td><td class="num">10</td><td class="num">₹22.70</td><td class="num">₹681</td><td><span class="badge warn">01/2027</span></td><td class="t-sub">Count +2 · 5 Dec</td><td><span class="badge ok">OK</span></td></tr>
+                    <tr><td><a class="t-main" href="product.html?id=302" data-keep>Paracetamol 500 (10s)</a><div class="t-sub mono">MED-PARA-500</div></td><td>Main godown</td><td class="num">4</td><td class="num">20</td><td class="num">₹11.40</td><td class="num">₹46</td><td>08/2027</td><td class="t-sub">Sale 6 · 7 Dec</td><td><span class="badge bad">Low</span></td></tr>
+                    <tr><td><a class="t-main" href="product.html?id=318" data-keep>Vitamin C 500 (30s)</a><div class="t-sub mono">MED-VITC-500</div></td><td>Shop counter</td><td class="num">42</td><td class="num">10</td><td class="num">₹118.60</td><td class="num">₹4,981</td><td><span class="badge bad">11/2026 · 6 strips</span></td><td class="t-sub">Sale 1 · 7 Dec</td><td><span class="badge ok">OK</span></td></tr>
+                    <tr><td><a class="t-main" href="product.html?id=322" data-keep>ORS sachet 21 g</a><div class="t-sub mono">MED-ORS-21</div></td><td>Main godown</td><td class="num">60</td><td class="num">25</td><td class="num">₹15.20</td><td class="num">₹912</td><td>06/2028</td><td class="t-sub">Purchase 120 · 14 Nov</td><td><span class="badge ok">OK</span></td></tr>
+                    <tr><td><a class="t-main" href="product.html?id=340" data-keep>Azithromycin 500 (3s)</a><div class="t-sub mono">MED-AZI-500</div></td><td>Main godown</td><td class="num">0</td><td class="num">10</td><td class="num">₹58.40</td><td class="num">₹0</td><td class="faint">—</td><td class="t-sub">Sale 2 · 4 Dec</td><td><span class="badge bad">Out</span></td></tr>
+                    <tr><td><a class="t-main" href="product.html?id=356" data-keep>Crepe bandage 10 cm</a><div class="t-sub mono">MED-BAND-10</div></td><td>Shop counter</td><td class="num">35</td><td class="num">10</td><td class="num">₹41.00</td><td class="num">₹1,435</td><td class="faint">no expiry</td><td class="t-sub">Damage −1 · 1 Dec</td><td><span class="badge ok">OK</span></td></tr>
+                </tbody>
+            </table></div>
+            <div class="pager">Showing 7 of 2,118 rows<span class="owner-only"> · total value ₹10,38,850</span><button class="btn sm">Previous</button><button class="btn sm">Next</button></div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="low">
+        <div class="alert warn"><i data-i="alert"></i><div class="grow">4 products are below their warehouse threshold. Pick the lines to reorder — one draft purchase is created per vendor, quantities editable.</div></div>
+        <div class="card flush">
+            <div class="toolbar">
+                <select data-url="lowbiz"><option value="">All businesses</option><option value="12">Sharma Medicals</option><option value="15">Sharma Electricals</option><option value="18">City Tea House</option></select>
+                <select data-url="reorder"><option value="2x">Suggest: up to 2× threshold</option><option value="30d">Suggest: 30 days of sales</option></select>
+                <span class="muted" style="margin-left:auto"><b style="color:var(--text)">3 selected</b><span class="owner-only"> · est. ₹14,212</span></span>
+                <a class="btn primary" href="purchases.html?tab=new&amp;from=low" data-keep><i data-i="file"></i>Create purchase from selection</a>
+            </div>
+            <div class="table-wrap"><table>
+                <thead><tr><th style="width:30px"><input type="checkbox"></th><th>Product</th><th>Business · warehouse</th><th class="num">On hand</th><th class="num">Threshold</th><th class="num">Sold / 30 d</th><th class="num">Reorder qty</th><th>Last vendor</th><th class="num owner-only">Last landed <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></th><th class="num owner-only">Est. value</th></tr></thead>
+                <tbody>
+                    <tr><td><input type="checkbox" checked></td><td><div class="t-main">Paracetamol 500 (10s)</div><div class="t-sub mono">MED-PARA-500</div></td><td>Sharma Medicals · Main godown</td><td class="num"><span class="badge bad">4</span></td><td class="num">20</td><td class="num">162</td><td class="num"><input value="200" style="width:76px;text-align:right"></td><td>Apex Pharma Distributors</td><td class="num">₹11.42</td><td class="num">₹2,284</td></tr>
+                    <tr><td><input type="checkbox" checked></td><td><div class="t-main">LED Bulb 9W B22</div><div class="t-sub mono">ELE-LED-9W</div></td><td>Sharma Electricals · Shop counter</td><td class="num"><span class="badge bad">6</span></td><td class="num">25</td><td class="num">246</td><td class="num"><input value="100" style="width:76px;text-align:right"></td><td>Rajasthan Electric Traders</td><td class="num">₹53.10</td><td class="num">₹5,310</td></tr>
+                    <tr><td><input type="checkbox"></td><td><div class="t-main">Assam tea 1 kg</div><div class="t-sub mono">TEA-ASM-1K</div></td><td>City Tea House · Store room</td><td class="num"><span class="badge warn">3</span></td><td class="num">5</td><td class="num">12</td><td class="num"><input value="10" style="width:76px;text-align:right"></td><td>Assam Leaf Traders</td><td class="num">₹410.00</td><td class="num">₹4,100</td></tr>
+                    <tr><td><input type="checkbox" checked></td><td><div class="t-main">Copper wire 1.5 mm (90 m)</div><div class="t-sub mono">ELE-CW-1.5</div></td><td>Sharma Electricals · Shop counter</td><td class="num"><span class="badge warn">9</span></td><td class="num">10</td><td class="num">14</td><td class="num"><input value="5" style="width:76px;text-align:right"></td><td>Jain Wire House</td><td class="num">₹1,323.60</td><td class="num">₹6,618</td></tr>
+                </tbody>
+            </table></div>
+            <div class="pager">Out of stock and not reordered: Azithromycin 500 (3s) · Main godown <a class="btn sm" href="product.html?id=340" data-keep>Open</a></div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="movements">
+        <div class="card flush">
+            <div class="toolbar">
+                <div class="grow"><input data-url="mq" placeholder="Product, SKU or document no…"></div>
+                <select data-url="type"><option value="">All types</option><option value="purchase">Purchase</option><option value="sale">Sale</option><option value="return">Return</option><option value="damage">Adjustment · damage</option><option value="expiry">Adjustment · expiry</option><option value="count">Adjustment · count</option><option value="transfer">Transfer</option></select>
+                <select data-url="mwh"><option value="">All warehouses</option><option>Main godown</option><option>Shop counter</option></select>
+                <input type="date" data-url="from" value="2026-12-01" style="min-width:0">
+                <input type="date" data-url="to" value="2026-12-07" style="min-width:0">
+            </div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>When</th><th>Type</th><th>Reference</th><th>Product</th><th>Warehouse</th><th class="num">In</th><th class="num">Out</th><th class="num owner-only">Cost / unit <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></th><th class="num owner-only">Value</th><th>By</th></tr></thead>
+                <tbody>
+                    <tr><td>7 Dec, 10:42</td><td><span class="badge">Sale</span></td><td><a href="order.html?id=2041" data-keep>ORD/2026-27/2041</a></td><td>Paracetamol 500 (10s)</td><td>Main godown</td><td class="num">—</td><td class="num">6</td><td class="num">₹11.40</td><td class="num down">−₹68.40</td><td>Neha G.</td></tr>
+                    <tr><td>6 Dec, 18:10</td><td><span class="badge info">Transfer</span></td><td>TRF/2026-27/0012</td><td>Dolo 650 (15s) · B2207</td><td>Main godown → Shop counter</td><td class="num">20</td><td class="num">20</td><td class="num">₹21.93</td><td class="num">₹0.00</td><td>Priya M.</td></tr>
+                    <tr><td>5 Dec, 20:30</td><td><span class="badge warn">Count</span></td><td>ADJ/2026-27/0031</td><td>Dolo 650 (15s) · B2391</td><td>Shop counter</td><td class="num">2</td><td class="num">—</td><td class="num">₹22.70</td><td class="num up">+₹45.40</td><td>Rakesh S.</td></tr>
+                    <tr><td>4 Dec, 12:05</td><td><span class="badge brand">Return</span></td><td>CN/2026-27/0007</td><td>Dolo 650 (15s) · B2391</td><td>Shop counter</td><td class="num">1</td><td class="num">—</td><td class="num">₹22.88</td><td class="num up">+₹22.88</td><td>Neha G.</td></tr>
+                    <tr><td>2 Dec, 16:20</td><td><span class="badge ok">Purchase</span></td><td><a href="purchases.html?id=118" data-keep>PUR/2026-27/0118</a></td><td>12 products</td><td>Main godown</td><td class="num">1,140</td><td class="num">—</td><td class="num faint">landed</td><td class="num up">+₹24,960</td><td>Arjun S.</td></tr>
+                    <tr><td>1 Dec, 17:45</td><td><span class="badge bad">Damage</span></td><td>ADJ/2026-27/0029</td><td>Crepe bandage 10 cm</td><td>Shop counter</td><td class="num">—</td><td class="num">1</td><td class="num">₹41.00</td><td class="num down">−₹41.00</td><td>Priya M.</td></tr>
+                </tbody>
+            </table></div>
+            <div class="pager">Append-only ledger · balance per product on the product page<button class="btn sm"><i data-i="download"></i>CSV</button></div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="transfer">
+        <div class="grid g-side">
+            <div class="card">
+                <div class="card-head"><h2><i data-i="truck"></i> New transfer <span class="badge">TRF/2026-27/0013</span></h2></div>
+                <div class="flow mb">
+                    <div><label>From</label><select><option>Main godown</option><option>Shop counter</option></select></div>
+                    <div class="mid"><i data-i="arrow"></i></div>
+                    <div><label>To</label><select><option>Shop counter</option><option>Main godown</option></select></div>
+                </div>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>Product</th><th>Batch</th><th class="num">Available</th><th class="num">Qty</th><th class="num owner-only">Cost <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></th><th></th></tr></thead>
+                    <tbody>
+                        <tr><td><div class="t-main">ORS sachet 21 g</div></td><td class="faint">—</td><td class="num">60</td><td class="num"><input value="30" style="width:70px;text-align:right"></td><td class="num">₹456.00</td><td><button class="btn sm ghost"><i data-i="x"></i></button></td></tr>
+                        <tr><td><div class="t-main">Dolo 650 (15s)</div></td><td><select style="width:auto;padding:5px 8px"><option>B2391 · exp 03/27</option></select></td><td class="num">90</td><td class="num"><input value="40" style="width:70px;text-align:right"></td><td class="num">₹915.20</td><td><button class="btn sm ghost"><i data-i="x"></i></button></td></tr>
+                    </tbody>
+                </table></div>
+                <div class="scan mt-s"><i data-i="search"></i><input placeholder="Scan or type barcode / SKU — each scan adds 1"><kbd>F2</kbd></div>
+                <div class="field mt"><label>Note</label><input value="Weekend top-up for counter"></div>
+                <div class="row between"><label class="check"><input type="checkbox" checked> Receive at destination now (otherwise “in transit” until accepted)</label><button class="btn primary"><i data-i="check"></i>Transfer 70 units <kbd>F9</kbd></button></div>
+            </div>
+            <div class="card flush">
+                <div class="card-head"><h3>Recent transfers</h3></div>
+                <div class="list" style="padding:0 18px 8px">
+                    <div class="list-item"><div class="grow"><div class="t-main">TRF/2026-27/0012</div><div class="t-sub">Main godown → Shop counter · 3 items · 6 Dec</div></div><span class="badge ok">Received</span></div>
+                    <div class="list-item"><div class="grow"><div class="t-main">TRF/2026-27/0011</div><div class="t-sub">Main godown → Shop counter · 9 items · 29 Nov</div></div><span class="badge ok">Received</span></div>
+                    <div class="list-item"><div class="grow"><div class="t-main">TRF/2026-27/0010</div><div class="t-sub">Shop counter → Main godown · 1 item · 21 Nov</div></div><span class="badge warn">In transit</span></div>
+                </div>
+                <div style="padding:0 18px 16px" class="t-sub">Transfers move stock between warehouses<span class="owner-only"> at cost; they never change product cost or margin</span>.</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="count">
+        <div class="grid g-side">
+            <div class="card flush">
+                <div class="toolbar">
+                    <select style="min-width:0;width:auto"><option>Shop counter</option><option>Main godown</option></select>
+                    <select style="min-width:0;width:auto"><option>Rack A (medicines)</option><option>Whole warehouse</option><option>Category: OTC &amp; wellness</option></select>
+                    <span class="badge info"><i data-i="clock"></i>Started 09:40 · CNT/2026-27/0004</span>
+                </div>
+                <div style="padding:14px 18px 4px"><div class="scan big-scan"><i data-i="search"></i><input placeholder="Scan every item on the shelf — each scan counts +1"><kbd>F2</kbd></div></div>
+                <div class="alert ok" style="margin:10px 18px"><i data-i="check"></i><div class="grow">Last scan <span class="mono">2000000003184</span> → Vitamin C 500 (30s) · counted 5</div></div>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>Product</th><th>Batch</th><th class="num">System</th><th class="num">Scanned</th><th class="num">Difference</th><th class="num owner-only">Value at cost <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></th></tr></thead>
+                    <tbody>
+                        <tr><td class="t-main">Dolo 650 (15s)</td><td class="mono">B2391</td><td class="num">10</td><td class="num"><input value="10" style="width:64px;text-align:right"></td><td class="num"><span class="badge ok">0</span></td><td class="num">₹0.00</td></tr>
+                        <tr><td class="t-main">Dolo 650 (15s)</td><td class="mono">B2207</td><td class="num">20</td><td class="num"><input value="19" style="width:64px;text-align:right"></td><td class="num"><span class="badge bad">−1</span></td><td class="num down">−₹21.93</td></tr>
+                        <tr><td class="t-main">Vitamin C 500 (30s)</td><td class="mono">V118</td><td class="num">6</td><td class="num"><input value="5" style="width:64px;text-align:right"></td><td class="num"><span class="badge bad">−1</span></td><td class="num down">−₹116.40</td></tr>
+                        <tr><td class="t-main">Crepe bandage 10 cm</td><td class="faint">—</td><td class="num">35</td><td class="num"><input value="36" style="width:64px;text-align:right"></td><td class="num"><span class="badge info">+1</span></td><td class="num up">+₹41.00</td></tr>
+                        <tr><td class="t-main">Cough syrup 100 ml</td><td class="mono">CS22</td><td class="num">8</td><td class="num"><input value="0" style="width:64px;text-align:right" placeholder="not scanned"></td><td class="num"><span class="badge warn">not scanned</span></td><td class="num faint">—</td></tr>
+                    </tbody>
+                </table></div>
+                <div class="pager">42 of 118 items on Rack A scanned · not-scanned items are left unchanged unless “zero unscanned” is ticked<button class="btn sm">Pause</button></div>
+            </div>
+            <div class="stack">
+                <div class="card">
+                    <h3>Count summary</h3>
+                    <dl class="dl mt-s" style="grid-template-columns:1fr auto"><dt>Items scanned</dt><dd class="num">42</dd><dt>Matched</dt><dd class="num up">39</dd><dt>Short</dt><dd class="num down">2<span class="owner-only"> · −₹138.33</span></dd><dt>Excess</dt><dd class="num">1<span class="owner-only"> · +₹41.00</span></dd><dt class="owner-only">Net value</dt><dd class="num down owner-only">−₹97.33</dd></dl>
+                    <label class="check mt"><input type="checkbox"> Zero unscanned items in this rack</label>
+                    <button class="btn primary block mt" title="Needs Approve on Stock; other counts wait for approval"><i data-i="check"></i>Post 3 count adjustments <kbd>F9</kbd></button>
+                    <div class="t-sub mt-s">Each difference becomes an “Adjustment · count” movement at batch / product cost.</div>
+                </div>
+                <div class="alert info"><i data-i="zap"></i><div class="grow">Works with any USB or Bluetooth scanner, or a phone camera in the Vue app. No scanner? Type the code and press Enter.</div></div>
+            </div>
+        </div>
+    </section>
+
+    <div class="modal-back" id="adjust" hidden>
+        <div class="modal">
+            <div class="row between mb"><h2>Adjust stock</h2><button class="btn sm ghost" data-close><i data-i="x"></i></button></div>
+            <div class="seg mb" data-param="reason"><button data-value="damage">Damage</button><button data-value="expiry">Expiry</button><button data-value="count" class="active">Physical count</button></div>
+            <div class="form-grid">
+                <div class="field full"><label>Product</label><div class="scan"><i data-i="search"></i><input value="Vitamin C 500 (30s) · MED-VITC-500" placeholder="Scan or type barcode / SKU"><kbd>F2</kbd></div></div>
+                <div class="field"><label>Warehouse</label><select><option>Shop counter</option><option>Main godown</option></select></div>
+                <div class="field"><label>Batch</label><select><option>V118 · exp 11/2026</option><option>V142 · exp 06/2027</option></select></div>
+                <div class="field"><label>System quantity</label><input value="6" readonly></div>
+                <div class="field"><label>Counted</label><input value="5"></div>
+            </div>
+            <div class="alert warn"><i data-i="alert"></i><div class="grow">Difference <b>−1</b><span class="owner-only"> at batch cost ₹116.40 → stock value <b>−₹116.40</b></span>. Product cost is not changed.</div></div>
+            <div class="field"><label>Note (required)</label><input placeholder="Why does the count differ?"></div>
+            <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel <kbd>Esc</kbd></button><button class="btn primary" data-close>Save adjustment <kbd>F9</kbd></button></div>
+            <div class="t-sub mt-s">Without Approve on Stock it is saved as a request until someone with Approve on Stock approves it.</div>
+        </div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Access: everyone with that area sees quantities, transfers and counts; cost and value columns are only for people who can see money; adjustments and count postings without Approve on Stock wait for approval. Tab in <code>?tab=</code>; filters in <code>?q ?wh ?category ?state</code> (by warehouse; <code>?tab=count</code> for stock take), <code>?lowbiz ?reorder</code> (low stock), <code>?mq ?type ?mwh ?from ?to</code> (ledger). API: <code>GET /api/v1/client/stock?warehouse_id=&amp;state=</code>, <code>GET /stock/low</code>, <code>GET /stock/movements</code>, <code>POST /stock/adjustments</code> {reason: damage|expiry|count, product_id, warehouse_id, batch_id?, qty, note}, <code>POST /stock/transfers</code>, stock take <code>POST /stock/counts</code> + <code>PUT /stock/counts/{id}/lines</code> (scans batched every 2 s) + <code>POST /stock/counts/{id}/post</code>. Scanner input (keys + Enter) in every F2 box resolves through <code>GET /products/lookup?code=</code>; in stock take each scan is +1 on that line. “Create purchase from selection” calls <code>POST /purchases/drafts-from-low-stock</code> (one draft per last vendor) and opens <code>purchases.html?tab=new</code>. Cost and value columns are <b>money data</b>, sent only when <code>canSeeMoney</code> (owner, partner, or a department with money on); people without money access get quantities only — their responses omit <code>unit_cost</code>, <code>value</code>, warehouse <code>stock_value</code>, <code>last_landed_cost</code>, reorder <code>est_value</code> and count value differences. Every change writes one row in <code>stock_movements</code> with the unit cost at that moment; quantities per warehouse are kept in <code>product_stocks</code> in the same transaction.</div>
+</main>
+</body>
+</html>

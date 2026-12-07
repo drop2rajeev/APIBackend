@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cache (Redis) · BizDesk Admin</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+</head>
+<body data-app="admin" data-page="cache">
+<main class="main">
+    <div class="page-head">
+        <div><div class="crumbs">Platform / Cache (Redis)</div><h1>Cache (Redis)</h1><div class="sub">Read-mostly data cached from the database. Flushing is always safe: the next request rebuilds from the DB, a little slower once.</div></div>
+        <div class="actions"><button class="btn"><i data-i="refresh"></i>Refresh stats</button></div>
+    </div>
+
+    <div class="grid g4 mb">
+        <div class="card kpi"><div class="label">Memory used</div><div class="value">38.2 MB</div><div class="delta">of 256 MB maxmemory · allkeys-lru</div><div class="bar mt-s"><i style="width:15%"></i></div></div>
+        <div class="card kpi"><div class="label">Hit rate</div><div class="value">97.2%</div><div class="delta up">1.84 M hits · 52.6 K misses today</div></div>
+        <div class="card kpi"><div class="label">Keys</div><div class="value">6,418</div><div class="delta">cache db 1 · sessions + queue elsewhere</div></div>
+        <div class="card kpi"><div class="label">Server</div><div class="value">7.2.4</div><div class="delta">uptime 23 d · 41 clients</div></div>
+    </div>
+
+    <div class="card flush">
+        <div class="card-head"><h2>Keys by prefix</h2><span class="muted">sampled with SCAN, never KEYS</span></div>
+        <div class="toolbar"><div class="grow"><input data-url="q" placeholder="Look up one key, e.g. business:12:subscription"></div><button class="btn"><i data-i="search"></i>Inspect</button></div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Prefix</th><th>Holds</th><th class="num">Keys</th><th class="num">Memory</th><th>TTL</th><th>Dropped when</th><th></th></tr></thead>
+            <tbody>
+                <tr><td class="mono t-main">model:*:all</td><td>CachedModel tables: system_configs, crons, plans</td><td class="num">3</td><td class="num">41 KB</td><td>none</td><td>any save / delete on that model</td><td class="num"><button class="btn sm danger" data-modal="#flush">Flush</button></td></tr>
+                <tr><td class="mono t-main">systemConfig:*</td><td>APP_SETTINGS, LOGIN sections</td><td class="num">2</td><td class="num">6 KB</td><td>24 h</td><td>system config save / refresh</td><td class="num"><button class="btn sm danger" data-modal="#flush">Flush</button></td></tr>
+                <tr><td class="mono t-main">business:*:subscription</td><td>plan, limits, ends_at per business (read on every request)</td><td class="num">1,457</td><td class="num">2.1 MB</td><td>until ends_at</td><td>payment, extend, plan edit</td><td class="num"><button class="btn sm danger" data-modal="#flush">Flush</button></td></tr>
+                <tr><td class="mono t-main">user:*:businesses</td><td>businesses + role a user can open</td><td class="num">3,902</td><td class="num">4.8 MB</td><td>2 h</td><td>employee added / removed</td><td class="num"><button class="btn sm danger" data-modal="#flush">Flush</button></td></tr>
+                <tr><td class="mono t-main">admin:dashboard:*</td><td>dashboard KPIs per period</td><td class="num">4</td><td class="num">18 KB</td><td>5 min</td><td>expires</td><td class="num"><button class="btn sm danger" data-modal="#flush">Flush</button></td></tr>
+                <tr><td class="mono t-main">throttle:*</td><td>rate limiter counters</td><td class="num">1,050</td><td class="num">0.4 MB</td><td>1 min</td><td>expires</td><td class="num"><span class="t-sub">not flushable</span></td></tr>
+            </tbody>
+        </table></div>
+    </div>
+
+    <div class="card mt">
+        <div class="card-head"><h2>Key <span class="mono">business:12:subscription</span></h2><span class="badge ok">hit</span><div class="actions"><button class="btn sm danger" data-modal="#flush"><i data-i="trash"></i>Delete key</button></div></div>
+        <div class="grid g-side">
+            <pre class="mono card" style="margin:0;box-shadow:none;background:var(--bg-2);overflow:auto">{
+  "business_id": 12,
+  "plan": "silver",
+  "duration_months": 12,
+  "status": "active",
+  "ends_at": "2027-07-09T23:59:59+05:30",
+  "max_users": 10,
+  "max_warehouses": 3,
+  "features": ["pos","stock","payment_links","batches","barcode","thermal_print","custom_templates"]
+}</pre>
+            <dl class="dl" style="grid-template-columns:100px 1fr;align-content:start"><dt>Type</dt><dd>string (JSON)</dd><dt>Size</dt><dd>312 B</dd><dt>TTL</dt><dd>214 d 13 h</dd><dt>Business</dt><dd>Sharma Medicals</dd></dl>
+        </div>
+    </div>
+
+    <div class="modal-back" id="flush" hidden><div class="modal">
+        <h2>Flush <span class="mono">business:*:subscription</span>?</h2>
+        <p class="muted">Deletes 1,457 keys in batches of 500 (UNLINK). Each business re-reads its subscription from the database on its next request.</p>
+        <div class="alert warn"><i data-i="shield"></i><div class="grow">Needs your password if not confirmed in the last 15 min. Written to the audit log (prefix and key count).</div></div>
+        <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn danger" data-close>Flush 1,457 keys</button></div>
+    </div></div>
+
+    <div class="design-note"><b>Design note.</b> GET /admin/cache → <code>admin.cache.index</code> (Redis <code>INFO memory|stats</code> + SCAN counts per registered prefix, cached 30 s); GET <code>admin.cache.show?key=</code>; DELETE <code>admin.cache.flush</code> (prefix or single key, only prefixes in the key registry from the <code>system-config-redis</code> skill; ConfirmAdminPassword; <code>ApplicationLog::record('cache', 'flush', …)</code>). No database table. URL state: <code>?q=</code> (inspected key).</div>
+</main>
+</body>
+</html>

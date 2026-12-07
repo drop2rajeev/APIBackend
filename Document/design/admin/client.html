@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sharma Group · BizDesk Admin</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+</head>
+<body data-app="admin" data-page="clients">
+<main class="main">
+    <div class="page-head">
+        <div>
+            <div class="crumbs"><a href="clients.html">Clients</a> / Sharma Group</div>
+            <h1>Sharma Group <span class="badge ok">Active</span> <span class="badge">#101</span></h1>
+            <div class="sub">Owner Rakesh Sharma · rakesh@sharmagroup.in · client since 14 Mar 2025</div>
+        </div>
+        <div class="actions">
+            <button class="btn" data-modal="#resend"><i data-i="mail"></i>Resend verification</button>
+            <button class="btn" data-modal="#extend"><i data-i="clock"></i>Extend trial</button>
+            <button class="btn danger" data-modal="#suspend"><i data-i="lock"></i>Suspend</button>
+        </div>
+    </div>
+
+    <div class="tabs" data-tabs="tab">
+        <button data-tab="overview">Overview</button>
+        <button data-tab="businesses">Businesses<span class="count">3</span></button>
+        <button data-tab="subscriptions">Subscriptions<span class="count">7</span></button>
+        <button data-tab="payments">Payments<span class="count">5</span></button>
+        <button data-tab="users">Users &amp; employees<span class="count">9</span></button>
+        <button data-tab="integrations">Integrations</button>
+        <button data-tab="notifications">Notifications</button>
+        <button data-tab="audit">Audit</button>
+    </div>
+
+    <section class="pane" data-pane-of="tab" data-pane="overview">
+        <div class="grid g4 mb">
+            <div class="card kpi"><div class="label">Lifetime revenue</div><div class="value">₹18,446</div><div class="delta">5 payments · 0 refunds</div></div>
+            <div class="card kpi"><div class="label">Businesses</div><div class="value">3</div><div class="delta">2 paid · 1 trial</div></div>
+            <div class="card kpi"><div class="label">Users</div><div class="value">9</div><div class="delta">1 owner · 8 employees</div></div>
+            <div class="card kpi"><div class="label">Last active</div><div class="value">4 min</div><div class="delta">web · Jaipur</div></div>
+        </div>
+        <div class="grid g2">
+            <div class="card">
+                <div class="card-head"><h2>Account</h2></div>
+                <dl class="dl">
+                    <dt>Client name</dt><dd>Sharma Group</dd>
+                    <dt>Owner</dt><dd>Rakesh Sharma <span class="badge ok"><i data-i="check"></i>Email verified</span></dd>
+                    <dt>Email</dt><dd>rakesh@sharmagroup.in</dd>
+                    <dt>Mobile</dt><dd>+91 98290 54312 <span class="badge ok">Verified</span></dd>
+                    <dt>GSTIN</dt><dd class="mono">08AAACS1234F1Z5</dd>
+                    <dt>Address</dt><dd>Jaipur, Rajasthan (08) · 302001 · IN</dd>
+                    <dt>Currency</dt><dd>INR</dd>
+                    <dt>Trial</dt><dd><span class="badge warn">Used</span> on City Tea House (ends 14 Dec 2026)</dd>
+                </dl>
+            </div>
+            <div class="card">
+                <div class="card-head"><h2>Businesses at a glance</h2></div>
+                <div class="list">
+                    <div class="list-item"><i data-i="building"></i><div class="grow"><div class="t-main">Sharma Medicals</div><div class="t-sub">Pharmacy · Silver 12 m · ends 9 Jul 2027</div><div class="bar mt-s"><i style="width:59%"></i></div></div><span class="badge ok">214 d</span></div>
+                    <div class="list-item"><i data-i="building"></i><div class="grow"><div class="t-main">Sharma Electricals</div><div class="t-sub">Electrical retail · Base 3 m · ends 6 Feb 2027</div><div class="bar mt-s"><i style="width:67%"></i></div></div><span class="badge ok">61 d</span></div>
+                    <div class="list-item"><i data-i="building"></i><div class="grow"><div class="t-main">City Tea House</div><div class="t-sub">Café · Trial 30 d · ends 14 Dec 2026</div><div class="bar mt-s"><i style="width:23%;background:var(--warn)"></i></div></div><span class="badge warn">7 d</span></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="businesses">
+        <div class="card flush">
+            <div class="table-wrap"><table>
+                <thead><tr><th>Business</th><th>Type</th><th>Plan</th><th>Ends at</th><th class="num">Users / max</th><th class="num">Warehouses / max</th><th>Last activity</th><th></th></tr></thead>
+                <tbody>
+                    <tr><td><div class="t-main">Sharma Medicals</div><div class="t-sub">#12 · GSTIN 08AAACS1234F1Z5</div></td><td>Pharmacy</td><td><span class="badge ok">Silver · 12 m</span></td><td>9 Jul 2027<div class="t-sub">214 days</div></td><td class="num">5 / 10</td><td class="num">2 / 3</td><td>4 min ago</td><td class="num"><button class="btn sm" data-modal="#extend">Extend</button></td></tr>
+                    <tr><td><div class="t-main">Sharma Electricals</div><div class="t-sub">#15 · same GSTIN</div></td><td>Electrical retail</td><td><span class="badge">Base · 3 m</span></td><td>6 Feb 2027<div class="t-sub">61 days</div></td><td class="num">3 / 3</td><td class="num">1 / 1</td><td>1 h ago</td><td class="num"><button class="btn sm" data-modal="#extend">Extend</button></td></tr>
+                    <tr><td><div class="t-main">City Tea House</div><div class="t-sub">#18 · no GSTIN</div></td><td>Café</td><td><span class="badge warn">Trial · Silver limits</span></td><td>14 Dec 2026<div class="t-sub down">7 days</div></td><td class="num">1 / 10</td><td class="num">1 / 3</td><td>Yesterday</td><td class="num"><div class="row" style="justify-content:flex-end;gap:6px"><button class="btn sm" data-modal="#extend">Extend trial</button><button class="btn sm" data-modal="#convert">Convert to paid</button></div></td></tr>
+                </tbody>
+            </table></div>
+        </div>
+        <div class="t-sub mt-s">Expired businesses turn read-only (reports and exports stay open) and show a renew prompt to every user.</div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="subscriptions">
+        <div class="card flush">
+            <div class="table-wrap"><table>
+                <thead><tr><th>#</th><th>Business</th><th>Plan</th><th>Status</th><th>Starts</th><th>Ends</th><th class="num">Paid</th><th>Source</th></tr></thead>
+                <tbody>
+                    <tr><td class="faint">5521</td><td>City Tea House</td><td>Trial (Silver limits)</td><td><span class="badge warn">Trial</span></td><td>14 Nov 2026</td><td>14 Dec 2026</td><td class="num faint">₹0</td><td>First business trial</td></tr>
+                    <tr><td class="faint">5188</td><td>Sharma Electricals</td><td>Base · 3 m</td><td><span class="badge ok">Active</span></td><td>6 Nov 2026</td><td>6 Feb 2027</td><td class="num">₹1,347</td><td>Renewal · Razorpay</td></tr>
+                    <tr><td class="faint">4630</td><td>Sharma Medicals</td><td>Silver · 12 m</td><td><span class="badge ok">Active</span></td><td>9 Jul 2026</td><td>9 Jul 2027</td><td class="num">₹5,999</td><td>Renewal · Razorpay</td></tr>
+                    <tr><td class="faint">4402</td><td>Sharma Electricals</td><td>Base · 3 m</td><td><span class="badge">Expired</span></td><td>6 Aug 2026</td><td>6 Nov 2026</td><td class="num">₹1,347</td><td>Razorpay</td></tr>
+                    <tr><td class="faint">3910</td><td>Sharma Medicals</td><td>Silver · 12 m</td><td><span class="badge">Expired</span></td><td>2 Jul 2025</td><td>9 Jul 2026</td><td class="num">₹5,999</td><td>+7 d by admin · <a href="#">reason</a></td></tr>
+                    <tr><td class="faint">2215</td><td>Sharma Medicals</td><td>Base · 1 m</td><td><span class="badge bad">Cancelled</span></td><td>14 Apr 2025</td><td>2 Jul 2025</td><td class="num">₹499</td><td>Upgraded → Silver</td></tr>
+                </tbody>
+            </table></div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="payments">
+        <div class="card flush">
+            <div class="table-wrap"><table>
+                <thead><tr><th>Date</th><th>Business</th><th>Plan</th><th>Gateway</th><th>Payment id</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    <tr><td>6 Nov 2026</td><td>Sharma Electricals</td><td>Base · 3 m</td><td>Razorpay</td><td class="mono">pay_NfK29sLm0QzX1a</td><td class="num">₹1,589.46</td><td><span class="badge ok">Paid</span></td><td class="num"><a class="btn sm ghost" href="payments.html?q=pay_NfK29sLm0QzX1a"><i data-i="arrow"></i></a></td></tr>
+                    <tr><td>9 Jul 2026</td><td>Sharma Medicals</td><td>Silver · 12 m</td><td>Razorpay</td><td class="mono">pay_MZ81ccAq7Lt0Pe</td><td class="num">₹7,078.82</td><td><span class="badge ok">Paid</span></td><td class="num"><a class="btn sm ghost" href="payments.html?q=pay_MZ81ccAq7Lt0Pe"><i data-i="arrow"></i></a></td></tr>
+                    <tr><td>8 Jul 2026</td><td>Sharma Medicals</td><td>Silver · 12 m</td><td>Razorpay</td><td class="mono faint">—</td><td class="num">₹7,078.82</td><td><span class="badge bad">Failed</span><div class="t-sub">card declined</div></td><td></td></tr>
+                    <tr><td>6 Aug 2026</td><td>Sharma Electricals</td><td>Base · 3 m</td><td>Razorpay</td><td class="mono">pay_MkQ02bnD5vRr8c</td><td class="num">₹1,589.46</td><td><span class="badge ok">Paid</span></td><td class="num"><a class="btn sm ghost" href="#"><i data-i="arrow"></i></a></td></tr>
+                </tbody>
+            </table></div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="users">
+        <div class="card flush">
+            <div class="table-wrap"><table>
+                <thead><tr><th>User</th><th>Access</th><th>Businesses</th><th>Email</th><th>Last sign-in</th><th>Status</th></tr></thead>
+                <tbody>
+                    <tr><td><div class="t-main">Rakesh Sharma</div><div class="t-sub">rakesh@sharmagroup.in</div></td><td><span class="badge brand">Owner</span></td><td>All 3</td><td><span class="badge ok">Verified</span></td><td>Today 10:42</td><td><span class="badge ok">Active</span></td></tr>
+                    <tr><td><div class="t-main">Pooja Sharma</div><div class="t-sub">pooja.s@example.test</div></td><td>Management</td><td>Sharma Medicals</td><td><span class="badge ok">Verified</span></td><td>Today 09:15</td><td><span class="badge ok">Active</span></td></tr>
+                    <tr><td><div class="t-main">Mohit Saini</div><div class="t-sub">mohit.saini@example.test</div></td><td>Sales counter</td><td>Sharma Medicals, City Tea House</td><td><span class="badge ok">Verified</span></td><td>Yesterday</td><td><span class="badge ok">Active</span></td></tr>
+                    <tr><td><div class="t-main">Deepak Yadav</div><div class="t-sub">deepak.y@example.test · also owner of “Yadav Dairy”</div></td><td>Warehouse</td><td>Sharma Electricals</td><td><span class="badge">Not verified</span></td><td>—</td><td><span class="badge warn">Invited</span></td></tr>
+                </tbody>
+            </table></div>
+        </div>
+        <div class="t-sub mt-s">One login per person: a user can be an employee here and a client elsewhere. Admins see roles, never passwords or tokens.</div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="integrations">
+        <div class="alert info"><i data-i="lock"></i><div class="grow">Client-owned credentials (SMS, email, payment gateway keys) are encrypted and <b>never shown to admins</b>. Only whether they are configured and the last test result.</div></div>
+        <div class="grid g3">
+            <div class="card"><div class="card-head"><h3><i data-i="card"></i> Payment gateway</h3><span class="badge ok">Configured</span></div><dl class="dl" style="grid-template-columns:110px 1fr"><dt>Provider</dt><dd>Razorpay</dd><dt>Used by</dt><dd>Sharma Medicals</dd><dt>Last test</dt><dd><span class="up">Passed</span> · 2 Dec 2026</dd></dl></div>
+            <div class="card"><div class="card-head"><h3><i data-i="phone"></i> SMS</h3><span class="badge ok">Configured</span></div><dl class="dl" style="grid-template-columns:110px 1fr"><dt>Provider</dt><dd>MSG91 · DLT sender SHRMED</dd><dt>Used by</dt><dd>All businesses</dd><dt>Last test</dt><dd><span class="down">Failed</span> · 6 Dec (401 auth)</dd></dl></div>
+            <div class="card"><div class="card-head"><h3><i data-i="mail"></i> Email (SMTP)</h3><span class="badge">Not configured</span></div><dl class="dl" style="grid-template-columns:110px 1fr"><dt>Fallback</dt><dd>Platform mailer</dd><dt>From</dt><dd>no-reply@bizdesk.example</dd><dt>Last test</dt><dd class="faint">—</dd></dl></div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="notifications">
+        <div class="card flush">
+            <div class="table-wrap"><table>
+                <thead><tr><th>When</th><th>Channel</th><th>Event</th><th>Recipient</th><th>Status</th></tr></thead>
+                <tbody>
+                    <tr><td>Today 08:00</td><td><span class="badge"><i data-i="mail"></i>Email</span></td><td class="mono">subscription_expiring</td><td>rakesh@sharmagroup.in</td><td><span class="badge ok">Sent</span></td></tr>
+                    <tr><td>Today 08:00</td><td><span class="badge"><i data-i="phone"></i>SMS</span></td><td class="mono">subscription_expiring</td><td>+91 98290 •••12</td><td><span class="badge bad">Failed</span></td></tr>
+                    <tr><td>6 Dec 19:22</td><td><span class="badge"><i data-i="phone"></i>SMS</span></td><td class="mono">otp_login</td><td>+91 98290 •••12</td><td><span class="badge ok">Sent</span> <span class="mono faint">code ••••••</span></td></tr>
+                </tbody>
+            </table></div>
+            <div class="pager"><a href="notifications.html?q=sharmagroup">Open in notifications log</a></div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="audit">
+        <div class="card flush">
+            <div class="table-wrap"><table>
+                <thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Details</th></tr></thead>
+                <tbody>
+                    <tr><td>2 Jul 2026 11:04</td><td>Super Admin</td><td><span class="badge info">subscription.extend</span></td><td>Sharma Medicals +7 days · “gateway outage on renewal day”</td></tr>
+                    <tr><td>14 Mar 2025 16:20</td><td>System</td><td><span class="badge">client.created</span></td><td>Self sign-up · verified 16:23</td></tr>
+                </tbody>
+            </table></div>
+        </div>
+    </section>
+
+    <div class="modal-back" id="suspend" hidden><div class="modal">
+        <h2>Suspend Sharma Group?</h2>
+        <p class="muted">All 9 users are signed out and every API call returns 403 until reactivated. Data is kept; subscriptions keep running (no days are added back).</p>
+        <div class="field"><label>Reason (shown to the owner)</label><textarea rows="3">Chargeback raised on payment pay_MZ81ccAq7Lt0Pe.</textarea></div>
+        <label class="check mb"><input type="checkbox" checked> Email the owner</label>
+        <div class="alert warn"><i data-i="shield"></i><div class="grow">Needs your password if not confirmed in the last 15 min. Written to the audit log.</div></div>
+        <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn danger" data-close>Suspend client</button></div>
+    </div></div>
+
+    <div class="modal-back" id="extend" hidden><div class="modal">
+        <h2>Extend City Tea House</h2>
+        <p class="muted">Currently <b>Trial</b>, ends 14 Dec 2026. Days are added to the current end date.</p>
+        <div class="form-grid">
+            <div class="field"><label>Business</label><select><option>City Tea House (trial)</option><option>Sharma Medicals</option><option>Sharma Electricals</option></select></div>
+            <div class="field"><label>Add days</label><div class="input-group"><input value="14"><span class="addon">days</span></div></div>
+            <div class="field full"><label>Reason (required, logged)</label><textarea rows="2">Owner travelling; asked for 2 more weeks to evaluate.</textarea></div>
+        </div>
+        <div class="alert info"><i data-i="clock"></i><div class="grow">New end: <b>28 Dec 2026</b>. Written to the audit log with your name.</div></div>
+        <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Extend</button></div>
+    </div></div>
+
+    <div class="modal-back" id="convert" hidden><div class="modal">
+        <h2>Convert City Tea House to paid</h2>
+        <p class="muted">For an offline payment (bank transfer / cheque). Starts at max(now, trial end) so unused trial days are kept.</p>
+        <div class="form-grid">
+            <div class="field"><label>Plan</label><select><option>Silver · 12 months · ₹5,999</option><option>Base · 12 months · ₹3,999</option><option>Platinum · 12 months · ₹11,999</option></select></div>
+            <div class="field"><label>Amount received</label><div class="input-group"><span class="addon">₹</span><input value="7,078.82"></div></div>
+            <div class="field full"><label>Reference</label><input value="NEFT UTR SBIN0262341198"></div>
+        </div>
+        <div class="alert info"><i data-i="check"></i><div class="grow">Runs 14 Dec 2026 → 14 Dec 2027. A receipt is emailed to the owner.</div></div>
+        <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Convert</button></div>
+    </div></div>
+
+    <div class="modal-back" id="resend" hidden><div class="modal">
+        <h2>Resend verification email</h2>
+        <p class="muted">Owner email is already verified. Pick a user who is not:</p>
+        <div class="field"><select><option>Deepak Yadav · deepak.y@example.test</option></select></div>
+        <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close><i data-i="send"></i>Send</button></div>
+    </div></div>
+
+    <div class="design-note"><b>Design note.</b> GET /admin/clients/{client} → <code>admin.clients.show</code>; POST <code>admin.clients.suspend</code> / <code>reactivate</code> (ConfirmAdminPassword), POST <code>admin.subscriptions.extend</code>, POST <code>admin.clients.resend-verification</code>. Reads <code>clients</code>, <code>users</code>, <code>businesses</code>, <code>business_users</code>, <code>subscriptions</code>, <code>subscription_payments</code>, <code>notifications</code>, <code>z_application_log</code>; integrations from <code>businesses.settings</code> (status flags only). Each tab loads lazily. URL state: <code>?id=</code> <code>?tab=</code>. New audit module <code>client</code> joins <code>ApplicationLog::ADMIN_MODULES</code>.</div>
+</main>
+</body>
+</html>

@@ -40,31 +40,74 @@ A user can be a client owner **and** an employee elsewhere. Each business has it
 - MySQL 8 or PostgreSQL
 - Later for production: Redis (`php8.4-redis`)
 
-## Setup
+## Run it locally (step by step)
 
+### 1. Install once (Ubuntu / Debian)
+```bash
+sudo apt install php8.4-cli php8.4-mysql php8.4-pgsql php8.4-mbstring php8.4-xml php8.4-curl php8.4-intl php8.4-zip php8.4-sqlite3 \
+                 composer mysql-server nodejs npm
+# optional, production-like cache: sudo apt install redis-server php8.4-redis
+```
+`php8.4-sqlite3` is only for the test suite. Node 20+ is enough.
+
+### 2. Database
+```bash
+sudo mysql -e "CREATE DATABASE apibackend CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+               CREATE USER 'apibackend'@'localhost' IDENTIFIED BY 'choose-a-password';
+               GRANT ALL ON apibackend.* TO 'apibackend'@'localhost';"
+```
+(PostgreSQL works too: set `DB_CONNECTION=pgsql`.)
+
+### 3. Project
 ```bash
 composer install
-cp .env.example .env              # then fill DB_* (and the optional keys below)
+cp .env.example .env              # set DB_DATABASE / DB_USERNAME / DB_PASSWORD; APP_URL=http://127.0.0.1:8000
 php artisan key:generate
 php artisan passport:keys         # OAuth signing keys (storage/oauth-*.key, never committed)
-php artisan migrate --seed        # --seed registers the two settings rows (APP_SETTINGS, LOGIN) and the upkeep crons
-npm install && npm run build
+php artisan migrate --seed        # schema + the two settings rows (APP_SETTINGS, LOGIN) + the upkeep crons
+npm install && npm run build      # admin panel CSS / JS
+```
+Local defaults need nothing else: cache, queue and sessions use the database, and mail is written to `storage/logs/laravel.log` (`MAIL_MAILER=log`).
 
-# the first super admin (there is no admin registration)
-php artisan admin:create you@example.com "Your Name"     # asks for a strong password
-php artisan admin:verify you@example.com                 # or open the emailed verification link
+### 4. First super admin (there is no admin registration)
+```bash
+php artisan admin:create you@example.com "Your Name" --phone=+919876543210   # asks for a password: 12+ chars, upper + lower case, number, symbol
+php artisan admin:verify you@example.com                                     # or open the verification link from the log
 ```
 
-Then open **`/admin/login`**.
+### 5. Start it — three terminals
+| Terminal | Command | Why |
+|---|---|---|
+| 1 | `php artisan serve` | web server → **http://127.0.0.1:8000/admin** |
+| 2 | `php artisan queue:work --queue=critical,notifications,default,reports,long --timeout=3600` | sends emails / OTPs / push, runs "Run now" and panel commands |
+| 3 | `php artisan schedule:work` | fires the crons registered in Admin → Cron jobs (servers use one crontab line instead, see `Document/03` §8.3) |
 
-## Running
+After changing PHP code, restart terminal 2 (`Ctrl+C`, start again, or `php artisan queue:restart`): a worker keeps the old code in memory. After changing `.env`, run `php artisan config:clear`.
 
-| What | Command |
+### 6. Try it
+- **Sign in** at `/admin/login`. Forgot password, verification and every email land in `storage/logs/laravel.log` (follow it live with `php artisan pail` or `tail -f storage/logs/laravel.log`).
+- **OTP sign-in:** Admin → System Config → `LOGIN` → set `otp.admin.email` (and / or `sms`) to `true`. For SMS locally, in `APP_SETTINGS` set `sms.enabled: true`, `sms.provider: "log"`: the code is written to the log as `SMS to +91…`. Every email / SMS / push is also a row in the `notifications` table (`queued` → `sent` / `failed`, the code masked). To receive dev mail in a real inbox, set `MAIL_TEST_TO` (every non-production email goes only there). The admin needs a phone (`--phone` above).
+- **Dangerous actions** (settings, maintenance, apps, Run now …) ask for your password again, valid 15 minutes.
+- **API token** (for the Vue app): Admin → Apps → register a *password* app, copy the secret (shown once), then `POST /oauth/token` with `grant_type=password`, `client_id`, `client_secret`, `username`, `password`.
+- **Maintenance:** Admin → Maintenance switches the API to 503 for every app not allowed; the admin panel never goes down.
+
+### 7. Start over / test
+```bash
+php artisan migrate:fresh --seed   # wipes every table, then step 4 again
+php artisan test                   # unit + feature tests (needs php8.4-sqlite3)
+vendor/bin/pint --test             # code style (project rules in pint.json)
+composer audit && npm audit        # known-vulnerability check, both must report 0
+```
+Screenshots of the end-to-end checks are in `tests/super-admin/`.
+
+### Troubleshooting
+| You see | Do |
 |---|---|
-| Web server (dev) | `php artisan serve` |
-| Assets (dev) | `npm run dev` (or `npm run build` once) |
-| Queue worker — required for notifications, error alerts and admin "Run now" | `php artisan queue:work --queue=critical,notifications,default,reports,long --timeout=3600` (local: one worker for all queues; servers: §8.3 of `Document/03`) |
-| Scheduler — required for crons registered in the admin panel | server cron: `* * * * * cd /path/to/APIBackend && php artisan schedule:run` |
+| "Too many attempts. Please wait N seconds" | Rate limit (5 sign-ins / minute per IP, 5 wrong passwords lock that email 15 min). Wait, it clears itself. |
+| "Your session expired. Please try again." | The form was open longer than `SESSION_LIFETIME`; submit again. |
+| Email / OTP never arrives, "Run now" stays *queued* | The worker (terminal 2) is not running, or runs old code: restart it. |
+| A cron never runs | The scheduler (terminal 3) is not running, or the cron is paused. |
+| Social login / push / Twilio buttons missing | They appear only when switched on in System Config **and** their secret is in `.env` (keys below). |
 
 ## Environment keys
 

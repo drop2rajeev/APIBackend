@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reports · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+</head>
+<body data-page="reports">
+<main class="main">
+    <div class="page-head">
+        <div><h1>Reports</h1><div class="sub"><span class="owner-only">Real cost (weighted average / batch) · </span>Revenue excludes GST · business from the top bar<span class="owner-only"> · profit, margin &amp; stock cost: money viewers only</span></div></div>
+        <div class="actions">
+            <div class="seg" data-param="period"><button data-value="today">Today</button><button data-value="7d">7 days</button><button data-value="month" class="active">This month</button><button data-value="quarter">Quarter</button><button data-value="fy">This FY</button><button data-value="custom">Custom</button></div>
+            <div class="dropdown">
+                <button class="btn" data-toggle="#exp"><i data-i="download"></i>Export<i data-i="chev"></i></button>
+                <div class="dropdown-menu" id="exp" hidden><button><i data-i="file"></i>This report · Excel</button><button><i data-i="file"></i>This report · CSV</button><button><i data-i="receipt"></i>This report · PDF</button><button><i data-i="mail"></i>Email to my accountant</button></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tabs" data-tabs="tab">
+        <button data-tab="sales">Sales</button>
+        <button data-tab="products">Products</button>
+        <button data-tab="margin" class="owner-only">Margin <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></button>
+        <button data-tab="pnl" class="owner-only">Profit &amp; loss <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></button>
+        <button data-tab="gst" class="owner-only">GST summary <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></button>
+        <button data-tab="stock" class="owner-only">Stock valuation <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></button>
+        <button data-tab="dues">Dues</button>
+        <button data-tab="referrals">Referrals</button>
+    </div>
+
+    <section class="pane" data-pane-of="tab" data-pane="sales">
+        <div class="grid g4">
+            <div class="card kpi"><div class="label">Revenue (ex-GST)</div><div class="value">₹8,42,180</div><div class="delta up">▲ 11.2% vs Nov (same days)</div></div>
+            <div class="card kpi"><div class="label">Orders</div><div class="value">1,036</div><div class="delta">avg ₹813 · 7 cancelled</div></div>
+            <div class="card kpi"><div class="label">GST collected</div><div class="value">₹1,20,376</div><div class="delta">output tax</div></div>
+            <div class="card kpi"><div class="label">Returns</div><div class="value">₹9,240</div><div class="delta">1.1% · as credit notes</div></div>
+        </div>
+        <div class="grid g-side mt">
+            <div class="card">
+                <div class="card-head"><h2>Daily revenue</h2><div class="legend"><span><i style="background:#7c5cff"></i>Revenue</span><span class="owner-only"><i style="background:#22d3ee"></i>Margin <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></span></div></div>
+                <svg class="spark" viewBox="0 0 700 180" preserveAspectRatio="none" style="height:200px">
+                    <g fill="#7c5cff" opacity=".85">
+                        <rect x="10" y="70" width="70" height="110" rx="6"/><rect x="110" y="50" width="70" height="130" rx="6"/><rect x="210" y="84" width="70" height="96" rx="6"/><rect x="310" y="40" width="70" height="140" rx="6"/><rect x="410" y="62" width="70" height="118" rx="6"/><rect x="510" y="30" width="70" height="150" rx="6"/><rect x="610" y="58" width="70" height="122" rx="6"/>
+                    </g>
+                    <path class="owner-only" d="M45,150 L145,140 245,152 345,132 445,144 545,124 645,138" fill="none" stroke="#22d3ee" stroke-width="2.5"/>
+                </svg>
+                <div class="row between faint" style="font-size:12px;padding:0 20px"><span>1 Dec</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7 Dec</span></div>
+            </div>
+            <div class="card">
+                <h2>By business</h2>
+                <div class="list mt">
+                    <div class="list-item"><div class="grow"><div class="row between"><span>Sharma Medicals</span><b>₹4,61,200</b></div><div class="bar mt-s"><i style="width:55%"></i></div></div></div>
+                    <div class="list-item"><div class="grow"><div class="row between"><span>Sharma Electricals</span><b>₹3,22,480</b></div><div class="bar mt-s"><i style="width:38%"></i></div></div></div>
+                    <div class="list-item"><div class="grow"><div class="row between"><span>City Tea House</span><b>₹58,500</b></div><div class="bar mt-s"><i style="width:7%"></i></div></div></div>
+                </div>
+                <h3 class="mt">By payment method</h3>
+                <dl class="dl mt-s" style="grid-template-columns:1fr auto"><dt>Cash</dt><dd>41%</dd><dt>UPI</dt><dd>29%</dd><dt>Payment links</dt><dd>13%</dd><dt>Card / bank / other</dt><dd>17%</dd></dl>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="products">
+        <div class="grid g2">
+            <div class="card flush">
+                <div class="card-head"><h2><i data-i="zap"></i> Most selling</h2><div class="actions"><div class="seg" data-param="rank"><button data-value="qty" class="active">Qty</button><button data-value="revenue">Revenue</button><button data-value="margin" class="owner-only">Margin</button></div></div></div>
+                <div class="table-wrap mt-s"><table>
+                    <thead><tr><th>#</th><th>Product</th><th class="num">Qty</th><th class="num">Revenue</th><th class="num owner-only">Margin <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></th></tr></thead>
+                    <tbody>
+                        <tr><td><span class="badge brand">1</span></td><td>Dolo 650 (15s)<div class="t-sub">Sharma Medicals</div></td><td class="num">1,840</td><td class="num">₹52,570</td><td class="num up">₹13,190</td></tr>
+                        <tr><td><span class="badge brand">2</span></td><td>Masala chai (cup)<div class="t-sub">City Tea House</div></td><td class="num">1,520</td><td class="num">₹21,710</td><td class="num up">₹13,640</td></tr>
+                        <tr><td><span class="badge brand">3</span></td><td>LED Bulb 9W<div class="t-sub">Sharma Electricals</div></td><td class="num">980</td><td class="num">₹74,660</td><td class="num up">₹22,400</td></tr>
+                        <tr><td><span class="badge brand">4</span></td><td>Switch 6A Anchor<div class="t-sub">Sharma Electricals</div></td><td class="num">760</td><td class="num">₹32,200</td><td class="num up">₹9,880</td></tr>
+                        <tr><td><span class="badge brand">5</span></td><td>Vitamin C 500 (30s)<div class="t-sub">Sharma Medicals</div></td><td class="num">412</td><td class="num">₹62,850</td><td class="num up">₹14,230</td></tr>
+                    </tbody>
+                </table></div>
+            </div>
+            <div class="card flush">
+                <div class="card-head"><h2><i data-i="clock"></i> Slow moving</h2><span class="muted">no sale in 60+ days</span></div>
+                <div class="table-wrap mt-s"><table>
+                    <thead><tr><th>Product</th><th class="num">In stock</th><th class="num owner-only">Value (cost) <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></th><th>Last sold</th><th></th></tr></thead>
+                    <tbody>
+                        <tr><td>Ceiling fan 1200mm Bajaj<div class="t-sub">Sharma Electricals</div></td><td class="num">14</td><td class="num">₹22,680</td><td class="down">112 days</td><td><span class="badge warn">Discount?</span></td></tr>
+                        <tr><td>Nebulizer kit Omron<div class="t-sub">Sharma Medicals</div></td><td class="num">6</td><td class="num">₹10,140</td><td class="down">96 days</td><td><span class="badge warn">Return to vendor</span></td></tr>
+                        <tr><td>MCB 32A 4-pole<div class="t-sub">Sharma Electricals</div></td><td class="num">22</td><td class="num">₹9,460</td><td>74 days</td><td></td></tr>
+                        <tr><td>Cough syrup 100ml<div class="t-sub">exp 02/27 · Sharma Medicals</div></td><td class="num">40</td><td class="num">₹3,200</td><td>68 days</td><td><span class="badge bad">Expiring</span></td></tr>
+                        <tr><td>Green tea 100g<div class="t-sub">City Tea House</div></td><td class="num">18</td><td class="num">₹2,340</td><td>63 days</td><td></td></tr>
+                    </tbody>
+                </table></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane owner-only" data-pane-of="tab" data-pane="margin">
+        <div class="row mb"><div class="seg" data-param="by"><button data-value="product" class="active">By product</button><button data-value="category">By category</button><button data-value="business">By business</button></div><span class="muted">cost = weighted average, or the batch sold when batches are tracked</span><span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></div>
+        <div class="card flush">
+            <div class="table-wrap"><table>
+                <thead><tr><th>Product</th><th>Category</th><th class="num">Qty</th><th class="num">Revenue (ex-GST)</th><th class="num">Real cost</th><th class="num">Margin</th><th class="num">Margin %</th><th style="width:16%"></th></tr></thead>
+                <tbody>
+                    <tr><td class="t-main">LED Bulb 9W</td><td>Lighting</td><td class="num">980</td><td class="num">₹74,660</td><td class="num">₹52,260</td><td class="num up">₹22,400</td><td class="num">30.0%</td><td><div class="bar"><i style="width:60%"></i></div></td></tr>
+                    <tr><td class="t-main">Masala chai (cup)</td><td>Beverages</td><td class="num">1,520</td><td class="num">₹21,710</td><td class="num">₹8,070</td><td class="num up">₹13,640</td><td class="num">62.8%</td><td><div class="bar"><i style="width:100%"></i></div></td></tr>
+                    <tr><td class="t-main">Vitamin C 500 (30s)</td><td>Supplements</td><td class="num">412</td><td class="num">₹62,850</td><td class="num">₹48,620</td><td class="num up">₹14,230</td><td class="num">22.6%</td><td><div class="bar"><i style="width:45%"></i></div></td></tr>
+                    <tr><td class="t-main">Dolo 650 (15s)</td><td>Medicines</td><td class="num">1,840</td><td class="num">₹52,570</td><td class="num">₹39,380</td><td class="num up">₹13,190</td><td class="num">25.1%</td><td><div class="bar"><i style="width:50%"></i></div></td></tr>
+                    <tr><td class="t-main">Accu-Chek Active strips</td><td>Devices</td><td class="num">96</td><td class="num">₹51,430</td><td class="num">₹41,090</td><td class="num up">₹10,340</td><td class="num">20.1%</td><td><div class="bar"><i style="width:40%"></i></div></td></tr>
+                    <tr><td class="t-main">Copper wire 1.5mm (90m)</td><td>Wires</td><td class="num">64</td><td class="num">₹1,02,400</td><td class="num">₹94,720</td><td class="num up">₹7,680</td><td class="num">7.5%</td><td><div class="bar"><i style="width:15%"></i></div></td></tr>
+                    <tr><td class="t-main">Samosa</td><td>Snacks</td><td class="num">410</td><td class="num">₹5,860</td><td class="num">₹6,150</td><td class="num down">−₹290</td><td class="num down">−4.9%</td><td><span class="badge bad">Below cost</span></td></tr>
+                </tbody>
+                <tfoot><tr><td colspan="3" class="t-main" style="padding:12px 14px">All products</td><td class="num t-main">₹8,42,180</td><td class="num t-main">₹6,31,640</td><td class="num t-main up">₹2,10,540</td><td class="num t-main">25.0%</td><td></td></tr></tfoot>
+            </table></div>
+        </div>
+    </section>
+
+    <section class="pane owner-only" data-pane-of="tab" data-pane="pnl">
+        <div class="grid g-side">
+            <div class="card">
+                <div class="card-head"><h2>Profit &amp; loss · December 2026 (to date)</h2><span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span><div class="actions"><div class="seg" data-param="basis"><button data-value="realised" class="active">Realised (collected)</button><button data-value="booked">Booked</button></div></div></div>
+                <table>
+                    <tbody>
+                        <tr><td class="t-main">Revenue collected (ex-GST, net of returns)</td><td class="num t-main">₹7,41,320</td></tr>
+                        <tr><td class="muted" style="padding-left:30px">Booked sales ₹8,42,180 × 89.0% collected</td><td class="num muted">₹7,49,540</td></tr>
+                        <tr><td class="muted" style="padding-left:30px">Less: returns refunded / credited</td><td class="num muted">−₹8,220</td></tr>
+                        <tr><td class="t-main">Cost of goods sold (real cost, pro-rata)</td><td class="num down">−₹5,55,990</td></tr>
+                        <tr><td class="t-main" style="font-size:15px">Realised gross profit</td><td class="num t-main" style="font-size:15px">₹1,85,330 <span class="t-sub">25.0%</span></td></tr>
+                        <tr><td class="t-main">Commission <span class="t-sub">(internal)</span></td><td class="num down">−₹6,840</td></tr>
+                        <tr><td class="t-main">Expenses</td><td class="num down">−₹46,200</td></tr>
+                        <tr><td class="muted" style="padding-left:30px">Salary</td><td class="num muted">−₹28,000</td></tr>
+                        <tr><td class="muted" style="padding-left:30px">Business running</td><td class="num muted">−₹14,270</td></tr>
+                        <tr><td class="muted" style="padding-left:30px">Stock-related &amp; other</td><td class="num muted">−₹3,930</td></tr>
+                        <tr><td class="t-main">Stock write-off (expired / damaged)</td><td class="num down">−₹1,640</td></tr>
+                        <tr><td class="t-main" style="font-size:17px;border-top:2px solid var(--brand)">Realised net profit</td><td class="num up" style="font-size:20px;font-weight:800;border-top:2px solid var(--brand)">₹1,30,650</td></tr>
+                    </tbody>
+                </table>
+                <div class="t-sub mt">Booked basis: revenue ₹8,32,940 · gross ₹2,08,230 · net ₹1,53,550. Credit notes used are settlements, not revenue. Commission = Σ manual order commissions (not cancelled).</div>
+            </div>
+            <div class="stack">
+                <div class="card">
+                    <h3>Net profit by business</h3>
+                    <div class="list mt">
+                        <div class="list-item"><div class="grow">Sharma Medicals<div class="bar mt-s"><i style="width:52%"></i></div></div><b>₹67,940</b></div>
+                        <div class="list-item"><div class="grow">Sharma Electricals<div class="bar mt-s"><i style="width:42%"></i></div></div><b>₹54,630</b></div>
+                        <div class="list-item"><div class="grow">City Tea House<div class="bar mt-s"><i style="width:6%"></i></div></div><b>₹8,080</b></div>
+                    </div>
+                    <div class="t-sub mt-s">Client-wide expenses split by sales share.</div>
+                </div>
+                <div class="card">
+                    <h3>Formula</h3>
+                    <div class="mono mt-s" style="line-height:1.8">realised = booked profit<br>× paid ÷ total<br>− returns / refunds<br>− commission<br>− expenses<br>= net profit</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane owner-only" data-pane-of="tab" data-pane="gst">
+        <div class="grid g3">
+            <div class="card kpi"><div class="label">Output GST</div><div class="value">₹1,20,376</div><div class="delta">on sales · net of returns</div></div>
+            <div class="card kpi"><div class="label">Input GST</div><div class="value">₹81,420</div><div class="delta">purchases ₹78,240 · expenses ₹3,180</div></div>
+            <div class="card kpi"><div class="label">Net payable</div><div class="value warn" style="color:var(--warn)">₹38,956</div><div class="delta">GSTR-3B due 20 Jan 2027</div></div>
+        </div>
+        <div class="card flush mt">
+            <div class="card-head"><h2>Rate-wise summary (outward)</h2><div class="actions"><button class="btn sm"><i data-i="download"></i>GSTR-1 JSON</button><button class="btn sm"><i data-i="download"></i>HSN summary</button></div></div>
+            <div class="table-wrap mt-s"><table>
+                <thead><tr><th>GST rate</th><th class="num">Invoices</th><th class="num">Taxable</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">IGST</th><th class="num">Total tax</th></tr></thead>
+                <tbody>
+                    <tr><td>0% / exempt</td><td class="num">84</td><td class="num">₹12,400</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+                    <tr><td>5%</td><td class="num">310</td><td class="num">₹58,500</td><td class="num">₹1,463</td><td class="num">₹1,462</td><td class="num">—</td><td class="num">₹2,925</td></tr>
+                    <tr><td>12%</td><td class="num">402</td><td class="num">₹3,61,600</td><td class="num">₹21,696</td><td class="num">₹21,696</td><td class="num">—</td><td class="num">₹43,392</td></tr>
+                    <tr><td>18%</td><td class="num">236</td><td class="num">₹3,80,640</td><td class="num">₹31,658</td><td class="num">₹31,657</td><td class="num">₹5,200</td><td class="num">₹68,515</td></tr>
+                    <tr><td>28%</td><td class="num">4</td><td class="num">₹19,800</td><td class="num">₹2,772</td><td class="num">₹2,772</td><td class="num">—</td><td class="num">₹5,544</td></tr>
+                </tbody>
+                <tfoot><tr><td class="t-main" style="padding:12px 14px">Total</td><td class="num t-main">1,036</td><td class="num t-main">₹8,32,940</td><td class="num t-main">₹57,589</td><td class="num t-main">₹57,587</td><td class="num t-main">₹5,200</td><td class="num t-main">₹1,20,376</td></tr></tfoot>
+            </table></div>
+            <div class="pager"><span>B2B 61 invoices (with GSTIN) · B2C 975 · credit notes 9 · figures rounded; filing file uses exact values</span></div>
+        </div>
+    </section>
+
+    <section class="pane owner-only" data-pane-of="tab" data-pane="stock">
+        <div class="grid g3">
+            <div class="card kpi"><div class="label">Stock value (cost)</div><div class="value">₹18,42,600</div><div class="delta">3,284 SKUs · 4 locations</div></div>
+            <div class="card kpi"><div class="label">At selling price</div><div class="value">₹24,18,900</div><div class="delta">potential margin ₹5,76,300</div></div>
+            <div class="card kpi"><div class="label">Expiring ≤ 90 days</div><div class="value down">₹42,180</div><div class="delta">118 batches</div></div>
+        </div>
+        <div class="card flush mt">
+            <div class="table-wrap"><table>
+                <thead><tr><th>Business / location</th><th class="num">SKUs</th><th class="num">Units</th><th>Costing</th><th class="num">Value at cost</th><th class="num">Value at MRP</th><th class="num">Days of cover</th></tr></thead>
+                <tbody>
+                    <tr><td class="t-main">Sharma Medicals · Main godown</td><td class="num">1,420</td><td class="num">38,410</td><td>Batch (FEFO)</td><td class="num">₹7,82,300</td><td class="num">₹10,61,200</td><td class="num">42</td></tr>
+                    <tr><td class="t-main">Sharma Medicals · Shop counter</td><td class="num">610</td><td class="num">4,120</td><td>Batch (FEFO)</td><td class="num">₹1,14,800</td><td class="num">₹1,58,400</td><td class="num">9</td></tr>
+                    <tr><td class="t-main">Sharma Electricals · Shop</td><td class="num">1,086</td><td class="num">12,940</td><td>Weighted average</td><td class="num">₹9,12,400</td><td class="num">₹11,52,300</td><td class="num">71</td></tr>
+                    <tr><td class="t-main">City Tea House · Store room</td><td class="num">168</td><td class="num">920</td><td>Weighted average</td><td class="num">₹33,100</td><td class="num">₹47,000</td><td class="num">16</td></tr>
+                </tbody>
+                <tfoot><tr><td class="t-main" style="padding:12px 14px">Total</td><td class="num t-main">3,284</td><td class="num t-main">56,390</td><td></td><td class="num t-main">₹18,42,600</td><td class="num t-main">₹24,18,900</td><td></td></tr></tfoot>
+            </table></div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="dues">
+        <div class="grid g2" style="grid-template-columns:repeat(auto-fit,minmax(380px,1fr))">
+            <div class="card flush">
+                <div class="card-head"><h2>Receivables</h2><span class="badge bad">₹62,140</span><div class="actions"><button class="btn sm"><i data-i="send"></i>Remind all</button></div></div>
+                <div class="row" style="padding:10px 18px;gap:6px"><span class="badge">0–15 d ₹38,920</span><span class="badge warn">16–30 d ₹14,840</span><span class="badge bad">30+ d ₹8,380</span></div>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>Customer</th><th class="num">Due</th><th>Oldest</th><th></th></tr></thead>
+                    <tbody>
+                        <tr><td>Gupta Hardware<div class="t-sub">97830 44120</div></td><td class="num">₹12,380</td><td>3 days</td><td class="num"><button class="btn sm"><i data-i="link"></i>Link</button></td></tr>
+                        <tr><td>Suresh Electricals<div class="t-sub">94140 55120</div></td><td class="num">₹6,800</td><td>1 day</td><td class="num"><span class="badge info">Link sent</span></td></tr>
+                        <tr><td>Anita Verma<div class="t-sub">98765 43210</div></td><td class="num">₹2,115</td><td>12 days</td><td class="num"><button class="btn sm"><i data-i="link"></i>Link</button></td></tr>
+                        <tr><td>Bharat Builders<div class="t-sub">94130 70021</div></td><td class="num">₹8,380</td><td class="down">41 days</td><td class="num"><button class="btn sm"><i data-i="phone"></i>Call</button></td></tr>
+                    </tbody>
+                </table></div>
+            </div>
+            <div class="card flush owner-only">
+                <div class="card-head"><h2>Payables <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></h2><span class="badge warn">₹1,16,072</span></div>
+                <div class="row" style="padding:10px 18px;gap:6px"><span class="badge">Vendors ₹1,12,388</span><span class="badge">Commissions ₹3,684</span></div>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>Party</th><th class="num">Due</th><th>Due date</th><th></th></tr></thead>
+                    <tbody>
+                        <tr><td>Havells Distributor Jaipur<div class="t-sub">vendor · PUR/2026-27/0381</div></td><td class="num">₹64,000</td><td>15 Dec</td><td class="num"><button class="btn sm">Pay</button></td></tr>
+                        <tr><td>Jaipur Pharma Distributors<div class="t-sub">vendor · 3 bills</div></td><td class="num">₹42,188</td><td class="down">5 Dec · overdue</td><td class="num"><button class="btn sm">Pay</button></td></tr>
+                        <tr><td>Assam Tea Traders<div class="t-sub">vendor</div></td><td class="num">₹6,200</td><td>20 Dec</td><td class="num"><button class="btn sm">Pay</button></td></tr>
+                        <tr><td>Commissions<div class="t-sub">4 orders · internal</div></td><td class="num">₹3,684</td><td>payable now</td><td class="num"><a class="btn sm" href="commissions.html?status=payable" data-keep>Open</a></td></tr>
+                    </tbody>
+                </table></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="referrals">
+        <div class="grid g-side">
+            <div class="card flush">
+                <div class="card-head"><h2>Who brought whom</h2><span class="muted">from “Referred by” on customers · information only</span></div>
+                <div class="toolbar"><div class="seg" data-param="rtype"><button data-value="all" class="active">All</button><button data-value="contact">Contacts</button><button data-value="customer">Customers</button></div><div class="grow"><input data-url="rq" placeholder="Referrer name or mobile…"></div></div>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>Referred by</th><th>Kind</th><th class="num">Customers brought</th><th class="num">Their orders</th><th class="num">Their sales (ex-GST)</th><th>Latest</th></tr></thead>
+                    <tbody>
+                        <tr><td class="t-main">Ramesh<div class="t-sub">98290 44011</div></td><td><span class="badge">Electrician</span></td><td class="num">38</td><td class="num">164</td><td class="num">₹4,12,600</td><td>Sharma Builders · 3 Dec</td></tr>
+                        <tr><td class="t-main">Dr. Kapoor<div class="t-sub">98290 77810</div></td><td><span class="badge">Doctor</span></td><td class="num">41</td><td class="num">318</td><td class="num">₹1,46,200</td><td>Kavita Rao · 3 Dec</td></tr>
+                        <tr><td class="t-main">Vinod<div class="t-sub">94141 20090</div></td><td><span class="badge">Agent</span></td><td class="num">12</td><td class="num">40</td><td class="num">₹2,28,400</td><td>Bharat Builders · 21 Nov</td></tr>
+                        <tr><td class="t-main"><a href="customer.html?id=301&amp;tab=referrals" data-keep>Anita Verma</a><div class="t-sub">98765 43210</div></td><td><span class="badge brand">Customer</span></td><td class="num">2</td><td class="num">6</td><td class="num">₹6,140</td><td>Kavita Rao · 3 Dec</td></tr>
+                        <tr><td class="t-main">Rohit Bansal<div class="t-sub">90010 22663</div></td><td><span class="badge brand">Customer</span></td><td class="num">1</td><td class="num">3</td><td class="num">₹1,270</td><td>Neha Gupta · 2 Dec</td></tr>
+                    </tbody>
+                </table></div>
+            </div>
+            <div class="card">
+                <h3>This period</h3>
+                <dl class="dl mt" style="grid-template-columns:1fr auto"><dt>New customers</dt><dd>112</dd><dt>with “Referred by”</dt><dd>46 (41%)</dd><dt>by contacts</dt><dd>39</dd><dt>by customers</dt><dd>7</dd></dl>
+                <div class="t-sub mt">Referral is captured for insight only — no automatic reward<span class="owner-only"> or commission</span>.</div>
+            </div>
+        </div>
+    </section>
+
+    <div class="design-note"><b>Design note.</b> Access: needs Reports = View; money viewers (owner, partners, Accounts) see every tab, others only Sales, Products, Dues and Referrals. One endpoint per tab: <code>GET /api/v1/client/reports/{sales|products|margin|pnl|gst|stock-valuation|dues|referrals}?period=&amp;from=&amp;to=&amp;business_id=&amp;by=</code>, served from daily summary tables (refreshed by the queue on each order / payment) so every report stays inside the 2-second budget; exports <code>GET /reports/{name}/export?format=xlsx|csv|pdf</code> are queued and arrive in the bell. P&amp;L defaults to <code>?basis=realised</code> (profit on money actually collected, net of refunds and commission); <code>booked</code> uses invoice value. Without <code>canSeeMoney</code> only the Sales, Products, Dues and Referrals tabs open: margin / pnl / gst / stock-valuation answer 403, and the other responses omit cost, margin, stock value_at_cost and payables (vendor / commission dues). URL state: <code>?tab= &amp;basis= &amp;period= &amp;rank= &amp;by= &amp;rtype= &amp;rq=</code>, business from the top bar (<code>?business=</code>). Revenue always excludes GST; cost is the line cost stored on the order at confirm.</div>
+</main>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apps (OAuth) · BizDesk Admin</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+</head>
+<body data-app="admin" data-page="apps">
+<main class="main">
+    <div class="page-head">
+        <div><div class="crumbs">Platform / Apps (OAuth)</div><h1>Apps (OAuth)</h1></div>
+        <div class="actions"><a class="btn primary" href="http://127.0.0.1:8000/admin/apps">Open live page <i data-i="arrow"></i></a></div>
+    </div>
+
+    <div class="card" style="max-width:820px">
+        <div class="card-head"><h2><i data-i="key"></i> Already built in the live admin panel</h2><span class="badge ok"><i data-i="check"></i>Live</span></div>
+        <p class="muted" style="margin-top:0">This page exists in the Blade + Bootstrap panel, so it is not redesigned here. It already uses the same light / dark theme and sidebar.</p>
+        <ul style="padding-left:20px;margin:0;line-height:1.8">
+                <li>Only apps registered here can call the API (the Vue web app, Android, iOS…).</li>
+                <li>Register an app: name, grant type, confidential (has a secret) or public.</li>
+                <li>List shows grant, client id, live sessions, users, devices and created date.</li>
+                <li>The client secret is shown once after create / rotate (stored hashed); revoking an app signs out every one of its users at once, and it can be restored.</li>
+        </ul>
+        <div class="row mt"><a class="btn" href="http://127.0.0.1:8000/admin/apps"><i data-i="globe"></i>http://127.0.0.1:8000/admin/apps</a></div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Exists: GET /admin/apps → <code>admin.apps.index</code>, <code>admin.apps.show</code> (<code>resources/views/admin/apps/</code>). Table <code>oauth_clients</code> (Passport) with session / user / device counts from <code>oauth_access_tokens</code>. Register, rotate, revoke and restore need the password re-confirmation; audit module <code>oauth_app</code>.</div>
+</main>
+</body>
+</html>

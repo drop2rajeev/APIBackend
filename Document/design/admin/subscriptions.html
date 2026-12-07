@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subscriptions · BizDesk Admin</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+</head>
+<body data-app="admin" data-page="subscriptions">
+<main class="main">
+    <div class="page-head">
+        <div><div class="crumbs">Customers / Subscriptions</div><h1>Subscriptions</h1><div class="sub">One row per plan period of a business. Renewals start at max(now, current end), so unused days are never lost.</div></div>
+        <div class="actions"><button class="btn"><i data-i="download"></i>Export CSV</button></div>
+    </div>
+
+    <div class="grid g4 mb">
+        <div class="card kpi"><div class="label">Active</div><div class="value">1,284</div><div class="delta">Base 612 · Silver 498 · Platinum 174</div></div>
+        <div class="card kpi"><div class="label">Trial</div><div class="value">173</div><div class="delta">30 days, first business only</div></div>
+        <div class="card kpi"><div class="label">Expiring ≤ 7 d</div><div class="value">58</div><div class="delta down">reminders at 7, 3 and 1 day</div></div>
+        <div class="card kpi"><div class="label">Expired (read-only)</div><div class="value">72</div><div class="delta">renew prompt shown in the app</div></div>
+    </div>
+
+    <div class="card flush">
+        <div class="toolbar">
+            <div class="seg" data-param="status"><button data-value="active" class="active">Active</button><button data-value="trial">Trial</button><button data-value="expiring">Expiring</button><button data-value="expired">Expired</button><button data-value="cancelled">Cancelled</button></div>
+            <select data-url="plan"><option value="">Any plan</option><option value="base">Base</option><option value="silver">Silver</option><option value="platinum">Platinum</option></select>
+            <select data-url="months"><option value="">Any duration</option><option>1</option><option>3</option><option>6</option><option>12</option><option>24</option><option>48</option></select>
+            <div class="grow"><input data-url="q" placeholder="Search business or client…"></div>
+        </div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>#</th><th>Business</th><th>Client</th><th>Plan</th><th>Status</th><th>Starts</th><th>Ends</th><th class="num">Amount paid</th><th></th></tr></thead>
+            <tbody>
+                <tr><td class="faint">5640</td><td class="t-main">Patel Tea Co.</td><td><a href="client.html?id=919">Patel Tea Co.</a></td><td>Silver · 12 m</td><td><span class="badge ok">Active</span></td><td>7 Dec 2026</td><td>7 Dec 2027</td><td class="num">₹5,999</td><td class="num"><button class="btn sm" data-modal="#extend">Extend</button></td></tr>
+                <tr><td class="faint">5188</td><td class="t-main">Sharma Electricals</td><td><a href="client.html?id=101">Sharma Group</a></td><td>Base · 3 m</td><td><span class="badge ok">Active</span></td><td>6 Nov 2026</td><td>6 Feb 2027 <span class="t-sub">· 61 d</span></td><td class="num">₹1,347</td><td class="num"><button class="btn sm" data-modal="#extend">Extend</button></td></tr>
+                <tr><td class="faint">4630</td><td class="t-main">Sharma Medicals</td><td><a href="client.html?id=101">Sharma Group</a></td><td>Silver · 12 m</td><td><span class="badge ok">Active</span></td><td>9 Jul 2026</td><td>9 Jul 2027 <span class="t-sub">· 214 d</span></td><td class="num">₹5,999</td><td class="num"><button class="btn sm" data-modal="#extend">Extend</button></td></tr>
+                <tr><td class="faint">4011</td><td class="t-main">Gupta Furnitures – Kota</td><td><a href="client.html?id=102">Gupta Furnitures</a></td><td>Platinum · 12 m</td><td><span class="badge warn">Ends in 2 d</span></td><td>9 Dec 2025</td><td>9 Dec 2026</td><td class="num">₹11,999</td><td class="num"><button class="btn sm" data-modal="#extend">Extend</button></td></tr>
+                <tr><td class="faint">3987</td><td class="t-main">Gupta Furnitures – Jaipur</td><td><a href="client.html?id=102">Gupta Furnitures</a></td><td>Platinum · 12 m</td><td><span class="badge ok">Active</span></td><td>29 Apr 2026</td><td>29 Apr 2027</td><td class="num">₹11,999</td><td class="num"><button class="btn sm" data-modal="#extend">Extend</button></td></tr>
+                <tr><td class="faint">5702</td><td class="t-main">Gupta Furnitures – Kota</td><td><a href="client.html?id=102">Gupta Furnitures</a></td><td>Platinum · 12 m</td><td><span class="badge info">Queued renewal</span></td><td>9 Dec 2026</td><td>9 Dec 2027</td><td class="num">₹11,999</td><td class="num t-sub">paid early, starts at old end</td></tr>
+            </tbody>
+        </table></div>
+        <div class="pager">Showing 1–25 of 1,284<button class="btn sm">Previous</button><button class="btn sm">Next</button></div>
+    </div>
+
+    <div class="modal-back" id="extend" hidden><div class="modal">
+        <h2>Extend subscription</h2>
+        <p class="muted"><b>Sharma Medicals</b> · Silver · 12 m · ends 9 Jul 2027. Days are added to the current end; nothing is charged.</p>
+        <div class="field"><label>Add days</label>
+            <div class="row"><div class="seg"><button class="active">7</button><button>14</button><button>30</button></div><div class="input-group" style="width:160px"><input value="7"><span class="addon">days</span></div></div>
+        </div>
+        <div class="field"><label>Reason (required, logged)</label><textarea rows="3" placeholder="e.g. gateway outage on renewal day">Razorpay outage on 2 Dec; renewal could not be paid on time.</textarea></div>
+        <label class="check mb"><input type="checkbox" checked> Email the owner about the extension</label>
+        <div class="alert info"><i data-i="activity"></i><div class="grow">New end <b>16 Jul 2027</b>. Written to the audit log as <span class="mono">subscription.extend</span> with your name and reason.</div></div>
+        <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Extend by 7 days</button></div>
+    </div></div>
+
+    <div class="design-note"><b>Design note.</b> GET /admin/subscriptions → <code>admin.subscriptions.index</code>; POST /admin/subscriptions/{subscription}/extend → <code>admin.subscriptions.extend</code> (days 1–90 + reason, updates <code>ends_at</code> and <code>businesses.subscription_ends_at</code>, flushes <code>business:{id}:subscription</code> in Redis, <code>ApplicationLog::record('subscription', 'extend', …)</code>). Reads <code>subscriptions</code> ⨝ <code>businesses</code>, <code>clients</code>, <code>plans</code>. “Expiring” = active with <code>ends_at</code> ≤ now + 7 d (not a stored status). URL state: <code>?status=</code> <code>?plan=</code> <code>?months=</code> <code>?q=</code>.</div>
+</main>
+</body>
+</html>

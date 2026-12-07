@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sharma Medicals · Business · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+    input.switch[type=checkbox] { width: 38px; } /* design.css: input[type=checkbox] width:auto beats .switch */
+    .tpl { padding: 10px; }
+    .tpl .sheet { height: 120px; border-radius: 8px; background: var(--bg-2); border: 1px solid var(--line); padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .tpl .sheet i { display: block; height: 6px; border-radius: 4px; background: var(--line); }
+    .tpl .sheet i.h { height: 12px; width: 50%; background: var(--grad); opacity: .6; }
+    .set-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .set-row:last-child { border-bottom: 0; }
+    .set-row .grow { flex: 1; }
+</style>
+</head>
+<body data-page="businesses" data-owner-page="partner">
+<main class="main">
+    <div class="page-head">
+        <div><div class="crumbs"><a href="businesses.html" data-keep>Businesses</a> / Sharma Medicals</div>
+            <h1>Sharma Medicals <span class="badge ok account-only"><i data-i="crown"></i>Silver · 214 days</span> <span class="badge mono">SHM7K2</span></h1>
+            <div class="sub">Pharmacy · GSTIN 08AAPFS4821K1Z6 · business #12 · created 9 Jul 2025</div></div>
+        <div class="actions"><a class="btn" href="dashboard.html?business=12"><i data-i="home"></i>Open dashboard</a><button class="btn primary"><i data-i="check"></i>Save changes</button></div>
+    </div>
+
+    <div class="tabs" data-tabs="tab">
+        <button data-tab="profile">Profile</button>
+        <button data-tab="addresses">Addresses<span class="count">3</span></button>
+        <button data-tab="warehouses">Warehouses<span class="count">2 / 3</span></button>
+        <button data-tab="subscription" class="account-only">Subscription <span class="owner-mark"><i data-i="lock"></i>Owner</span></button>
+        <button data-tab="invoice">Invoice settings</button>
+    </div>
+
+    <section class="pane" data-pane-of="tab" data-pane="profile">
+        <div class="grid g-side">
+            <div class="card">
+                <div class="card-head"><h2>Business profile</h2></div>
+                <div class="form-grid">
+                    <div class="field full"><label>Business code (staff sign-in) <span class="badge">System generated</span></label><div class="row" style="flex-wrap:nowrap"><div class="input-group" style="flex:1"><input class="mono" value="SHM7K2" readonly disabled title="Set by the system; never changes" style="flex:1;min-width:0;letter-spacing:.25em;font-weight:700"><button class="btn" type="button" data-copy="SHM7K2"><i data-i="copy"></i>Copy</button></div><a class="btn" href="businesses.html?modal=share" data-keep><i data-i="send"></i>Share login details with staff</a></div><div class="hint">Staff sign in with this code + their email + password. It is not a password.</div></div>
+                    <div class="field"><label>Business name</label><input value="Sharma Medicals"></div>
+                    <div class="field"><label>Legal name (on invoices)</label><input value="Sharma Medicals &amp; General Stores"></div>
+                    <div class="field"><label>Type</label><select><option>Pharmacy</option><option>Electricals</option><option>Grocery / Café</option></select></div>
+                    <div class="field"><label>GSTIN</label><input class="mono" value="08AAPFS4821K1Z6"></div>
+                    <div class="field"><label>PAN</label><input class="mono" value="AAPFS4821K"></div>
+                    <div class="field"><label>Drug licence no.</label><input class="mono" value="RJ-JPR-20B-4471 / 21B-4472"></div>
+                    <div class="field"><label>Phone</label><div class="input-group"><span class="addon">+91</span><input value="9829012345" style="flex:1;min-width:0"></div></div>
+                    <div class="field"><label>Email</label><input value="medicals@sharmagroup.in"></div>
+                    <div class="field"><label>State (place of supply)</label><select><option>Rajasthan (08)</option></select></div>
+                    <div class="field"><label>Currency</label><select><option>₹ INR</option></select></div>
+                    <div class="field"><label>Financial year starts</label><select><option>1 April</option><option>1 January</option></select></div>
+                    <div class="field"><label>Time zone</label><select><option>Asia/Kolkata (IST)</option></select></div>
+                </div>
+            </div>
+            <div class="stack">
+                <div class="card">
+                    <h3>Logo</h3>
+                    <div class="row mt-s"><div class="avatar" style="width:64px;height:64px;border-radius:16px;font-size:20px;background:linear-gradient(135deg,#10b981,#22d3ee)">SM</div><div><button class="btn sm"><i data-i="upload"></i>Upload</button><div class="t-sub mt-s">PNG / SVG, max 200 KB · printed on invoices</div></div></div>
+                </div>
+                <div class="card">
+                    <h3>Owner &amp; team</h3>
+                    <dl class="dl mt-s" style="grid-template-columns:110px 1fr"><dt>Owner</dt><dd>Rakesh Sharma</dd><dt>Users</dt><dd>4 of 5 <a href="employees.html?business=12">manage</a></dd><dt>Products</dt><dd>1,284</dd><dt>Orders FY</dt><dd>2,041</dd></dl>
+                </div>
+                <div class="card account-only" style="border-color:var(--bad)">
+                    <h3 class="down">Danger zone <span class="owner-mark"><i data-i="lock"></i>Owner</span></h3>
+                    <p class="t-sub">Archiving stops billing and hides the business; data is kept and can be exported. Needs your password.</p>
+                    <button class="btn sm danger"><i data-i="lock"></i>Archive business</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="addresses">
+        <div class="row between mb"><div class="muted">Billing address prints on invoices; delivery address is used for dispatch and e-way bills.</div><button class="btn primary" data-modal="#addr-modal"><i data-i="plus"></i>Add address</button></div>
+        <div class="grid g3">
+            <div class="addr selected" data-select="baddr"><div class="row between"><b>Registered shop</b><span class="badge ok">Default billing</span></div><div class="t-sub mt-s">Shop 4, Gopal Market, Tonk Road, Jaipur, RJ 302015</div><div class="row mt-s"><span class="badge">Billing</span><span class="badge">Delivery</span></div><div class="row mt"><button class="btn sm"><i data-i="edit"></i>Edit</button></div></div>
+            <div class="addr" data-select="baddr"><div class="row between"><b>Main godown</b><span class="badge info">Default delivery</span></div><div class="t-sub mt-s">Plot 22, Sitapura Industrial Area, Jaipur, RJ 302022</div><div class="row mt-s"><span class="badge">Delivery</span></div><div class="row mt"><button class="btn sm"><i data-i="edit"></i>Edit</button><button class="btn sm ghost">Make default billing</button></div></div>
+            <div class="addr" data-select="baddr"><div class="row between"><b>Malviya Nagar counter</b><button class="btn sm ghost">Make default</button></div><div class="t-sub mt-s">D-41, Malviya Nagar, Jaipur, RJ 302017</div><div class="row mt-s"><span class="badge">Billing</span></div><div class="row mt"><button class="btn sm"><i data-i="edit"></i>Edit</button><button class="btn sm ghost"><i data-i="trash"></i></button></div></div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="warehouses">
+        <div class="alert info"><i data-i="layers"></i><div class="grow">Silver allows <b>3 warehouses</b>; 2 are in use. Low-stock defaults apply to new products; each product can override them per warehouse.</div><button class="btn sm primary" data-modal="#wh-modal"><i data-i="plus"></i>Add warehouse</button></div>
+        <div class="card flush">
+            <div class="table-wrap"><table>
+                <thead><tr><th>Warehouse</th><th>Address</th><th class="num">Products</th><th class="num">Stock value (cost)</th><th class="num">Low-stock default</th><th>Sells from</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    <tr><td><div class="t-main">Main godown</div><div class="t-sub">WH-01 · default for purchases</div></td><td class="t-sub">Plot 22, Sitapura, Jaipur</td><td class="num">1,206</td><td class="num">₹8,42,310</td><td class="num"><input value="20" style="width:70px;text-align:right"></td><td><span class="badge">No</span></td><td><span class="badge ok">Active</span></td><td class="num"><button class="btn sm ghost"><i data-i="edit"></i></button></td></tr>
+                    <tr><td><div class="t-main">Shop counter</div><div class="t-sub">WH-02 · default for sales</div></td><td class="t-sub">Shop 4, Gopal Market, Jaipur</td><td class="num">912</td><td class="num">₹1,96,540</td><td class="num"><input value="10" style="width:70px;text-align:right"></td><td><span class="badge ok">Yes · POS</span></td><td><span class="badge ok">Active</span></td><td class="num"><button class="btn sm ghost"><i data-i="edit"></i></button></td></tr>
+                </tbody>
+            </table></div>
+        </div>
+        <div class="grid g3 mt">
+            <div class="card"><div class="t-sub">Default low-stock threshold for new products</div><div class="input-group mt-s"><input value="10" style="flex:1;min-width:0"><span class="addon">units</span></div></div>
+            <div class="card"><div class="t-sub">Alert</div><div class="row mt-s"><input type="checkbox" class="switch" checked><span>Bell + daily email at 9 am</span></div></div>
+            <div class="card"><div class="t-sub">Expiry warning</div><div class="input-group mt-s"><input value="60" style="flex:1;min-width:0"><span class="addon">days before</span></div></div>
+        </div>
+    </section>
+
+    <section class="pane account-only" data-pane-of="tab" data-pane="subscription">
+        <div class="grid g-side">
+            <div class="stack">
+                <div class="card">
+                    <div class="card-head"><h2>Current plan</h2><span class="badge ok">Active</span><div class="actions"><a class="btn sm" href="subscription.html?business=12">Renew</a><a class="btn sm primary" href="subscription.html?business=12&amp;plan=platinum"><i data-i="crown"></i>Upgrade</a></div></div>
+                    <div class="grid g3">
+                        <div><div class="t-sub">Plan</div><div class="t-main" style="font-size:18px">Silver · 12 months</div></div>
+                        <div><div class="t-sub">Period</div><div class="t-main">9 Jul 2026 → 9 Jul 2027</div></div>
+                        <div><div class="t-sub">Days left</div><div class="t-main" style="font-size:18px">214</div></div>
+                    </div>
+                    <div class="bar mt"><i style="width:59%"></i></div>
+                    <div class="grid g2 mt">
+                        <div><div class="row between t-sub"><span>Users</span><span>4 / 5</span></div><div class="bar mt-s"><i style="width:80%"></i></div></div>
+                        <div><div class="row between t-sub"><span>Warehouses</span><span>2 / 3</span></div><div class="bar mt-s"><i style="width:66%"></i></div></div>
+                    </div>
+                </div>
+                <div class="card flush">
+                    <div class="card-head"><h2>History</h2></div>
+                    <div class="table-wrap"><table>
+                        <thead><tr><th>Period</th><th>Plan</th><th class="num">Paid</th><th>Via</th><th>Receipt</th></tr></thead>
+                        <tbody>
+                            <tr><td>9 Jul 2026 – 9 Jul 2027</td><td>Silver · 12 mo</td><td class="num">₹10,619</td><td>Razorpay · UPI</td><td><a href="#"><i data-i="download"></i> SUB/2026-27/0412</a></td></tr>
+                            <tr><td>9 Jan 2026 – 9 Jul 2026</td><td>Base · 6 mo</td><td class="num">₹3,303</td><td>Razorpay · card</td><td><a href="#"><i data-i="download"></i> SUB/2025-26/1876</a></td></tr>
+                            <tr><td>9 Jul 2025 – 9 Jan 2026</td><td>Base · 6 mo</td><td class="num">₹3,303</td><td>PayPal</td><td><a href="#"><i data-i="download"></i> SUB/2025-26/0388</a></td></tr>
+                        </tbody>
+                    </table></div>
+                </div>
+            </div>
+            <div class="card">
+                <h3>Auto-renew</h3>
+                <div class="row mt-s"><input type="checkbox" class="switch"><span>Charge saved card 3 days before expiry</span></div>
+                <hr>
+                <h3>Reminders</h3>
+                <p class="t-sub">Email + bell at 30, 7 and 1 days before expiry. After expiry the business turns read-only until renewed.</p>
+                <a class="btn block" href="subscription.html?business=12"><i data-i="crown"></i>Plans &amp; receipts</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="invoice">
+        <div class="grid g2">
+            <div class="card">
+                <div class="card-head"><h2>Numbering</h2></div>
+                <div class="form-grid">
+                    <div class="field"><label>Invoice prefix</label><input class="mono" value="ORD/"></div>
+                    <div class="field"><label>Next number</label><input class="mono" value="2042"></div>
+                    <div class="field"><label>Credit-note prefix</label><input class="mono" value="CN/"></div>
+                    <div class="field"><label>Purchase prefix</label><input class="mono" value="PUR/"></div>
+                </div>
+                <div class="set-row"><div class="grow"><div class="t-main">Restart numbering every financial year</div><div class="t-sub">Adds the FY: next invoice <span class="mono">ORD/2026-27/2042</span>, from 1 Apr <span class="mono">ORD/2027-28/0001</span></div></div><input type="checkbox" class="switch" checked></div>
+                <div class="set-row"><div class="grow"><div class="t-main">Pad numbers to 4 digits</div></div><input type="checkbox" class="switch" checked></div>
+            </div>
+            <div class="card">
+                <div class="card-head"><h2>Billing rules</h2></div>
+                <div class="set-row"><div class="grow"><div class="t-main">Prices include GST</div><div class="t-sub">MRP-style: ₹32.00 shown = ₹28.57 + ₹3.43 GST</div></div><input type="checkbox" class="switch" checked></div>
+                <div class="set-row"><div class="grow"><div class="t-main">Allow negative stock</div><div class="t-sub">Sell even when the system shows 0; fixed at the next purchase or count</div></div><input type="checkbox" class="switch"></div>
+                <div class="set-row"><div class="grow"><div class="t-main">Home delivery charge</div><div class="t-sub">Every order starts as self pickup (₹0); when home delivery is chosen this charge is filled in and can be changed on the order</div></div><div class="row" style="gap:8px"><input class="num" value="50" style="width:80px" title="Charge ₹"><span class="t-sub">free above ₹</span><input class="num" value="999" style="width:80px" title="Free above ₹ (blank = never)"></div></div>
+                <div class="set-row"><div class="grow"><div class="t-main">Round off totals</div><div class="t-sub">To the nearest rupee</div></div><input type="checkbox" class="switch" checked></div>
+                <div class="set-row"><div class="grow"><div class="t-main">Cost &amp; margin visibility</div><div class="t-sub">Owner and partners always; employees only when their department has “Can see money” on (Accounts by default) — set in Employees → Departments</div></div><a class="btn sm" href="employees.html?tab=departments" data-keep>Departments</a></div>
+                <div class="field mt"><label>Invoice footer</label><input value="Goods once sold will be taken back within 7 days with bill. Subject to Jaipur jurisdiction."></div>
+            </div>
+        </div>
+        <div class="card mt">
+            <div class="card-head"><h2>Templates</h2><span class="muted">pick one per document</span><div class="actions"><a class="btn sm" href="settings.html?tab=templates" data-keep><i data-i="edit"></i>Settings → Templates</a></div></div>
+            <div class="grid g3">
+                <div>
+                    <label>Tax invoice</label>
+                    <div class="card tpl plan selected" data-select="t-inv"><div class="sheet"><i class="h"></i><i></i><i style="width:70%"></i><i></i><i style="width:40%"></i></div><div class="row between mt-s"><b>GST A4 · classic</b><span class="badge ok">In use</span></div></div>
+                    <select class="mt-s"><option>GST A4 · classic</option><option>Thermal 80 mm</option><option>A5 half page</option></select>
+                </div>
+                <div>
+                    <label>Commercial invoice (no GST)</label>
+                    <div class="card tpl plan selected" data-select="t-com"><div class="sheet"><i class="h" style="width:35%"></i><i></i><i></i><i style="width:60%"></i></div><div class="row between mt-s"><b>Commercial A4</b><span class="badge ok">In use</span></div></div>
+                    <select class="mt-s"><option>Commercial A4</option><option>Thermal 80 mm</option></select>
+                </div>
+                <div>
+                    <label>Credit note</label>
+                    <div class="card tpl plan selected" data-select="t-cn"><div class="sheet"><i class="h" style="width:30%"></i><i style="width:80%"></i><i></i><i style="width:50%"></i></div><div class="row between mt-s"><b>Credit note A5</b><span class="badge ok">In use</span></div></div>
+                    <select class="mt-s"><option>Credit note A5</option><option>Thermal 80 mm</option></select>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="modal-back" id="wh-modal" hidden>
+        <div class="modal">
+            <div class="row between mb"><h2>Add warehouse</h2><button class="btn sm ghost" data-close><i data-i="x"></i></button></div>
+            <div class="form-grid">
+                <div class="field"><label>Name</label><input value="Store room"></div>
+                <div class="field"><label>Code</label><input class="mono" value="WH-03"></div>
+                <div class="field full"><label>Address</label><select><option>Malviya Nagar counter — D-41, Malviya Nagar</option><option>+ New address</option></select></div>
+                <div class="field"><label>Low-stock default</label><input value="10"></div>
+                <div class="field"><label>Can sell from here (POS)</label><select><option>Yes</option><option>No — storage only</option></select></div>
+            </div>
+            <div class="t-sub mb">Uses 3 of 3 warehouses on Silver.</div>
+            <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Add warehouse</button></div>
+        </div>
+    </div>
+
+    <div class="modal-back" id="addr-modal" hidden>
+        <div class="modal">
+            <div class="row between mb"><h2>New business address</h2><button class="btn sm ghost" data-close><i data-i="x"></i></button></div>
+            <div class="form-grid">
+                <div class="field"><label>Label</label><input placeholder="Shop, Godown, Branch…"></div>
+                <div class="field"><label>Phone</label><input></div>
+                <div class="field full"><label>Address line</label><input></div>
+                <div class="field"><label>City</label><input value="Jaipur"></div>
+                <div class="field"><label>Pincode</label><input maxlength="6"></div>
+                <div class="field full row"><label class="check"><input type="checkbox" checked> Billing</label><label class="check"><input type="checkbox"> Delivery</label><label class="check"><input type="checkbox"> Make default</label></div>
+            </div>
+            <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Save</button></div>
+        </div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Access: owner and partners (their own businesses) edit profile, addresses, warehouses and invoice settings; the Subscription tab and Danger zone (archive / delete) are owner-only; an employee needs Business settings access (none of the seeded departments has it), else 403 and the nav item is hidden. Business from <code>?business=12</code>, tab in <code>?tab=</code>. Business code <code>SHM7K2</code>: system-generated on create (6 random chars from <code>ABCDEFGHJKMNPQRSTUVWXYZ23456789</code>, unique index, retried on a clash), read-only for everyone, never changed or reused; not a secret. API: <code>GET/PUT /api/v1/client/businesses/{id}</code> (profile + invoice settings in one JSON <code>settings</code> column), <code>/businesses/{id}/addresses</code>, <code>/businesses/{id}/warehouses</code> (create refused with 422 <code>PLAN_LIMIT</code> above the plan’s warehouse limit), <code>GET /businesses/{id}/subscriptions</code>. Templates list comes from the admin-managed template catalogue; the business stores only the chosen template ids. Invoice number is taken inside the order transaction with a row lock on the series, so two counters never get the same number.</div>
+</main>
+</body>
+</html>

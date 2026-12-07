@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Products · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+    input.switch[type=checkbox] { width: 38px; } /* design.css: input[type=checkbox] width:auto beats .switch */
+    td.mono { white-space: nowrap; }
+    .btn kbd { background: transparent; color: inherit; border-color: currentColor; opacity: .7; }
+    .scan { position: relative; }
+    .scan input { padding-left: 40px; border-color: var(--brand); }
+    .scan svg { position: absolute; left: 12px; top: 11px; color: var(--brand); }
+    .scan kbd { position: absolute; right: 10px; top: 10px; }
+    .drop { border: 2px dashed var(--line); border-radius: 14px; padding: 26px; text-align: center; color: var(--muted); background: var(--bg-2); }
+    .drop svg { width: 28px; height: 28px; color: var(--brand); }
+    .kpis { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } /* views without money drop the owner-only cards */
+    .thumb { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: var(--bg-2); border: 1px solid var(--line); color: var(--muted); flex: none; }
+</style>
+</head>
+<body data-page="products">
+<main class="main">
+    <div class="page-head">
+        <div><h1>Products</h1><div class="sub">2,146 products<span class="owner-only"> · costs are real landed cost (weighted average)</span></div></div>
+        <div class="actions">
+            <button class="btn" data-modal="#import"><i data-i="upload"></i>Bulk import</button>
+            <button class="btn"><i data-i="download"></i>Export</button>
+            <a class="btn primary" href="product.html?id=new" data-keep><i data-i="plus"></i>Add product <kbd>Alt+N</kbd></a>
+        </div>
+    </div>
+
+    <div class="grid kpis">
+        <div class="card kpi owner-only"><div class="label">Stock value (cost) <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></div><div class="value">₹14,82,960</div><div class="delta">6 warehouses · 3 businesses</div></div>
+        <div class="card kpi owner-only"><div class="label">Avg. margin <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></div><div class="value">26.8%</div><div class="delta up">▲ 1.2 pts vs last month</div></div>
+        <div class="card kpi"><div class="label">Low / out of stock</div><div class="value">4 / 7</div><div class="delta down">below per-warehouse threshold</div></div>
+        <div class="card kpi"><div class="label">Expiring ≤ 60 days</div><div class="value">23</div><div class="delta">batches<span class="owner-only"> · ₹18,420 at cost</span></div></div>
+    </div>
+
+    <div class="card flush mt">
+        <div class="toolbar">
+            <div class="grow scan"><i data-i="search"></i><input data-url="q" placeholder="Scan or type barcode / SKU, or search name / HSN…"><kbd>F2</kbd></div>
+            <select data-url="category"><option value="">All categories</option><option value="medicines">Medicines</option><option value="otc">OTC &amp; wellness</option><option value="surgical">Surgical</option><option value="lighting">Lighting</option><option value="wiring">Wiring &amp; switchgear</option><option value="tea">Tea &amp; beverages</option></select>
+            <select data-url="stock"><option value="">Any stock</option><option value="in">In stock</option><option value="low">Low stock</option><option value="out">Out of stock</option><option value="expiring">Expiring soon</option></select>
+            <select data-url="barcode"><option value="">Any barcode</option><option value="maker">Maker barcode</option><option value="instore">In-store (generated)</option><option value="none">No barcode</option></select>
+            <select data-url="business"><option value="">All businesses</option><option value="12">Sharma Medicals</option><option value="15">Sharma Electricals</option><option value="18">City Tea House</option></select>
+            <div class="seg" data-param="status"><button data-value="active" class="active">Active</button><button data-value="inactive">Inactive</button><button data-value="all">All</button></div>
+        </div>
+        <div class="toolbar" style="padding:8px 18px;background:rgba(124,92,255,.05)">
+            <span class="muted"><b style="color:var(--text)">2 selected</b></span>
+            <button class="btn sm"><i data-i="tag"></i>Change category</button>
+            <button class="btn sm owner-only"><i data-i="percent"></i>Reprice to margin… <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></button>
+            <button class="btn sm"><i data-i="grid"></i>Generate barcodes</button>
+            <a class="btn sm" href="barcode-labels.html?ids=301,302" data-keep><i data-i="tag"></i>Print labels</a>
+            <a class="btn sm" href="purchases.html?tab=new" data-keep><i data-i="file"></i>Create purchase</a>
+            <button class="btn sm ghost"><i data-i="x"></i>Deactivate</button>
+        </div>
+        <div class="table-wrap"><table>
+            <thead><tr><th style="width:30px"><input type="checkbox"></th><th>SKU</th><th>Product</th><th>Category</th><th class="num">Stock</th><th class="num owner-only">Cost (real) <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></th><th class="num">Price</th><th class="num owner-only">Margin %</th><th>Status</th></tr></thead>
+            <tbody>
+                <tr><td><input type="checkbox" checked></td><td class="mono">MED-DOLO-650</td><td><div class="row" style="flex-wrap:nowrap"><span class="thumb"><i data-i="box"></i></span><div><a class="t-main" href="product.html?id=301" data-keep>Dolo 650 (15s)</a><div class="t-sub">Sharma Medicals · HSN 3004 · GST 12% · batches · <span class="mono">8901148220188</span></div></div></div></td><td>Medicines</td><td class="num">120</td><td class="num">₹22.70</td><td class="num">₹32.00</td><td class="num"><span class="badge ok">20.5%</span></td><td><span class="badge ok">Active</span></td></tr>
+                <tr><td><input type="checkbox" checked></td><td class="mono">MED-PARA-500</td><td><div class="row" style="flex-wrap:nowrap"><span class="thumb"><i data-i="box"></i></span><div><a class="t-main" href="product.html?id=302" data-keep>Paracetamol 500 (10s)</a><div class="t-sub">Sharma Medicals · HSN 3004 · GST 12% · batches</div></div></div></td><td>Medicines</td><td class="num"><span class="badge bad">4 · low</span></td><td class="num">₹11.40</td><td class="num">₹18.00</td><td class="num"><span class="badge ok">29.1%</span></td><td><span class="badge ok">Active</span></td></tr>
+                <tr><td><input type="checkbox"></td><td class="mono">MED-VITC-500</td><td><div class="row" style="flex-wrap:nowrap"><span class="thumb"><i data-i="box"></i></span><div><a class="t-main" href="product.html?id=318" data-keep>Vitamin C 500 (30s)</a><div class="t-sub">Sharma Medicals · HSN 2936 · GST 18% · batches</div></div></div></td><td>OTC &amp; wellness</td><td class="num">42</td><td class="num">₹118.60</td><td class="num">₹180.00</td><td class="num"><span class="badge ok">22.3%</span></td><td><span class="badge ok">Active</span></td></tr>
+                <tr><td><input type="checkbox"></td><td class="mono">MED-ORS-21</td><td><div class="row" style="flex-wrap:nowrap"><span class="thumb"><i data-i="box"></i></span><div><a class="t-main" href="product.html?id=322" data-keep>ORS sachet 21 g</a><div class="t-sub">Sharma Medicals · HSN 3004 · GST 12% · <span class="badge warn">No barcode</span></div></div></div></td><td>OTC &amp; wellness</td><td class="num">60</td><td class="num">₹15.20</td><td class="num">₹22.00</td><td class="num"><span class="badge ok">22.6%</span></td><td><span class="badge ok">Active</span></td></tr>
+                <tr><td><input type="checkbox"></td><td class="mono">MED-AZI-500</td><td><div class="row" style="flex-wrap:nowrap"><span class="thumb"><i data-i="box"></i></span><div><a class="t-main" href="product.html?id=340" data-keep>Azithromycin 500 (3s)</a><div class="t-sub">Sharma Medicals · HSN 3004 · GST 12% · batches</div></div></div></td><td>Medicines</td><td class="num"><span class="badge bad">0 · out</span></td><td class="num">₹58.40</td><td class="num">₹89.00</td><td class="num"><span class="badge ok">26.5%</span></td><td><span class="badge ok">Active</span></td></tr>
+                <tr><td><input type="checkbox"></td><td class="mono">MED-BAND-10</td><td><div class="row" style="flex-wrap:nowrap"><span class="thumb"><i data-i="box"></i></span><div><a class="t-main" href="product.html?id=356" data-keep>Crepe bandage 10 cm</a><div class="t-sub">Sharma Medicals · HSN 3005 · GST 12% · <span class="badge warn">No barcode</span></div></div></div></td><td>Surgical</td><td class="num">35</td><td class="num">₹41.00</td><td class="num">₹75.00</td><td class="num"><span class="badge ok">38.8%</span></td><td><span class="badge ok">Active</span></td></tr>
+                <tr><td><input type="checkbox"></td><td class="mono">ELE-LED-9W</td><td><div class="row" style="flex-wrap:nowrap"><span class="thumb"><i data-i="zap"></i></span><div><a class="t-main" href="product.html?id=512" data-keep>LED Bulb 9W B22</a><div class="t-sub">Sharma Electricals · HSN 8539 · GST 18%</div></div></div></td><td>Lighting</td><td class="num"><span class="badge bad">6 · low</span></td><td class="num">₹52.80</td><td class="num">₹99.00</td><td class="num"><span class="badge ok">37.1%</span></td><td><span class="badge ok">Active</span></td></tr>
+                <tr><td><input type="checkbox"></td><td class="mono">ELE-SW-6A</td><td><div class="row" style="flex-wrap:nowrap"><span class="thumb"><i data-i="zap"></i></span><div><a class="t-main" href="product.html?id=520" data-keep>Switch 6A modular</a><div class="t-sub">Sharma Electricals · HSN 8536 · GST 18%</div></div></div></td><td>Wiring &amp; switchgear</td><td class="num">180</td><td class="num">₹21.40</td><td class="num">₹45.00</td><td class="num"><span class="badge ok">43.9%</span></td><td><span class="badge ok">Active</span></td></tr>
+                <tr><td><input type="checkbox"></td><td class="mono">ELE-CW-1.5</td><td><div class="row" style="flex-wrap:nowrap"><span class="thumb"><i data-i="zap"></i></span><div><a class="t-main" href="product.html?id=531" data-keep>Copper wire 1.5 mm (90 m)</a><div class="t-sub">Sharma Electricals · HSN 8544 · GST 18%</div></div></div></td><td>Wiring &amp; switchgear</td><td class="num"><span class="badge warn">9 · low</span></td><td class="num">₹1,240.00</td><td class="num">₹1,850.00</td><td class="num"><span class="badge ok">20.9%</span></td><td><span class="badge ok">Active</span></td></tr>
+                <tr><td><input type="checkbox"></td><td class="mono">ELE-MCB-32</td><td><div class="row" style="flex-wrap:nowrap"><span class="thumb"><i data-i="zap"></i></span><div><a class="t-main" href="product.html?id=540" data-keep>MCB 32A single pole</a><div class="t-sub">Sharma Electricals · HSN 8536 · GST 18%</div></div></div></td><td>Wiring &amp; switchgear</td><td class="num">24</td><td class="num">₹168.00</td><td class="num">₹260.00</td><td class="num"><span class="badge ok">23.8%</span></td><td><span class="badge ok">Active</span></td></tr>
+                <tr><td><input type="checkbox"></td><td class="mono">TEA-ASM-1K</td><td><div class="row" style="flex-wrap:nowrap"><span class="thumb"><i data-i="gift"></i></span><div><a class="t-main" href="product.html?id=611" data-keep>Assam tea 1 kg</a><div class="t-sub">City Tea House · HSN 0902 · GST 5%</div></div></div></td><td>Tea &amp; beverages</td><td class="num"><span class="badge warn">3 · low</span></td><td class="num">₹410.00</td><td class="num">₹560.00</td><td class="num"><span class="badge ok">23.1%</span></td><td><span class="badge ok">Active</span></td></tr>
+                <tr><td><input type="checkbox"></td><td class="mono">TEA-MSL-CUP</td><td><div class="row" style="flex-wrap:nowrap"><span class="thumb"><i data-i="gift"></i></span><div><a class="t-main" href="product.html?id=620" data-keep>Masala chai (cup)</a><div class="t-sub">City Tea House · service item<span class="owner-only"> · recipe cost</span></div></div></div></td><td>Tea &amp; beverages</td><td class="num faint">—</td><td class="num">₹6.80</td><td class="num">₹20.00</td><td class="num"><span class="badge ok">64.3%</span></td><td><span class="badge ok">Active</span></td></tr>
+                <tr><td><input type="checkbox"></td><td class="mono">MED-CGH-100</td><td><div class="row" style="flex-wrap:nowrap"><span class="thumb"><i data-i="box"></i></span><div><a class="t-main" href="product.html?id=377" data-keep>Cough syrup 100 ml</a><div class="t-sub">Sharma Medicals · HSN 3004 · GST 12%</div></div></div></td><td>Medicines</td><td class="num">8</td><td class="num">₹74.10</td><td class="num">₹82.00</td><td class="num"><span class="badge bad">−1.2%</span></td><td><span class="badge">Inactive</span></td></tr>
+            </tbody>
+        </table></div>
+        <div class="pager">Showing 1–13 of 2,146<span class="owner-only"> · margin on price excluding GST</span><button class="btn sm">Previous</button><button class="btn sm">Next</button></div>
+    </div>
+
+    <div class="modal-back" id="import" hidden>
+        <div class="modal" style="width:min(720px,100%)">
+            <div class="row between mb"><h2><i data-i="upload"></i> Bulk import products</h2><button class="btn sm ghost" data-close><i data-i="x"></i></button></div>
+            <div class="steps"><div class="active">1 · Upload</div><div>2 · Check</div><div>3 · Import</div></div>
+            <div class="drop"><i data-i="upload"></i><div class="t-main mt-s" style="color:var(--text)">Drop a CSV or Excel file</div><div>up to 10,000 rows · <a href="#">download template</a></div></div>
+            <div class="form-grid mt">
+                <div class="field"><label>Business</label><select><option>Sharma Medicals</option><option>Sharma Electricals</option><option>City Tea House</option></select></div>
+                <div class="field"><label>Opening stock goes to</label><select><option>Main godown</option><option>Shop counter</option></select></div>
+                <div class="field full"><label class="check"><input type="checkbox" checked> Update existing products matched by SKU (price, GST, category)</label></div>
+                <div class="field full owner-only"><label class="check"><input type="checkbox" checked> Use the file’s cost as opening cost (adds an “opening” movement, not a purchase)</label></div>
+            </div>
+            <div class="card" style="padding:0">
+                <div class="table-wrap"><table>
+                    <thead><tr><th>Row</th><th>SKU</th><th>Name</th><th class="num owner-only">Cost <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></th><th class="num">Price</th><th>Check</th></tr></thead>
+                    <tbody>
+                        <tr><td>2</td><td class="mono">MED-PAN-40</td><td>Pantoprazole 40 (15s)</td><td class="num">₹64.00</td><td class="num">₹98.00</td><td><span class="badge ok">New</span></td></tr>
+                        <tr><td>3</td><td class="mono">MED-DOLO-650</td><td>Dolo 650 (15s)</td><td class="num">₹22.70</td><td class="num">₹33.00</td><td><span class="badge info">Update price</span></td></tr>
+                        <tr><td>4</td><td class="mono">—</td><td>Cetirizine 10</td><td class="num">₹9.20</td><td class="num">—</td><td><span class="badge bad">SKU and price required</span></td></tr>
+                    </tbody>
+                </table></div>
+            </div>
+            <div class="row between mt"><span class="t-sub">418 rows · 412 ok · 6 with errors (skipped; error file downloadable)</span><div class="row"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close><i data-i="check"></i>Import 412 rows</button></div></div>
+        </div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Access: everyone with that area manages products; cost, margin, stock value and repricing are only for people who can see money. <code>GET /api/v1/client/products?q=&amp;category=&amp;stock=&amp;business_id=&amp;status=&amp;page=</code> — every filter is a URL param (<code>?q ?category ?stock ?business ?status</code>) so refresh keeps the list. Cost, margin and stock-value fields are <b>money data</b>, sent only when <code>canSeeMoney</code> (owner, partner, or a department with money on): responses without <code>canSeeMoney</code> (owner, partner, or a department with money on) omit <code>cost_price</code>, <code>margin</code>, <code>margin_pct</code>, <code>stock_value</code> and the expiring-at-cost total, the import ignores a cost column from someone without money access, and “Reprice to margin” answers 403 (columns hidden, not blanked). Cost column = product’s weighted-average landed cost (updated on every purchase receipt); margin % = (price excl. GST − cost) ÷ price excl. GST, red when negative. Import: <code>POST /api/v1/client/products/import</code> (file) queues a job on the <code>long</code> queue, result shown in the bell; validation preview from <code>POST /products/import/preview</code>. Scanner: the F2 box receives scanner input (keys + Enter) → <code>GET /products/lookup?code=</code> opens the product, otherwise it is a normal search. Barcode filter <code>?barcode=none</code>; “Generate barcodes” calls <code>POST /products/barcodes/generate</code> {ids} (in-store EAN-13 “2…”), “Print labels” opens <code>barcode-labels.html?ids=</code>. Keys: F2 scan / search, Alt+N add product.</div>
+</main>
+</body>
+</html>

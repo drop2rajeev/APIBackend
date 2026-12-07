@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dolo 650 (15s) · Products · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+    input.switch[type=checkbox] { width: 38px; } /* design.css: input[type=checkbox] width:auto beats .switch */
+    .btn kbd { background: transparent; color: inherit; border-color: currentColor; opacity: .7; }
+    svg.barcode { width: 220px; height: 70px; display: block; margin: 0 auto; }
+    .bc-box { background: #fff; border-radius: 10px; padding: 12px; text-align: center; color: #111; }
+    .calc-out { font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
+    .cols { display: flex; align-items: flex-end; gap: 18px; height: 150px; padding: 0 8px; }
+    .cols div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; height: 100%; font-size: 12px; color: var(--muted); }
+    .cols i { display: block; width: 100%; max-width: 46px; border-radius: 8px 8px 3px 3px; background: var(--grad); }
+    .kpis { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } /* views without money drop the owner-only cards */
+    [data-as="staff"] .sales-grid { grid-template-columns: 1fr; }
+    .formula { background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+</style>
+</head>
+<body data-page="products">
+<main class="main">
+    <div class="page-head">
+        <div><div class="crumbs"><a href="products.html" data-keep>Products</a> / MED-DOLO-650</div>
+            <h1>Dolo 650 (15s) <span class="badge ok">Active</span> <span class="badge info">Batch tracked</span></h1>
+            <div class="sub">Sharma Medicals · Medicines · HSN 3004 · GST 12% · barcode 8901148220188</div></div>
+        <div class="actions">
+            <button class="btn" data-modal="#adjust"><i data-i="layers"></i>Adjust stock</button>
+            <a class="btn" href="purchases.html?tab=new&amp;product=301" data-keep><i data-i="file"></i>New purchase</a>
+            <button class="btn primary"><i data-i="edit"></i>Edit product</button>
+        </div>
+    </div>
+
+    <div class="grid kpis mb">
+        <div class="card kpi"><div class="label">In stock</div><div class="value">120</div><div class="delta">strips · 2 warehouses<span class="owner-only"> · ₹2,724 at cost</span></div></div>
+        <div class="card kpi owner-only"><div class="label">Real cost <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></div><div class="value">₹22.70</div><div class="delta down">▲ 6.4% since Oct (landed, wtd. avg)</div></div>
+        <div class="card kpi"><div class="label">Price</div><div class="value">₹32.00</div><div class="delta">incl. GST · ₹28.57 excl.</div></div>
+        <div class="card kpi owner-only"><div class="label">Margin <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></div><div class="value">20.5%</div><div class="delta">₹5.87 per strip · target 25%</div></div>
+    </div>
+
+    <div class="tabs" data-tabs="tab">
+        <button data-tab="overview">Overview</button>
+        <button data-tab="cost" class="owner-only">Cost &amp; margin <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></button>
+        <button data-tab="stock">Stock by warehouse</button>
+        <button data-tab="batches">Batches<span class="count">2 live</span></button>
+        <button data-tab="movements">Movements</button>
+        <button data-tab="sales">Sales</button>
+    </div>
+
+    <section class="pane" data-pane-of="tab" data-pane="overview">
+        <div class="grid g-side">
+            <div class="stack">
+                <div class="card">
+                    <div class="card-head"><h2>Details</h2></div>
+                    <div class="grid g2">
+                        <dl class="dl"><dt>SKU</dt><dd class="mono">MED-DOLO-650</dd><dt>Unit</dt><dd>Strip of 15 tablets</dd><dt>Category</dt><dd>Medicines</dd><dt>Brand</dt><dd>Micro Labs</dd><dt>Salt</dt><dd>Paracetamol 650 mg</dd></dl>
+                        <dl class="dl"><dt>HSN / GST</dt><dd>3004 · 12%</dd><dt>Batches</dt><dd>Required · FEFO on sale</dd><dt>Default vendor</dt><dd><a href="vendor.html?id=41" data-keep>Apex Pharma Distributors</a></dd><dt>Schedule</dt><dd>OTC</dd><dt>Rack</dt><dd>A-3 · shop counter</dd></dl>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-head"><h2>Pricing</h2><span class="muted">business prices include GST</span></div>
+                    <div class="form-grid">
+                        <div class="field"><label>Selling price</label><div class="input-group"><span class="addon">₹</span><input value="32.00" style="flex:1;min-width:0"></div></div>
+                        <div class="field"><label>MRP</label><div class="input-group"><span class="addon">₹</span><input value="33.80" style="flex:1;min-width:0"></div></div>
+                        <div class="field"><label>Wholesale price</label><div class="input-group"><span class="addon">₹</span><input value="30.00" style="flex:1;min-width:0"></div></div>
+                        <div class="field"><label>Max discount at POS</label><div class="input-group"><input value="5" style="flex:1;min-width:0"><span class="addon">%</span></div></div>
+                    </div>
+                    <div class="alert warn owner-only" style="margin:0"><i data-i="alert"></i><div class="grow"><span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span> Cost rose from ₹21.34 to ₹22.70 in two purchases; margin is now 20.5%, below your 25% target. <a href="product.html?id=301&amp;tab=cost" data-keep>Use the margin calculator</a></div></div>
+                </div>
+            </div>
+            <div class="stack">
+                <div class="card">
+                    <div class="card-head"><h3>Barcode</h3><span class="badge">EAN-13 · maker</span></div>
+                    <div class="bc-box"><svg class="barcode" data-ean="8901148220188"></svg></div>
+                    <div class="row mt">
+                        <button class="btn sm"><i data-i="refresh"></i>Generate in-store code</button>
+                        <a class="btn sm primary" href="barcode-labels.html?ids=301" data-keep><i data-i="tag"></i>Print labels</a>
+                    </div>
+                    <div class="t-sub mt-s">Maker code kept. Without one, BizDesk generates <span class="mono">2000000003016</span> (in-store EAN-13 from product id 301). Extra codes (pack / box) can be added.</div>
+                </div>
+                <div class="card">
+                    <h3>Last 30 days</h3>
+                    <dl class="dl mt-s" style="grid-template-columns:1fr auto"><dt>Units sold</dt><dd class="num">488</dd><dt>Revenue (excl. GST)</dt><dd class="num">₹13,942</dd><dt class="owner-only">Margin earned <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></dt><dd class="num up owner-only">₹3,290</dd><dt>Days of stock left</dt><dd class="num">≈ 7</dd></dl>
+                </div>
+                <div class="card">
+                    <h3>Recent activity</h3>
+                    <div class="list mt-s">
+                        <div class="list-item"><span class="badge info">Transfer</span><div class="grow"><div class="t-main">20 → Shop counter</div><div class="t-sub">6 Dec · TRF/2026-27/0012</div></div></div>
+                        <div class="list-item"><span class="badge ok">Purchase</span><div class="grow"><div class="t-main">+100<span class="owner-only"> @ ₹22.88 landed</span></div><div class="t-sub">2 Dec · PUR/2026-27/0118</div></div></div>
+                        <div class="list-item"><span class="badge bad">Expiry</span><div class="grow"><div class="t-main">−2 · batch B1984</div><div class="t-sub">30 Nov<span class="owner-only"> · written off ₹41.60</span></div></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane owner-only" data-pane-of="tab" data-pane="cost">
+        <div class="card flush">
+            <div class="card-head"><h2>Landed cost from the last purchases</h2><span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span><span class="muted">other charges split by line value</span></div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Purchase</th><th>Vendor</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Line value</th><th class="num">Purchase total</th><th class="num">Other charges</th><th class="num">Share</th><th class="num">Landed / unit</th></tr></thead>
+                <tbody>
+                    <tr><td><a href="purchases.html?id=118" data-keep>PUR/2026-27/0118</a><div class="t-sub">2 Dec 2026 · batch B2391</div></td><td>Apex Pharma Distributors</td><td class="num">100</td><td class="num">₹22.00</td><td class="num">₹2,200.00</td><td class="num">₹24,000</td><td class="num">₹960<div class="t-sub">freight 720 · loading 240</div></td><td class="num">₹88.00</td><td class="num"><b>₹22.88</b></td></tr>
+                    <tr><td><a href="purchases.html?id=97" data-keep>PUR/2026-27/0097</a><div class="t-sub">14 Nov 2026 · batch B2207</div></td><td>MedLine Wholesale</td><td class="num">150</td><td class="num">₹21.50</td><td class="num">₹3,225.00</td><td class="num">₹30,000</td><td class="num">₹600<div class="t-sub">freight 450 · loading 150</div></td><td class="num">₹64.50</td><td class="num"><b>₹21.93</b></td></tr>
+                    <tr><td><a href="purchases.html?id=71" data-keep>PUR/2026-27/0071</a><div class="t-sub">20 Oct 2026 · batch B2105</div></td><td>Apex Pharma Distributors</td><td class="num">200</td><td class="num">₹21.00</td><td class="num">₹4,200.00</td><td class="num">₹42,000</td><td class="num">₹840<div class="t-sub">freight 600 · loading 240</div></td><td class="num">₹84.00</td><td class="num"><b>₹21.42</b></td></tr>
+                </tbody>
+            </table></div>
+            <div style="padding:12px 18px" class="formula mono">landed / unit = (unit price × qty + other charges × line value ÷ purchase total) ÷ qty &nbsp;→&nbsp; (2,200 + 960 × 2,200 ÷ 24,000) ÷ 100 = 22.88</div>
+        </div>
+
+        <div class="grid g2 mt">
+            <div class="card flush">
+                <div class="card-head"><h2>Weighted-average history</h2><span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></div>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>Date</th><th>Event</th><th class="num">Before</th><th class="num">Received</th><th class="num">New avg</th></tr></thead>
+                    <tbody>
+                        <tr><td>2 Dec</td><td>PUR/2026-27/0118</td><td class="num">20 @ ₹21.81</td><td class="num">100 @ ₹22.88</td><td class="num"><b>₹22.70</b></td></tr>
+                        <tr><td>14 Nov</td><td>PUR/2026-27/0097</td><td class="num">40 @ ₹21.34</td><td class="num">150 @ ₹21.93</td><td class="num"><b>₹21.81</b></td></tr>
+                        <tr><td>20 Oct</td><td>PUR/2026-27/0071</td><td class="num">30 @ ₹20.80</td><td class="num">200 @ ₹21.42</td><td class="num"><b>₹21.34</b></td></tr>
+                        <tr><td>1 Oct</td><td>Opening</td><td class="num">—</td><td class="num">30 @ ₹20.80</td><td class="num">₹20.80</td></tr>
+                    </tbody>
+                </table></div>
+                <div style="padding:0 18px 14px">
+                    <svg class="spark" viewBox="0 0 600 120" preserveAspectRatio="none" style="height:110px">
+                        <path d="M0,100 L200,78 400,58 600,22" fill="none" stroke="#7c5cff" stroke-width="2.5"/>
+                        <circle cx="0" cy="100" r="4" fill="#7c5cff"/><circle cx="200" cy="78" r="4" fill="#7c5cff"/><circle cx="400" cy="58" r="4" fill="#7c5cff"/><circle cx="600" cy="22" r="4" fill="#7c5cff"/>
+                    </svg>
+                    <div class="t-sub">Batch sales use the batch’s exact cost (B2391 ₹22.88, B2207 ₹21.93); the weighted average is the product cost for reports and margin.</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head"><h2><i data-i="percent"></i> Margin calculator</h2><span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span><span class="muted">both ways, live</span></div>
+                <div class="grid g2">
+                    <div>
+                        <div class="field"><label>Real cost</label><div class="input-group"><span class="addon">₹</span><input value="22.70" style="flex:1;min-width:0" readonly></div></div>
+                        <div class="field"><label>Target margin</label><div class="input-group"><input value="25" style="flex:1;min-width:0"><span class="addon">%</span></div></div>
+                        <div class="t-sub">Suggested price incl. 12% GST</div>
+                        <div class="calc-out">₹33.90</div>
+                        <div class="t-sub">excl. GST ₹30.27 · markup 33.3% · within MRP ₹33.80? <b class="down">no</b></div>
+                    </div>
+                    <div>
+                        <div class="field"><label>Selling price (incl. GST)</label><div class="input-group"><span class="addon">₹</span><input value="32.00" style="flex:1;min-width:0"></div></div>
+                        <div class="field"><label>Discount</label><div class="input-group"><input value="0" style="flex:1;min-width:0"><span class="addon">%</span></div></div>
+                        <div class="t-sub">Margin on this price</div>
+                        <div class="calc-out">20.5%</div>
+                        <div class="t-sub">₹5.87 / strip · markup 25.9%</div>
+                    </div>
+                </div>
+                <hr>
+                <div class="formula">margin % = (price excl. GST − real cost) ÷ price excl. GST · price = cost ÷ (1 − margin) × (1 + GST)</div>
+                <div class="row mt"><button class="btn primary"><i data-i="check"></i>Set price to ₹33.80 (MRP)</button><span class="t-sub">gives 24.8% margin</span></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="stock">
+        <div class="card flush">
+            <div class="card-head"><h2>Stock by warehouse</h2><div class="actions"><button class="btn sm" data-modal="#adjust"><i data-i="layers"></i>Adjust</button><a class="btn sm" href="stock.html?tab=transfer&amp;product=301" data-keep><i data-i="truck"></i>Transfer</a></div></div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Warehouse</th><th class="num">On hand</th><th class="num">Reserved</th><th class="num">Available</th><th class="num">Low-stock at</th><th class="num owner-only">Value at cost <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></th><th>Batches</th><th>Status</th></tr></thead>
+                <tbody>
+                    <tr><td class="t-main">Main godown</td><td class="num">90</td><td class="num">0</td><td class="num">90</td><td class="num"><input value="20" style="width:70px;text-align:right"></td><td class="num">₹2,043.00</td><td><span class="badge">B2391 · 90</span></td><td><span class="badge ok">OK</span></td></tr>
+                    <tr><td class="t-main">Shop counter</td><td class="num">30</td><td class="num">2</td><td class="num">28</td><td class="num"><input value="10" style="width:70px;text-align:right"></td><td class="num">₹681.00</td><td><span class="badge">B2391 · 10</span> <span class="badge warn">B2207 · 20</span></td><td><span class="badge ok">OK</span></td></tr>
+                    <tr><td class="t-main">Total</td><td class="num"><b>120</b></td><td class="num">2</td><td class="num"><b>118</b></td><td class="num faint">—</td><td class="num"><b>₹2,724.00</b></td><td></td><td></td></tr>
+                </tbody>
+            </table></div>
+        </div>
+        <div class="alert info mt"><i data-i="layers"></i><div class="grow">Thresholds are per warehouse; leave blank to use the warehouse default (Business → Warehouses). Reserved = on unpaid draft orders.</div></div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="batches">
+        <div class="card flush">
+            <div class="table-wrap"><table>
+                <thead><tr><th>Batch</th><th>From purchase</th><th>Mfg</th><th>Expiry</th><th class="num">Received</th><th class="num">Left</th><th class="num owner-only">Exact cost <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></th><th>Where</th><th>Status</th></tr></thead>
+                <tbody>
+                    <tr><td class="mono">B2391</td><td>PUR/2026-27/0118</td><td>04/2026</td><td>03/2027</td><td class="num">100</td><td class="num">100</td><td class="num">₹22.88</td><td class="t-sub">Main godown 90 · Shop 10</td><td><span class="badge ok">112 days</span></td></tr>
+                    <tr><td class="mono">B2207</td><td>PUR/2026-27/0097</td><td>02/2026</td><td>01/2027</td><td class="num">150</td><td class="num">20</td><td class="num">₹21.93</td><td class="t-sub">Shop counter 20</td><td><span class="badge warn">Expires in 55 days · sold first</span></td></tr>
+                    <tr><td class="mono">B2105</td><td>PUR/2026-27/0071</td><td>12/2025</td><td>12/2026</td><td class="num">200</td><td class="num">0</td><td class="num">₹21.42</td><td class="t-sub">—</td><td><span class="badge">Sold out</span></td></tr>
+                    <tr><td class="mono">B1984</td><td>Opening stock</td><td>11/2024</td><td>11/2026</td><td class="num">30</td><td class="num">0</td><td class="num">₹20.80</td><td class="t-sub">2 written off on 30 Nov</td><td><span class="badge bad">Expired</span></td></tr>
+                </tbody>
+            </table></div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="movements">
+        <div class="card flush">
+            <div class="toolbar">
+                <select data-url="type"><option value="">All movements</option><option value="purchase">Purchase</option><option value="sale">Sale</option><option value="return">Return</option><option value="adjustment">Adjustment</option><option value="transfer">Transfer</option></select>
+                <select data-url="warehouse"><option value="">All warehouses</option><option>Main godown</option><option>Shop counter</option></select>
+                <input type="month" data-url="month" value="2026-12" style="min-width:0">
+                <button class="btn sm" style="margin-left:auto"><i data-i="download"></i>CSV</button>
+            </div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Date</th><th>Type</th><th>Reference</th><th>Warehouse</th><th>Batch</th><th class="num">In</th><th class="num">Out</th><th class="num">Balance</th><th class="num owner-only">Cost / unit <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></th><th>By</th></tr></thead>
+                <tbody>
+                    <tr><td>6 Dec, 18:10</td><td><span class="badge info">Transfer</span></td><td>TRF/2026-27/0012</td><td>Main godown → Shop counter</td><td class="mono">B2207</td><td class="num">20</td><td class="num">20</td><td class="num">120</td><td class="num">₹21.93</td><td>Priya M.</td></tr>
+                    <tr><td>5 Dec, 20:30</td><td><span class="badge warn">Adjustment · count</span></td><td>ADJ/2026-27/0031</td><td>Shop counter</td><td class="mono">B2391</td><td class="num">2</td><td class="num">—</td><td class="num">120</td><td class="num">₹22.70</td><td>Rakesh S.</td></tr>
+                    <tr><td>4 Dec, 12:05</td><td><span class="badge brand">Return</span></td><td>CN/2026-27/0007</td><td>Shop counter</td><td class="mono">B2391</td><td class="num">1</td><td class="num">—</td><td class="num">118</td><td class="num">₹22.88</td><td>Neha G.</td></tr>
+                    <tr><td>3 Dec, 11:47</td><td><span class="badge">Sale</span></td><td>ORD/2026-27/1987</td><td>Shop counter</td><td class="mono">B2391</td><td class="num">—</td><td class="num">3</td><td class="num">117</td><td class="num">₹22.88</td><td>Neha G.</td></tr>
+                    <tr><td>2 Dec, 16:20</td><td><span class="badge ok">Purchase</span></td><td>PUR/2026-27/0118</td><td>Main godown</td><td class="mono">B2391</td><td class="num">100</td><td class="num">—</td><td class="num">120</td><td class="num">₹22.88</td><td>Arjun S.</td></tr>
+                    <tr><td>30 Nov, 09:15</td><td><span class="badge bad">Adjustment · expiry</span></td><td>ADJ/2026-27/0028</td><td>Shop counter</td><td class="mono">B1984</td><td class="num">—</td><td class="num">2</td><td class="num">20</td><td class="num">₹20.80</td><td>Priya M.</td></tr>
+                    <tr><td>28 Nov, 19:02</td><td><span class="badge">Sale</span></td><td>ORD/2026-27/1931</td><td>Shop counter</td><td class="mono">B2207</td><td class="num">—</td><td class="num">5</td><td class="num">22</td><td class="num">₹21.93</td><td>Neha G.</td></tr>
+                </tbody>
+            </table></div>
+            <div class="pager">Ledger is append-only; corrections are new adjustment rows.<button class="btn sm">Load older</button></div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="sales">
+        <div class="grid g-side sales-grid">
+            <div class="card flush">
+                <div class="card-head"><h2>By month</h2><div class="actions"><div class="seg" data-param="range"><button data-value="6m" class="active">6 months</button><button data-value="fy">This FY</button><button data-value="12m">12 months</button></div></div></div>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>Month</th><th class="num">Units</th><th class="num">Revenue (excl. GST)</th><th class="num owner-only">Cost <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></th><th class="num owner-only">Margin</th><th class="num owner-only">Margin %</th></tr></thead>
+                    <tbody>
+                        <tr><td>Dec 2026 <span class="t-sub">(1–7)</span></td><td class="num">112</td><td class="num">₹3,200</td><td class="num">₹2,489</td><td class="num">₹711</td><td class="num"><span class="badge warn">22.2%</span></td></tr>
+                        <tr><td>Nov 2026</td><td class="num">476</td><td class="num">₹13,600</td><td class="num">₹10,295</td><td class="num">₹3,305</td><td class="num"><span class="badge ok">24.3%</span></td></tr>
+                        <tr><td>Oct 2026</td><td class="num">520</td><td class="num">₹14,857</td><td class="num">₹11,128</td><td class="num">₹3,729</td><td class="num"><span class="badge ok">25.1%</span></td></tr>
+                        <tr><td>Sep 2026</td><td class="num">498</td><td class="num">₹14,228</td><td class="num">₹10,508</td><td class="num">₹3,720</td><td class="num"><span class="badge ok">26.1%</span></td></tr>
+                        <tr><td>Aug 2026</td><td class="num">455</td><td class="num">₹13,000</td><td class="num">₹9,555</td><td class="num">₹3,445</td><td class="num"><span class="badge ok">26.5%</span></td></tr>
+                        <tr><td>Jul 2026</td><td class="num">410</td><td class="num">₹11,714</td><td class="num">₹8,569</td><td class="num">₹3,145</td><td class="num"><span class="badge ok">26.8%</span></td></tr>
+                        <tr><td class="t-main">Total</td><td class="num"><b>2,471</b></td><td class="num"><b>₹70,599</b></td><td class="num"><b>₹52,544</b></td><td class="num"><b>₹18,055</b></td><td class="num"><b>25.6%</b></td></tr>
+                    </tbody>
+                </table></div>
+            </div>
+            <div class="card owner-only">
+                <div class="card-head"><h3>Margin earned per month</h3><span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></div>
+                <div class="cols">
+                    <div><i style="height:84%"></i>Jul</div><div><i style="height:92%"></i>Aug</div><div><i style="height:99%"></i>Sep</div><div><i style="height:100%"></i>Oct</div><div><i style="height:89%"></i>Nov</div><div><i style="height:19%;opacity:.5"></i>Dec</div>
+                </div>
+                <hr>
+                <div class="t-sub">Volume is steady but margin % slid from 26.8% to 22.2% as cost rose. Top buyer: Anita Verma (38 strips). Sold most at Shop counter (94%).</div>
+            </div>
+        </div>
+    </section>
+
+    <div class="modal-back" id="adjust" hidden>
+        <div class="modal">
+            <div class="row between mb"><h2>Adjust stock · Dolo 650 (15s)</h2><button class="btn sm ghost" data-close><i data-i="x"></i></button></div>
+            <div class="seg mb" data-param="reason"><button data-value="damage" class="active">Damage</button><button data-value="expiry">Expiry</button><button data-value="count">Physical count</button></div>
+            <div class="form-grid">
+                <div class="field"><label>Warehouse</label><select><option>Shop counter</option><option>Main godown</option></select></div>
+                <div class="field"><label>Batch</label><select><option>B2207 · exp 01/2027 · 20 left</option><option>B2391 · exp 03/2027 · 10 left</option></select></div>
+                <div class="field"><label>Quantity (− removes, + adds)</label><input value="-1"></div>
+                <div class="field owner-only"><label>Value at batch cost</label><input value="−₹21.93" readonly></div>
+                <div class="field full"><label>Note</label><input value="Strip torn while unpacking"></div>
+            </div>
+            <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel <kbd>Esc</kbd></button><button class="btn primary" data-close>Save adjustment <kbd>F9</kbd></button></div>
+            <div class="t-sub mt-s">Without Approve on Stock it is saved as a request until someone with Approve on Stock approves it.</div>
+        </div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Access: everyone with that area sees the product and stock quantities; cost, landed cost, margin and stock value are only for people who can see money; stock adjustments without Approve on Stock wait for approval. Cost, landed cost, margin and stock value are <b>money data</b>, sent only when <code>canSeeMoney</code> (owner, partner, or a department with money on) — responses without <code>canSeeMoney</code> (owner, partner, or a department with money on) omit <code>cost_price</code>, <code>landed_cost</code>, batch <code>unit_cost</code>, movement <code>unit_cost</code>, <code>stock_value</code>, <code>margin</code> and sales <code>cost</code> / <code>margin</code>, and <code>/costing</code> answers 403, so the Cost &amp; margin tab, cost KPIs and cost columns are not rendered. One call per tab, lazy: <code>GET /api/v1/client/products/{id}</code> (overview), <code>/products/{id}/costing</code> (last purchases with landed-cost split + weighted-average history), <code>/products/{id}/stock</code>, <code>/products/{id}/batches</code>, <code>/products/{id}/movements?type=&amp;warehouse=&amp;month=</code>, <code>/products/{id}/sales?range=</code>. Tab in <code>?tab=</code>, movement filters in <code>?type ?warehouse ?month</code>, sales range in <code>?range=</code>. Costing rule: on every purchase receipt landed unit cost = (unit price × qty + other charges × line value ÷ purchase lines total) ÷ qty; product cost becomes the weighted average of stock on hand and the receipt; a batch keeps its exact landed cost and a sale from that batch is costed at it. Each sale line snapshots its cost, so later receipts never change past margins. Calculator is pure front-end maths. Barcode card: <code>POST /products/{id}/barcode/generate</code> (in-store EAN-13 = “2” + id padded to 11 digits + check digit; maker codes are never overwritten); labels via <code>barcode-labels.html?ids=301</code>.</div>
+</main>
+</body>
+</html>

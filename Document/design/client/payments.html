@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payments · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+</head>
+<body data-page="payments">
+<main class="main">
+    <div class="page-head">
+        <div><h1>Payments</h1><div class="sub">Money in from customers, refunds out<span class="owner-only">, money out to vendors and commission parties</span></div></div>
+        <div class="actions">
+            <div class="seg" data-param="period"><button data-value="today">Today</button><button data-value="7d" class="active">7 days</button><button data-value="month">This month</button><button data-value="fy">This FY</button></div>
+            <button class="btn"><i data-i="download"></i>Export</button>
+            <button class="btn primary" data-modal="#pay-modal"><i data-i="plus"></i>Record payment <kbd>Alt+N</kbd></button>
+        </div>
+    </div>
+
+    <div class="grid g4" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+        <div class="card kpi"><div class="label">Received</div><div class="value up">₹2,58,635</div><div class="delta">412 payments · 7 days</div></div>
+        <div class="card kpi owner-only"><div class="label">Paid out <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></div><div class="value down">₹98,980</div><div class="delta">vendors ₹92,000 · commissions ₹4,400 · refunds ₹2,580</div></div>
+        <div class="card kpi owner-only"><div class="label">Net cash flow <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></div><div class="value">₹1,59,655</div><div class="delta up">▲ 9% vs previous 7 days</div></div>
+        <div class="card kpi"><div class="label">Unreconciled</div><div class="value">3</div><div class="delta down">UPI without UTR · fix before GST filing</div></div>
+    </div>
+
+    <div class="tabs mt" data-tabs="tab">
+        <button data-tab="received">Received<span class="count">412</span></button>
+        <button data-tab="paid">Paid<span class="count owner-only">18</span></button>
+        <button data-tab="methods">By method</button>
+    </div>
+
+    <section class="pane" data-pane-of="tab" data-pane="received">
+        <div class="card flush">
+            <div class="toolbar">
+                <div class="grow" style="position:relative"><input data-url="q" placeholder="Customer, mobile, order no, UTR…" style="padding-left:36px"><span class="faint" style="position:absolute;left:12px;top:9px"><i data-i="search"></i></span></div>
+                <select data-url="method"><option value="">Any method</option><option>Cash</option><option>UPI</option><option>Card</option><option>Bank transfer</option><option>Payment link</option><option>Credit note</option><option>Cheque</option></select>
+            </div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Date</th><th>Customer</th><th>Against</th><th>Method</th><th>Reference</th><th>Recorded by</th><th class="num">Amount</th></tr></thead>
+                <tbody>
+                    <tr><td>7 Dec, 10:51 am</td><td>Anita Verma<div class="t-sub">98765 43210</div></td><td><a href="order.html?id=2041&amp;tab=payments" data-keep>ORD/2026-27/2041</a></td><td><span class="badge info"><i data-i="link"></i>Link · Razorpay</span></td><td class="mono">PL-0042 · pay_NQ7d2Kx91aZ</td><td class="muted">Webhook</td><td class="num up">₹1,050.00</td></tr>
+                    <tr><td>7 Dec, 10:42 am</td><td>Anita Verma<div class="t-sub">98765 43210</div></td><td><a href="order.html?id=2041" data-keep>ORD/2026-27/2041</a></td><td><span class="badge brand"><i data-i="note"></i>Credit note</span></td><td class="mono">CN/2026-27/0004</td><td class="muted">Rakesh Sharma</td><td class="num up">₹200.00</td></tr>
+                    <tr><td>7 Dec, 10:15 am</td><td>Walk-in</td><td><a href="order.html?id=2040" data-keep>ORD/2026-27/2040</a></td><td><span class="badge">Cash</span></td><td class="faint">—</td><td class="muted">Neha (cashier)</td><td class="num up">₹340.00</td></tr>
+                    <tr><td>6 Dec, 6:35 pm</td><td>Suresh Electricals<div class="t-sub">94140 55120</div></td><td><a href="order.html?id=2039" data-keep>ORD/2026-27/2039</a><div class="t-sub">partial</div></td><td><span class="badge">Bank transfer</span></td><td class="mono">NEFT HDFC N3402118</td><td class="muted">Rakesh Sharma</td><td class="num up">₹8,000.00</td></tr>
+                    <tr><td>6 Dec, 2:02 pm</td><td>Kapoor Clinic<div class="t-sub">98290 77810</div></td><td><a href="order.html?id=2037" data-keep>ORD/2026-27/2037</a></td><td><span class="badge info"><i data-i="link"></i>Link · Razorpay</span></td><td class="mono">PL-0039</td><td class="muted">Webhook</td><td class="num up">₹9,640.00</td></tr>
+                    <tr><td>5 Dec, 11:02 am</td><td>Anita Verma</td><td><a href="order.html?id=2034" data-keep>ORD/2026-27/2034</a></td><td><span class="badge">UPI</span></td><td class="mono">UTR 4338 9921 0071</td><td class="muted">Rakesh Sharma</td><td class="num up">₹218.00</td></tr>
+                    <tr><td>4 Dec, 8:25 pm</td><td>Gupta Hardware</td><td><a href="order.html?id=2033" data-keep>ORD/2026-27/2033</a><div class="t-sub">partial</div></td><td><span class="badge">Cheque</span></td><td class="mono">HDFC 004512 · cleared 6 Dec</td><td class="muted">Rakesh Sharma</td><td class="num up">₹10,000.00</td></tr>
+                    <tr><td>4 Dec, 9:05 am</td><td>Rohit Bansal</td><td><a href="order.html?id=2032" data-keep>ORD/2026-27/2032</a></td><td><span class="badge">UPI</span></td><td><span class="badge warn">UTR missing</span></td><td class="muted">Neha (cashier)</td><td class="num up">₹460.00</td></tr>
+                </tbody>
+            </table></div>
+            <div class="pager"><span>Showing 8 of 412 · ₹2,58,635</span><button class="btn sm">Previous</button><button class="btn sm" style="margin-left:0">Next</button></div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="paid">
+        <div class="card flush">
+            <div class="toolbar">
+                <div class="seg" data-param="to"><button data-value="all" class="active">All</button><button data-value="vendor" class="owner-only">Vendors</button><button data-value="commission" class="owner-only">Commissions</button><button data-value="refund">Refunds (returns)</button></div>
+                <div class="grow"><input data-url="pq" placeholder="Party, bill no, reference…"></div>
+            </div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Date</th><th>Paid to</th><th>Type</th><th>Against</th><th>Method</th><th>Reference</th><th class="num">Amount</th></tr></thead>
+                <tbody>
+                    <tr class="owner-only"><td>7 Dec</td><td>Jaipur Pharma Distributors<div class="t-sub">GSTIN 08AACCJ2231P1Z4</div></td><td><span class="badge">Vendor</span></td><td><a href="purchases.html?id=388" data-keep>PUR/2026-27/0388</a></td><td>Bank transfer</td><td class="mono">IMPS 6012 8821</td><td class="num down">−₹12,000.00</td></tr>
+                    <tr class="owner-only"><td>6 Dec</td><td>Ramesh<div class="t-sub">electrician · 98290 44011</div></td><td><span class="badge">Commission</span></td><td>6 orders · Nov</td><td>UPI</td><td class="mono">UTR 4339 1102 8812</td><td class="num down">−₹3,220.00</td></tr>
+                    <tr class="owner-only"><td>5 Dec</td><td>Dr. Kapoor<div class="t-sub">doctor</div></td><td><span class="badge">Commission</span></td><td>Nov · 41 orders</td><td>UPI</td><td class="mono">UTR 4338 7710 2290</td><td class="num down">−₹1,180.00</td></tr>
+                    <tr class="owner-only"><td>4 Dec</td><td>Havells Distributor Jaipur</td><td><span class="badge">Vendor</span></td><td><a href="purchases.html?id=381" data-keep>PUR/2026-27/0381</a></td><td>Cheque</td><td class="mono">SBI 118820</td><td class="num down">−₹80,000.00</td></tr>
+                    <tr><td>6 Dec</td><td>Gupta Hardware</td><td><span class="badge warn">Refund</span></td><td><a href="returns.html?id=13" data-keep>RET/2026-27/0013</a><div class="t-sub">return of ORD/2026-27/1964</div></td><td>Bank transfer</td><td class="mono">UTR 4339 0021 7781</td><td class="num down">−₹2,400.00</td></tr>
+                    <tr><td>3 Dec</td><td>Pooja Mehta</td><td><span class="badge warn">Refund</span></td><td>RET/2026-27/0008 · ORD/2026-27/1999</td><td>Cash</td><td class="faint">—</td><td class="num down">−₹180.00</td></tr>
+                </tbody>
+            </table></div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="methods">
+        <div class="grid g-side">
+            <div class="card flush">
+                <div class="card-head"><h2>By method · last 7 days</h2></div>
+                <div class="table-wrap mt-s"><table>
+                    <thead><tr><th>Method</th><th class="num">In</th><th class="num owner-only">Out <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></th><th class="num owner-only">Net</th><th style="width:30%">Share of receipts</th></tr></thead>
+                    <tbody>
+                        <tr><td><b>Cash</b></td><td class="num">₹1,02,300</td><td class="num">₹180</td><td class="num">₹1,02,120</td><td><div class="bar"><i style="width:40%"></i></div></td></tr>
+                        <tr><td><b>UPI</b> <span class="t-sub">counter QR</span></td><td class="num">₹71,850</td><td class="num">₹4,400</td><td class="num">₹67,450</td><td><div class="bar"><i style="width:28%"></i></div></td></tr>
+                        <tr><td><b>Payment links</b> <span class="t-sub">Razorpay + PhonePe</span></td><td class="num">₹34,250</td><td class="num">—</td><td class="num">₹34,250</td><td><div class="bar"><i style="width:13%"></i></div></td></tr>
+                        <tr><td><b>Bank transfer</b></td><td class="num">₹24,000</td><td class="num">₹14,400</td><td class="num">₹9,600</td><td><div class="bar"><i style="width:9%"></i></div></td></tr>
+                        <tr><td><b>Card</b></td><td class="num">₹14,920</td><td class="num">—</td><td class="num">₹14,920</td><td><div class="bar"><i style="width:6%"></i></div></td></tr>
+                        <tr><td><b>Cheque</b></td><td class="num">₹10,000</td><td class="num">₹80,000</td><td class="num down">−₹70,000</td><td><div class="bar"><i style="width:4%"></i></div></td></tr>
+                        <tr><td><b>Credit note</b> <span class="t-sub">non-cash</span></td><td class="num">₹1,315</td><td class="num">—</td><td class="num">₹1,315</td><td><div class="bar"><i style="width:1%"></i></div></td></tr>
+                    </tbody>
+                    <tfoot><tr><td class="t-main" style="padding:12px 14px">Total</td><td class="num t-main">₹2,58,635</td><td class="num t-main">₹98,980</td><td class="num t-main">₹1,59,655</td><td></td></tr></tfoot>
+                </table></div>
+            </div>
+            <div class="stack">
+                <div class="card">
+                    <h3>Cash in hand</h3>
+                    <div class="kpi"><div class="value">₹21,400</div><div class="delta">today · Shop counter drawer</div></div>
+                    <button class="btn block mt"><i data-i="check"></i>Close day &amp; count cash</button>
+                </div>
+                <div class="card">
+                    <h3>By business</h3>
+                    <dl class="dl mt" style="grid-template-columns:1fr auto">
+                        <dt>Sharma Medicals</dt><dd class="num">₹1,42,880</dd><dt>Sharma Electricals</dt><dd class="num">₹97,515</dd><dt>City Tea House</dt><dd class="num">₹18,240</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="modal-back" id="pay-modal" hidden>
+        <div class="modal">
+            <div class="row between mb"><h2>Record payment</h2><button class="btn sm ghost" data-close><kbd>Esc</kbd><i data-i="x"></i></button></div>
+            <div class="seg mb" data-param="dir"><button data-value="in" class="active">Received from customer</button><button data-value="out" class="owner-only">Paid to vendor / commission</button></div>
+            <div class="field"><label>Customer mobile</label><div class="row"><div class="input-group" style="flex:1"><span class="addon">+91</span><input value="9414055120"></div><span class="badge ok"><i data-i="check"></i>Suresh Electricals · due ₹6,800</span></div></div>
+            <div class="field"><label>Allocate to</label>
+                <div class="list" style="border:1px solid var(--line);border-radius:10px;padding:0 12px">
+                    <label class="list-item check"><input type="checkbox" checked><span class="grow">ORD/2026-27/2039 · 6 Dec</span><span class="num">due ₹6,800</span></label>
+                    <label class="list-item check"><input type="checkbox"><span class="grow">Keep as advance</span><span class="num faint">—</span></label>
+                </div></div>
+            <div class="form-grid">
+                <div class="field"><label>Amount</label><div class="input-group"><span class="addon">₹</span><input value="6800.00"></div></div>
+                <div class="field"><label>Date</label><input type="date" value="2026-12-07"></div>
+                <div class="field"><label>Method</label><select><option>UPI</option><option>Cash</option><option>Card</option><option>Bank transfer</option><option>Cheque</option></select></div>
+                <div class="field"><label>Reference / UTR</label><input placeholder="12-digit UTR"></div>
+                <div class="field full"><label>Note</label><input></div>
+            </div>
+            <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Save &amp; send receipt <kbd>F9</kbd></button></div>
+        </div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Access: everyone with that area sees payments received; money out and net cash flow are only for people who can see money. API: <code>GET /api/v1/client/payments?direction=in|out&amp;period=&amp;business_id=&amp;method=&amp;q=&amp;page=</code>, <code>GET /payments/summary?period=</code> (by-method tab), <code>POST /payments</code> with allocations to orders (in) or purchases / commissions (out). Payment-link and credit-note rows are created by the system, never typed. An order can carry many payments (part / mixed: cash + UPI + credit note + link); return refunds by cash / bank are money-out rows linked to the return. URL state: <code>?tab= &amp;period= &amp;q= &amp;method= &amp;to=</code>; business from the top bar. Without <code>canSeeMoney</code>, responses omit vendor and commission payouts (out rows other than customer refunds) and the out / net totals.</div>
+</main>
+</body>
+</html>

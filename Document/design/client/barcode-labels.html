@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barcode labels · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+    input.switch[type=checkbox] { width: 38px; } /* design.css: input[type=checkbox] width:auto beats .switch */
+    .btn kbd { background: transparent; color: inherit; border-color: currentColor; opacity: .7; }
+    .scan { position: relative; flex: 1; min-width: 240px; }
+    .toolbar .scan input { width: 100%; }
+    .scan input { padding-left: 40px; border-color: var(--brand); }
+    .scan svg { position: absolute; left: 12px; top: 11px; color: var(--brand); }
+    .scan kbd { position: absolute; right: 10px; top: 10px; }
+    .sheet { background: #fff; color: #111; border-radius: 12px; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, 200px); gap: 10px; justify-content: center; box-shadow: inset 0 0 0 1px var(--line); }
+    .label { width: 200px; height: 100px; border: 1px dashed #c5c9d6; border-radius: 6px; padding: 5px 8px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; font-size: 10px; line-height: 1.2; overflow: hidden; }
+    .label .n { font-weight: 700; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .label svg.barcode { width: 160px; height: 48px; }
+    .label .m { display: flex; justify-content: space-between; width: 100%; }
+    .tog { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .tog:last-child { border-bottom: 0; }
+    @media print { .side, .top, .page-head, .no-print, .design-note { display: none !important; } .main { margin: 0; padding: 0; } .sheet { box-shadow: none; padding: 0; } .label { border-color: transparent; } }
+</style>
+</head>
+<body data-page="products">
+<main class="main">
+    <div class="page-head">
+        <div><div class="crumbs"><a href="products.html" data-keep>Products</a> / Barcode labels</div>
+            <h1>Print barcode labels</h1><div class="sub">From <a href="purchases.html?id=118" data-keep>PUR/2026-27/0118</a> · quantities default to received qty</div></div>
+        <div class="actions">
+            <div class="seg" data-param="size"><button data-value="50x25" class="active">50×25 thermal</button><button data-value="38x25">38×25 thermal</button><button data-value="a4">A4 · 65-up</button></div>
+            <button class="btn primary"><i data-i="download"></i>Print 650 labels <kbd>Ctrl+P</kbd></button>
+        </div>
+    </div>
+
+    <div class="grid g-side-l">
+        <div class="stack no-print">
+            <div class="card flush">
+                <div class="toolbar"><div class="scan"><i data-i="search"></i><input placeholder="Scan or type barcode / SKU to add"><kbd>F2</kbd></div></div>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>Product</th><th class="num">Labels</th></tr></thead>
+                    <tbody>
+                        <tr><td><div class="t-main">Dolo 650 (15s)</div><div class="t-sub mono">8901148220188 · maker</div></td><td class="num"><input value="100" style="width:64px;text-align:right"></td></tr>
+                        <tr><td><div class="t-main">Paracetamol 500 (10s)</div><div class="t-sub mono">2000000003023 · in-store</div></td><td class="num"><input value="200" style="width:64px;text-align:right"></td></tr>
+                        <tr><td><div class="t-main">Vitamin C 500 (30s)</div><div class="t-sub mono">2000000003184 · in-store</div></td><td class="num"><input value="50" style="width:64px;text-align:right"></td></tr>
+                        <tr><td><div class="t-main">ORS sachet 21 g</div><div class="t-sub"><span class="badge ok">generated now</span> <span class="mono">2000000003221</span></div></td><td class="num"><input value="300" style="width:64px;text-align:right"></td></tr>
+                    </tbody>
+                </table></div>
+                <div class="pager">650 labels · 1 roll (1,000)<button class="btn sm ghost"><i data-i="x"></i>Clear</button></div>
+            </div>
+            <div class="card">
+                <h3>Fields on the label</h3>
+                <div class="mt-s">
+                    <div class="tog"><span>Product name</span><input type="checkbox" class="switch" checked></div>
+                    <div class="tog"><span>MRP</span><input type="checkbox" class="switch" checked></div>
+                    <div class="tog"><span>Sale price</span><input type="checkbox" class="switch" checked></div>
+                    <div class="tog"><span>Batch</span><input type="checkbox" class="switch" checked></div>
+                    <div class="tog"><span>Expiry</span><input type="checkbox" class="switch" checked></div>
+                    <div class="tog"><span>Business name</span><input type="checkbox" class="switch"></div>
+                </div>
+            </div>
+            <div class="card">
+                <h3>Printer</h3>
+                <div class="field mt-s"><label>Offset (mm)</label><div class="row" style="flex-wrap:nowrap"><input value="0"><input value="0"></div></div>
+                <div class="t-sub">Thermal printers (TSC, Zebra, Xprinter) print from the browser dialog; set paper to the label size once.</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-head"><h2>Preview</h2><span class="muted">50 × 25 mm · first 12 of 650</span></div>
+            <div class="sheet">
+                <div class="label"><div class="n">Dolo 650 (15s)</div><svg class="barcode" data-ean="8901148220188"></svg><div class="m"><span>MRP ₹33.80</span><b>₹32.00</b></div><div class="m"><span>B2391</span><span>EXP 03/27</span></div></div>
+                <div class="label"><div class="n">Dolo 650 (15s)</div><svg class="barcode" data-ean="8901148220188"></svg><div class="m"><span>MRP ₹33.80</span><b>₹32.00</b></div><div class="m"><span>B2391</span><span>EXP 03/27</span></div></div>
+                <div class="label"><div class="n">Dolo 650 (15s)</div><svg class="barcode" data-ean="8901148220188"></svg><div class="m"><span>MRP ₹33.80</span><b>₹32.00</b></div><div class="m"><span>B2391</span><span>EXP 03/27</span></div></div>
+                <div class="label"><div class="n">Paracetamol 500 (10s)</div><svg class="barcode" data-ean="2000000003023"></svg><div class="m"><span>MRP ₹19.50</span><b>₹18.00</b></div><div class="m"><span>P801</span><span>EXP 09/28</span></div></div>
+                <div class="label"><div class="n">Paracetamol 500 (10s)</div><svg class="barcode" data-ean="2000000003023"></svg><div class="m"><span>MRP ₹19.50</span><b>₹18.00</b></div><div class="m"><span>P801</span><span>EXP 09/28</span></div></div>
+                <div class="label"><div class="n">Paracetamol 500 (10s)</div><svg class="barcode" data-ean="2000000003023"></svg><div class="m"><span>MRP ₹19.50</span><b>₹18.00</b></div><div class="m"><span>P801</span><span>EXP 09/28</span></div></div>
+                <div class="label"><div class="n">Vitamin C 500 (30s)</div><svg class="barcode" data-ean="2000000003184"></svg><div class="m"><span>MRP ₹195.00</span><b>₹180.00</b></div><div class="m"><span>V163</span><span>EXP 11/27</span></div></div>
+                <div class="label"><div class="n">Vitamin C 500 (30s)</div><svg class="barcode" data-ean="2000000003184"></svg><div class="m"><span>MRP ₹195.00</span><b>₹180.00</b></div><div class="m"><span>V163</span><span>EXP 11/27</span></div></div>
+                <div class="label"><div class="n">Vitamin C 500 (30s)</div><svg class="barcode" data-ean="2000000003184"></svg><div class="m"><span>MRP ₹195.00</span><b>₹180.00</b></div><div class="m"><span>V163</span><span>EXP 11/27</span></div></div>
+                <div class="label"><div class="n">ORS sachet 21 g</div><svg class="barcode" data-ean="2000000003221"></svg><div class="m"><span>MRP ₹23.00</span><b>₹22.00</b></div><div class="m"><span>—</span><span>EXP 06/28</span></div></div>
+                <div class="label"><div class="n">ORS sachet 21 g</div><svg class="barcode" data-ean="2000000003221"></svg><div class="m"><span>MRP ₹23.00</span><b>₹22.00</b></div><div class="m"><span>—</span><span>EXP 06/28</span></div></div>
+                <div class="label"><div class="n">ORS sachet 21 g</div><svg class="barcode" data-ean="2000000003221"></svg><div class="m"><span>MRP ₹23.00</span><b>₹22.00</b></div><div class="m"><span>—</span><span>EXP 06/28</span></div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Access: everyone with that area prints labels. Opened from a purchase (<code>?purchase=118</code>: quantities = received qty per line), from the products list bulk action (<code>?ids=301,302</code>, 1 each) or from a product page (<code>?ids=301</code>). Label size in <code>?size=50x25|38x25|a4</code>. API: <code>GET /api/v1/client/labels?purchase_id=|ids=</code> returns name, MRP, price, batch, expiry, barcode; products without one get it from <code>POST /products/barcodes/generate</code> {ids} first. Generated code = in-store EAN-13: “2” + product id zero-padded to 11 digits + check digit (deterministic, never clashes with maker GS1 codes, which start 890 in India); Code 128 of the SKU is the fallback for alphanumeric-only printers. Labels carry only selling data (name, MRP, price, batch, expiry, barcode), so everyone, staff included, can print them; the labels endpoint never returns cost. Barcodes are drawn as SVG in the browser and printed with the browser dialog (Ctrl+P) — no plugin, no server PDF.</div>
+</main>
+</body>
+</html>

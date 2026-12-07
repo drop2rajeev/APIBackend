@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commissions · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+</head>
+<body data-page="commissions" data-owner-page>
+<main class="main">
+    <div class="page-head">
+        <div><h1>Commissions</h1><div class="sub">Internal · set by hand on each order <span class="owner-mark" title="Owner, partners and departments with “Can see money”"><i data-i="lock"></i>Money</span></div></div>
+        <div class="actions">
+            <button class="btn"><i data-i="download"></i>Export</button>
+            <button class="btn primary" data-modal="#pay-modal"><i data-i="wallet"></i>Pay selected <kbd>F8</kbd></button>
+        </div>
+    </div>
+
+    <div class="card flush">
+        <div class="toolbar">
+            <div class="seg" data-param="status"><button data-value="pending">Pending <span class="faint">₹2,320</span></button><button data-value="payable" class="active">Payable <span class="faint">₹3,684</span></button><button data-value="paid">Paid</button><button data-value="cancelled">Cancelled</button><button data-value="all">All</button></div>
+            <div class="grow" style="position:relative"><input data-url="q" placeholder="Party name, mobile or order no…" style="padding-left:36px"><span class="faint" style="position:absolute;left:12px;top:9px"><i data-i="search"></i></span></div>
+            <select data-url="party"><option value="">Everyone</option><option>Ramesh · electrician</option><option>Dr. Kapoor · doctor</option><option>Vinod · agent</option><option>Neha · employee</option></select>
+        </div>
+        <div class="table-wrap"><table>
+            <thead><tr><th style="width:36px"><input type="checkbox"></th><th>Order</th><th>Commission to</th><th class="num">Order total</th><th>Set as</th><th class="num">Amount</th><th>Status</th><th>Set by</th><th class="num"></th></tr></thead>
+            <tbody>
+                <tr><td><input type="checkbox" checked></td><td><a href="order.html?id=2041" data-keep>ORD/2026-27/2041</a><div class="t-sub">7 Dec · Sharma Medicals</div></td><td class="t-main">Dr. Kapoor<div class="t-sub">doctor</div></td><td class="num">₹1,250.00</td><td class="muted">5% of profit</td><td class="num t-main">₹12.24</td><td><span class="badge warn">Payable</span><div class="t-sub">fully paid 7 Dec</div></td><td class="muted">Rakesh</td><td class="num"><button class="btn sm" data-modal="#pay-modal">Pay</button></td></tr>
+                <tr><td><input type="checkbox" checked></td><td><a href="order.html?id=2028" data-keep>ORD/2026-27/2028</a><div class="t-sub">3 Dec · Sharma Electricals</div></td><td class="t-main">Ramesh<div class="t-sub">electrician</div></td><td class="num">₹21,712.00</td><td class="muted">10% of amount</td><td class="num t-main">₹1,840.00</td><td><span class="badge warn">Payable</span></td><td class="muted">Rakesh</td><td class="num"><button class="btn sm" data-modal="#pay-modal">Pay</button></td></tr>
+                <tr><td><input type="checkbox" checked></td><td><a href="order.html?id=2021" data-keep>ORD/2026-27/2021</a><div class="t-sub">1 Dec · Sharma Electricals</div></td><td class="t-main">Ramesh<div class="t-sub">electrician</div></td><td class="num">₹11,564.00</td><td class="muted">Fixed</td><td class="num t-main">₹980.00</td><td><span class="badge warn">Payable</span></td><td class="muted">Imran (Management)</td><td class="num"><button class="btn sm" data-modal="#pay-modal">Pay</button></td></tr>
+                <tr><td><input type="checkbox"></td><td><a href="order.html?id=2012" data-keep>ORD/2026-27/2012</a><div class="t-sub">29 Nov · Sharma Medicals</div></td><td class="t-main">Vinod<div class="t-sub">agent</div></td><td class="num">₹47,712.00</td><td class="muted">2% of amount</td><td class="num t-main">₹852.00</td><td><span class="badge warn">Payable</span></td><td class="muted">Rakesh</td><td class="num"><button class="btn sm" data-modal="#pay-modal">Pay</button></td></tr>
+                <tr><td><input type="checkbox" disabled></td><td><a href="order.html?id=2039" data-keep>ORD/2026-27/2039</a><div class="t-sub">6 Dec · Sharma Electricals</div></td><td class="t-main">Ramesh<div class="t-sub">electrician</div></td><td class="num">₹14,800.00</td><td class="muted">Fixed</td><td class="num">₹1,200.00</td><td><span class="badge">Pending</span><div class="t-sub">₹6,800 still due</div></td><td class="muted">Rakesh</td><td class="num faint">after full payment</td></tr>
+                <tr><td><input type="checkbox" disabled></td><td><a href="order.html?id=2033" data-keep>ORD/2026-27/2033</a><div class="t-sub">4 Dec · Sharma Electricals</div></td><td class="t-main">Neha<div class="t-sub">employee</div></td><td class="num">₹22,380.00</td><td class="muted">Fixed</td><td class="num">₹1,120.00</td><td><span class="badge">Pending</span><div class="t-sub">₹12,380 still due</div></td><td class="muted">Rakesh</td><td class="num faint">after full payment</td></tr>
+                <tr><td><input type="checkbox" disabled></td><td><a href="order.html?id=1960" data-keep>ORD/2026-27/1960</a><div class="t-sub">20 Nov</div></td><td class="t-main">Dr. Kapoor<div class="t-sub">doctor</div></td><td class="num">₹9,800.00</td><td class="muted">5% of profit</td><td class="num">₹96.40</td><td><span class="badge ok">Paid</span><div class="t-sub">UPI · 5 Dec</div></td><td class="muted">Rakesh</td><td class="num"></td></tr>
+                <tr><td><input type="checkbox" disabled></td><td><a href="order.html?id=2035" data-keep>ORD/2026-27/2035</a><div class="t-sub">5 Dec</div></td><td class="t-main">Ramesh<div class="t-sub">electrician</div></td><td class="num faint">₹1,420.00</td><td class="muted">Fixed</td><td class="num faint"><s>₹100.00</s></td><td><span class="badge bad">Cancelled</span><div class="t-sub">order cancelled</div></td><td class="muted">Rakesh</td><td class="num"></td></tr>
+            </tbody>
+        </table></div>
+        <div class="pager"><span>3 selected · <b>₹2,832.24</b> to 2 people</span><button class="btn sm" data-modal="#pay-modal"><i data-i="wallet"></i>Pay selected</button></div>
+    </div>
+
+    <div class="grid g3 mt">
+        <div class="card"><div class="card-head"><h3><i data-i="edit"></i> Set on the order</h3></div><div class="muted">In New sale or Edit order → “Internal · commission”: pick who, then a fixed ₹ or a % helper. Only the ₹ amount is saved.</div></div>
+        <div class="card"><div class="card-head"><h3><i data-i="clock"></i> Pending → payable</h3></div><div class="muted">Becomes payable when the order is fully paid; cancelled automatically if the order is cancelled.</div></div>
+        <div class="card"><div class="card-head"><h3><i data-i="shield"></i> Never shown to customers</h3></div><div class="muted">Not on invoices, payment links or customer screens. Who can set it: <a href="settings.html?tab=commission" data-keep>Settings → Commission</a>.</div></div>
+    </div>
+
+    <div class="modal-back" id="pay-modal" hidden>
+        <div class="modal">
+            <div class="row between mb"><h2>Pay commission</h2><button class="btn sm ghost" data-close><kbd>Esc</kbd><i data-i="x"></i></button></div>
+            <div class="list mb">
+                <div class="list-item"><div class="grow"><b>Ramesh</b> <span class="t-sub">2 orders</span></div><span class="num">₹2,820.00</span></div>
+                <div class="list-item"><div class="grow"><b>Dr. Kapoor</b> <span class="t-sub">1 order</span></div><span class="num">₹12.24</span></div>
+            </div>
+            <div class="form-grid">
+                <div class="field"><label>Method</label><div class="seg"><button class="active">Cash</button><button>UPI</button><button>Bank</button></div></div>
+                <div class="field"><label>Date</label><input type="date" value="2026-12-07"></div>
+                <div class="field full"><label>Reference (UTR)</label><input placeholder="optional"></div>
+            </div>
+            <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Mark ₹2,832.24 paid <kbd>F9</kbd></button></div>
+        </div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Access: money viewers only — owner, partners (their own businesses) and departments with “Can see money” (Accounts by default); everyone else gets 403 from every endpoint here and the nav item is hidden. API: <code>GET /api/v1/client/commissions?status=&amp;party_id=&amp;q=&amp;page=</code>, <code>POST /api/v1/client/commissions/pay</code> (ids, method cash|upi|bank, date, reference → also a row in Payments → Paid). Each commission is one row on <code>order_commissions</code> (order_id, party_id, amount, calc_note, status); it is set manually on the order — referral data on the customer never creates one. Status pending → payable (order fully paid, by payment event) → paid; cancelled with the order. No commission KPI on any dashboard. URL state: <code>?status= &amp;q= &amp;party=</code>.</div>
+</main>
+</body>
+</html>

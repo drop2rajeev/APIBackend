@@ -2,6 +2,7 @@
 
 > Created: 2026-12-02 · Stack: Laravel 13 (API only) + Vue.js (separate app) + MySQL 8 or PostgreSQL + Redis
 > Reference architecture: `CPBackend/V3Backend` (layered Controller → Service → Repository, one class per **module**)
+> Updated 2026-12-07: requirements v2 (§7), page designs in `Document/design/` (open `Document/design/index.html`).
 
 ---
 
@@ -33,7 +34,21 @@ Only the columns a shop needs today. Anything optional goes into a `settings` / 
 6. **Commercial invoices** — export invoice with currency, incoterms, ports, HS codes (PDF).
 7. **Expense management** — client expenses, optionally tied to one business; type = stock, salary (with employee), business or other; payment method, optional bill attachment.
 8. **Real product cost** — landed cost per purchase (price − discount + freight/other charges share), weighted-average cost per product, exact cost per batch → true revenue, margin and profit.
-9. **Referral & commission** — (a) every user gets an auto-generated `referral_code`; whoever signs up with it stores the referrer in `referrer_user_id`. (b) A referrer party (electrician, doctor, agent …) earns a % of the **order amount**, payable once the order is fully paid.
+9. **Referral & commission (revised 2026-12-07)** — referral is only **recorded**: `users.referrer_user_id` for sign-ups, `parties.referred_by_party_id` for customers (who brought whom; a report, no automatic reward). Commission is **set by hand on each order** — who gets it (any party: electrician, doctor, agent) and how much (fixed ₹, or % of amount / profit as a helper; the ₹ amount is saved). It is internal: a collapsed section on the sale screen, owner and partners only, never on invoices or anything the customer sees; payable once the order is fully paid.
+10. **Customers with many addresses** — billing / delivery addresses per customer, one default; typing a mobile number in the top bar opens the sale with everything about that customer.
+11. **Credit notes** — from a sales return or manually; offered automatically on the customer's next order (part use allowed, optional expiry); printable from a template.
+12. **Payment links & vendor payments** — through the client's own Razorpay / PhonePe; a paid link records the payment on the order by webhook; vendors paid by cash / UPI / bank or gateway payout.
+13. **Templates in the DB** — tax invoice, commercial invoice, credit note, every email and SMS text: platform defaults set by the super admin (with preview), each client picks one or customises its copy.
+14. **Client integrations** — the client's own SMS / email / push / gateway credentials (encrypted) for messages and payments to its customers.
+15. **Dashboards** — all businesses by default with a business dropdown; most selling products, low stock, dues, margin, net profit.
+16. **Returns, exchanges, refunds** — customer returns with status (requested → approved → received → refunded / rejected), refund by cash, bank transfer, credit note or exchange (new sale using the returned value, difference collected or refunded); damaged items written off instead of restocked; supplier returns the same way (refund or vendor credit).
+17. **Many payments per order** — part payments in any mix (cash, UPI, card, bank, payment link, credit note); refunds are money-out rows.
+18. **Realised profit, owner, partners, Accounts** — profit and margin shown on what was actually collected (booked × collected ÷ total, net of refunds and commission) next to booked profit; cost, profit and margin are visible to the owner, partners and employees with money access (Accounts) only (the API leaves them out for everyone else).
+19. **Barcodes** — any USB / Bluetooth scanner (acts as a keyboard) works on sale, purchase, stock count and transfer; products without a barcode get one generated (EAN-13 in the in-store range starting `2`, from the product id; Code 128 of the SKU as an option) and labels are printed (50×25 mm thermal or A4 sheets).
+20. **Keyboard first** — the same shortcuts everywhere (`/` sale by mobile, F2 product / scan, F4 customer, F6 hold bill, F7 held bills, F8 payment, F9 / Ctrl+Enter confirm, Alt+N new, Esc close, `?` help).
+21. **Staff** — owner, partners, and employees in **departments** (Management, Accounts, Sales counter, Warehouse — editable, the owner can add more); each department = areas × level + money data (see Access below). One person can work in several businesses and for several clients, and signs in with **business code + email + password**; the code is system-generated.
+22. **Hold / park bill** — at a busy counter the cashier parks the current bill (F6) as a draft — customer and items kept, optional label like "Token 7" — serves the next customer, and resumes it later (F7, from any counter of that business). No order number and no stock movement until confirm; prices and stock are re-checked on resume.
+23. **Delivery charge** — every order is **self pickup, ₹0** by default; choosing *Home delivery* needs a delivery address and adds a shipping charge (prefilled from the business default — fixed ₹ and "free above ₹X" — and editable on the order). It prints on the invoice as its own line with GST at the main item's rate, counts in the grand total, and is logged in the order timeline (`delivery_changed`).
 
 ### How real cost, margin and profit are calculated
 | Term | Formula |
@@ -43,17 +58,18 @@ Only the columns a shop needs today. Anything optional goes into a `settings` / 
 | Cost of an order line | snapshot `order_items.unit_cost` at confirm = batch cost, else product cost — later cost changes never rewrite old margins |
 | Revenue | `orders.subtotal − orders.discount` (excluding tax) |
 | Gross margin | `revenue − orders.cost_total` |
-| Net order margin | `gross margin − orders.commission_total` |
-| Net profit (period) | `Σ net order margin − Σ expenses` (returns reverse at their original cost) |
+| Net order margin (booked) | `gross margin − orders.commission_total` |
+| Realised order profit | `net order margin × paid_amount ÷ grand_total` (refunds reduce `paid_amount`; a fully paid order realises all of it) |
+| Net profit (period) | `Σ realised order profit − Σ expenses` (returns reverse at their original cost); booked version available as a toggle |
+| Who sees it | Client owner only; employee responses never include cost, margin or profit fields |
 
-### Referral & commission (decided 2026-12-02)
-**User referral (platform):** `users.referral_code` is generated automatically for every user; a sign-up with someone's code stores `users.referrer_user_id`. Rewards for referrals are not decided yet.
+### Referral & commission (revised 2026-12-07)
+**Referral = record only.** Platform: `users.referral_code` (auto) + `users.referrer_user_id` at sign-up. Shop: a customer's `parties.referred_by_party_id` (another customer or a contact such as a doctor). Nothing is earned automatically; a report shows who brought whom.
 
-**Order commission (shop):** example — an electrician brings a retail customer to a shop on condition of 10% of the order.
-- The electrician is a party with type `referrer` and `commission_rate = 10`.
-- Order confirmed with `referrer_party_id` → `commissions` row `pending`, amount = `(subtotal − discount) × rate / 100` (order amount excluding tax; rate editable on the order).
-- Order **fully paid** → commission becomes `payable` and is added to what the shop owes the referrer (`parties.balance_amount`).
-- Payout = a `payments` row (`paid`, `reference_type = commission`) → commission `paid`. Order cancelled / returned → commission `cancelled`.
+**Commission = set by hand on the order.** On the sale screen (collapsed "Internal · commission", **owner and partners only**): commission to (any party) + amount (fixed ₹, or % of amount / profit as a calculator) → one `commissions` row (`pending`) and `orders.commission_total`.
+- Order **fully paid** → commission `payable`, added to what the shop owes that party (`parties.balance_amount`).
+- Payout = a `payments` row (`paid`, `reference_type = commission`) → commission `paid`. Order cancelled / fully returned → commission `cancelled` (part return → reduced).
+- Never printed on invoices, payment links or messages to the customer.
 
 ### Suggested additions (you asked "guide me if I missed something")
 | # | Feature | Why a shop needs it | Phase |
@@ -128,13 +144,17 @@ One Controller, one Service, one Request, one Repository (+ Contract) per module
 | Category | business | `categories` (product + expense types) |
 | Product | business | `products`, `product_batches` (cost price lives here) |
 | Stock | business | `warehouses`, `stocks`, `stock_movements` (per-warehouse stock, transfers, adjustments, ledger, low-stock, valuation) |
-| Party | business | `parties` (customers, suppliers, referrers) |
+| Party | business | `parties` (customers, suppliers, referrers), `party_addresses` |
 | Purchase | business | `purchases`, `purchase_items` (landed cost) |
 | Order | business | `orders`, `order_items` (cost + margin snapshot) |
 | Commission | business | `commissions` (referral commission + bonus) |
 | Expense | business | `expenses` |
 | Invoice | business | `invoices` |
 | Payment | business | `payments` (part payments for orders / purchases / commissions) |
+| CreditNote | business | `credit_notes` |
+| PaymentLink | business | `payment_links` (gateway webhooks via `routes/webhooks.php`) |
+| Template | admin + client | `templates` (platform defaults + client copies) |
+| Integration | client | `client_integrations` |
 | Dashboard / Report | both | read-only, no own tables |
 | ApplicationLog | both | `z_application_log` |
 
@@ -224,15 +244,183 @@ Target: a normal business request = **1–2 DB queries** (the module's own query
 | 12 | Document numbers | No sequences table: per business per Indian financial year, next = highest in that FY + 1 under a lock (e.g. `INV/2026-27/0001`) |
 | 13 | Deletes | Deleted product frees its SKU; a deleted user's email cannot sign up again |
 | 14 | Commission reversal | Order cancelled after the commission was paid → commission cancelled, amount owed back by the referrer (`parties.balance_amount`) |
+| 15 | Commission basis (2026-12-07) | Order amount (excl. tax) or order profit (amount − real cost), per referrer, default in business settings; frozen on the commission row |
+| 16 | Customer addresses | `party_addresses`, many per customer / supplier, one default; the order copies the chosen ones into `party_info` |
+| 17 | Credit notes | Own table, used as a payment method on orders (part use, optional expiry); sources: return, manual, referral |
+| 18 | Templates | All document / email / SMS / push content in `templates`; platform defaults by the super admin with preview; client copies |
+| 19 | Client credentials | `client_integrations`, encrypted; platform secrets stay in `.env` |
+| 20 | Currency | `clients.currency_code`, INR for every client today |
+| 21 | Customers per business | Unique mobile per business (a client with two shops has the customer once per shop) |
+| 22 | Referral / commission (revises 6 + 15) | Referral recorded only (`parties.referred_by_party_id`); commission typed per order (who + amount), internal, money viewers only |
+| 23 | Returns | Return = order (`order_type = return`) with `return_status` + `refund_method` (cash / bank / credit_note / exchange); supplier returns on `purchases` |
+| 24 | Profit shown | Realised (collected) by default, booked as a toggle; owner only |
+| 25 | Barcode | Unique per business; generated EAN-13 `2…` when missing; labels as browser SVG print |
+| 26 | Employee login | Business code + email + password; token bound to that client |
+| 27 | Sensitive data | Cost, margin, profit, commission, vendor money, expenses = owner + partners + employees whose access has money on (Accounts); the API drops these fields for everyone else |
+| 28 | Held bills | Draft order without number or stock effect; `hold_label`; F6 hold / F7 resume; shared across counters |
+| 29 | Access | Owner (account); partner (owner-level per business, minus billing / partners / deleting / keys); employee = department (`departments.permissions`: areas × none / view / edit / approve + money) + personal changes; 4 departments seeded per client, editable |
+| 33 | Delivery charge | `orders.delivery_method` pickup (default, ₹0) / delivery; `shipping_charge` prefilled from the business default (charge, free above ₹X), editable per order; GST at the main item rate; not in product margin; refunded on return only if ticked |
+| 30 | Business code | System-generated on create (6 chars, no 0/O/1/I/L), never typed, edited or reused; not a secret — the password is |
+| 31 | Order audit | Every order action → `z_application_log` (module order), insert-only, shown as the order timeline |
+| 32 | Security / speed / cost | §7 "Security review", "Speed & cost budgets", "Easy for non-technical owners" are build rules: a change that breaks one is not merged |
 
 Schema audited and approved 2026-12-02 (fixes: one client per user, one commission per order, client GSTIN + billing address, HSN / unit snapshot on order lines).
 
 ### Build order
 1. **DB architecture** — done (all tables migrated, 2026-12-02).
-2. **Super admin** — Blade + Bootstrap web panel at `/admin` (session guard `admin`, separate `admins` table, created with `php artisan admin:create`): system config, apps (OAuth clients), maintenance, plans & prices, clients, cache control. Login/logout done 2026-12-02; system config, cron jobs, queue jobs done 2026-12-02; apps (OAuth) + maintenance done 2026-12-07. Next: plans & prices, clients, cache control.
+1a. **Page designs** — done 2026-12-07 (`Document/design/`, client + admin, light / dark, URL state); review, then build from them.
+2. **Super admin** — Blade + Bootstrap web panel at `/admin` (session guard `admin`, separate `admins` table, created with `php artisan admin:create`): system config, apps (OAuth clients), maintenance, plans & prices, clients, cache control. Login/logout done 2026-12-02; system config, cron jobs, queue jobs done 2026-12-02; apps (OAuth) + maintenance done 2026-12-07. Next: plans & prices, templates (defaults + preview), clients, subscriptions, cache control.
 3. **Client portal** (REST, `/api/v1/client`, verified email required) — sign-up + trial, businesses, employees, catalogue, stock, purchases, sales, invoices, expenses, commissions.
-4. **Employee portal** (REST, `/api/v1/employee`, verified email required) — the client's businesses an employee is assigned to, with their role.
+4. **Employee portal** (REST, `/api/v1/employee`, verified email required) — the client's businesses an employee is assigned to, with their department's access.
 
 Still open: what a user earns for a referral sign-up.
+
+---
+
+## 7. Requirements v2 (2026-12-07) → where each lives
+
+| Requirement | Design page (`Document/design/`) | Data |
+|---|---|---|
+| Client self sign-up, registers businesses on a per-business plan | `client/signup`, `verify`, `onboarding` (?step=), `businesses`, `subscription` | `users`, `clients`, `businesses`, `subscriptions`, `subscription_payments` |
+| Profile, businesses, stock, employees, vendors, expenses | `client/settings?tab=profile`, `business`, `stock`, `employees`, `vendors`, `vendor`, `expenses` | existing tables |
+| Pay vendors through the client's gateway | `client/vendor?tab=payments` | `payments` (`gateway`), `client_integrations` (payment) |
+| Credit notes, applied automatically when available | `client/credit-notes`, `pos` (apply), `order` | `credit_notes`, `payments` (`credit_note`) |
+| Send payment link | `client/payment-links`, `pos`, `order` | `payment_links` → `payments` |
+| Referral captured; commission set per order (who + how much), owner and partners only | `client/customer` (referred by), `pos` (collapsed internal section), `commissions` | `parties.referred_by_party_id`, `commissions`, `orders.commission_total` |
+| Return / exchange / refund (cash, credit note, bank) with status | `client/order` (Return / exchange), `returns`, `credit-notes` | `orders.return_status / refund_method`, `order_items.is_restocked`, `payments`, `credit_notes` |
+| Hold a bill while the customer fetches more items, serve the next one | `client/pos` (Hold F6, Held bills F7), `orders?status=draft` | `orders.status = draft`, `hold_label`, `order_no` NULL until confirm |
+| Barcode scanner + generator + labels, keyboard shortcuts | every page (`?`), `pos`, `purchases`, `stock`, `product`, `barcode-labels` | `products.barcode` (unique per business) |
+| Employee login with business code | `client/login`, `employees`, `business` | `businesses.business_code`, `business_users` |
+| Orders with delivery + billing address frozen on the order | `client/pos`, `order` ("as at order time") | `orders.party_info` (name, phone, GSTIN, billing + delivery address), `order_items` (name, HSN, unit, cost) |
+| Mobile number → everything about the customer; add / edit addresses, set default | top-bar box on every client page → `client/pos?mobile=` · `customer?tab=addresses` | `parties` unique (business_id, phone), `party_addresses` |
+| Currency INR default for all clients | `client/settings?tab=company` | `clients.currency_code` |
+| Low-stock warning, most selling products, dashboards (all businesses + dropdown) | `client/dashboard`, `stock?tab=low`, `reports?tab=products` | `stocks.is_low_stock`, order items |
+| Real cost per product and margin with an easy UI | `client/product?tab=cost` (margin calculator), `pos` (margin per line) | `purchase_items.landed_cost`, `products.cost_price`, `order_items.unit_cost` |
+| Client's own SMS / email / push / gateway credentials | `client/settings?tab=integrations` | `client_integrations` (encrypted) |
+| Invoice, commercial invoice, credit-note designs + all email / SMS texts in the DB; admin sets defaults with preview, client chooses / customises | `admin/templates`, `admin/template` · `client/settings?tab=templates`, `client/invoice` | `templates`, `invoices.template_id`, `credit_notes.template_id` |
+| Admin portal for everything | `admin/*` (dashboard, clients, businesses, subscriptions, payments, plans, templates, notifications, cache, admins + the built pages) | — |
+| Refresh keeps the same page / tab | every page: tab, filters, period, business in the URL query | Vue: `vue-router` query, never component-only state |
+
+### Recommended SaaS flow (market standard, kept simple)
+1. **Sign up** (name, email, mobile, password, optional referral code) → verify email by code or link; nothing else works before that.
+2. **Onboarding wizard** (`?step=`): business details → plan. The **first business gets a 30-day free trial, no card** (once per client). Every further business needs a paid plan before it opens.
+3. **Plans per business**: tier (Base / Silver / Platinum) × duration (1–48 months), longer = cheaper per month (strike price shows the saving). Renewal starts at `max(now, current end)`, so early renewal loses nothing.
+4. **Upgrade** mid-period: pay the new plan now; the unused value of the old one is added as extra days (no refunds, no proration maths for the client to read). Downgrade takes effect at renewal.
+5. **Reminders** 7 / 3 / 1 days before expiry (email + SMS + bell, from templates). **Expired → read-only** (see data, no new orders) with a Renew button; data is never deleted for non-payment.
+6. **Receipts**: every subscription payment emails a GST receipt (template `subscription_receipt`).
+
+### How sending works with templates and client credentials
+- Callers never write text: `TemplateHandler` (planned, `$this->templateHandler->render(type, event, data, clientId)`) picks the template (business choice → client copy → platform default) and fills `{{placeholders}}`; the result goes to `NotificationHandler::notifyEmail / notifySms / notifyPush` (queued by default, every message logged in `notifications`).
+- Messages **to a client's customers** use that client's active `client_integrations` row for the channel; when none is active they are not sent (the client is told on the Integrations tab). Messages **to clients and admins** (OTP, verification, reminders, receipts) use the platform providers from `.env`.
+- Documents (invoice, commercial invoice, credit note) render the template HTML from the order / credit-note snapshot to PDF; the row stores which `template_id` was used.
+
+### Barcode scanning and labels
+- Scanner = keyboard wedge (USB / Bluetooth HID, no driver, no plug-in): a global listener treats ≥ 6 characters typed within ~60 ms ending with Enter as a scan; on the sale screen it adds the item (qty +1 if present), on purchases / stock count / transfer it adds or counts it. Unknown code → "create product with this barcode".
+- `products.barcode` is unique per business (one scan → one product). Products without one get `2` + product id (11 digits) + EAN-13 check digit — deterministic, no sequence table, and inside GS1's in-store range so it never clashes with a maker's code.
+- Labels render as SVG in the browser (no library, no server PDF) and print with the browser: 50×25 mm / 38×25 mm thermal rolls or A4 sheets; fields chosen per business (name, MRP, price, batch, expiry). Thermal receipts (80 / 58 mm) print the same way.
+- Fast lookups: the sale screen keeps a compact product index (id, name, barcode, SKU, price, tax, stock) in IndexedDB, refreshed by `updated_since`, so a scan resolves in < 50 ms without a request; the server re-checks price and stock on confirm.
+
+### Held bills (park and resume)
+- **Hold (F6):** saves the open bill as `orders.status = draft` with whatever is entered (customer optional, items, quantities) and an optional `hold_label`; the screen clears and focus returns to the scan box for the next customer. One keystroke, no questions.
+- **Resume (F7 or a chip under the header):** lists the business's held bills (label or customer, items, amount, cashier, age) from every counter; resuming re-checks price and stock and highlights changes; then continue scanning and confirm.
+- **No side effects while held:** no `order_no` (given on confirm, so numbering has no gaps), no stock reserved or moved, no ledger or commission rows. Discard = cancel the draft.
+- Held bills left at day end are shown on the dashboard; the owner can discard them. The same draft status also serves quotations.
+
+### Access: owner, partner, employees by department (decided 2026-12-07)
+Fixed roles are too rigid for a shop (an accountant is neither a manager nor a cashier), so employees get a **department**: a named, editable set of areas and levels. The owner picks a department when inviting someone, and can tick or untick single areas for one person.
+
+**Levels per area:** none (area hidden) · view · edit (daily work) · approve (edit + approvals: returns, discount over the limit, stock adjustments, cancel orders, discard held bills). Plus one **money** switch for sensitive data: cost, purchase rates, landed cost, stock value, margin, booked / realised profit, P&L, GST summary, commission, vendor dues / ledger / payments, expenses (incl. salaries).
+
+**Areas:** Sales & held bills · Orders & returns · Customers · Products & labels · Stock · Purchases (goods receipt) · Vendors · Payments & links · Expenses · Reports · Staff · Business settings.
+
+| Department (seeded, editable) | Sales | Orders / returns | Customers | Products | Stock | Purchases | Vendors | Payments | Expenses | Reports | Staff | Settings | Money |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **Management** (manager) | approve | approve | edit | edit | approve | edit | view | edit | view | view | — | — | off |
+| **Accounts** (accountant) | — | view | view | view | view | approve | edit | approve | approve | view | — | — | **on** |
+| **Sales counter** | edit | edit | edit | view | view | — | — | edit | — | — | — | — | off |
+| **Warehouse** | — | view | — | edit | approve | edit | view | — | — | — | — | — | off |
+
+| | Owner | Partner | Employee |
+|---|---|---|---|
+| Who | `clients.owner_user_id` | `business_users.role = partner`, per business | `role = employee` + `department_id` (+ `permissions`) |
+| Areas | all | all in their businesses | from the department |
+| Money data | ✓ | ✓ | only if money is on |
+| Invite / remove employees, edit departments | ✓ | ✓ (cannot give more than they have) | only with Staff = edit |
+| Billing, partners, delete business / account, transfer ownership, integration keys | ✓ | — | — |
+
+- **Enforced by the API, not the UI:** one `can(area, level)` / `canSeeMoney()` check per request from the cached access of that business; API Resources add money fields only with `canSeeMoney()`; a missing area answers 403. Vue only hides what the API already refuses.
+- **No escalation:** nobody can grant an area, level or money access they do not hold; only the owner adds partners (password re-entered, audit-logged). Editing a department or a person's access, or removing a person, takes effect on their next request (cache dropped) and removal revokes all their tokens at once.
+- **Goods receipt:** without money, a purchase is recorded as quantities (product, qty, batch, expiry, vendor invoice no); someone with money completes the rates, which set the landed cost.
+- One person can be a partner in one business and in Warehouse in another, and work for several clients (business-code sign-in keeps them apart).
+- The owner can also do every employee task (sell, receive goods …) — the owner is never listed in `business_users`.
+
+### Employee sign-in and the business code
+- **Owner:** email + password (or OTP / Google), no code. **Employee:** business code + email + password; the code resolves the client, the access token is bound to that client, and `ResolveTenant` refuses any business outside it. One person = one login, any number of employers, never two employers' data in one session.
+- **The code is system-generated** when a business is created: 6 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no 0/O/1/I/L, so it is easy to read out), random — not a sequence, so it gives away nothing about other businesses — checked against the unique index and regenerated on a clash. Nobody types or edits it; it stays the same for the life of the business and is never given to another business, even after deletion. Shown to the owner (copy / share button) on the business and staff pages.
+- **Any business code of the same client works** (an employee in two shops of one client may type either); the session then shows every business of that client the person works in, and nothing else.
+
+**Loophole check of the rule "every business has a system code, employees log in with it"** (all closed):
+| Possible loophole | Closed by |
+|---|---|
+| Someone guesses codes to find businesses | One generic error for wrong code, email or password ("Those details don't match"); rate limit per IP and per code + email; 5 failures lock that email for 15 min; same response time either way. |
+| The code leaks (it is printed nowhere, but staff know it) | The code is **not a secret**, only a pointer to the client; the password (and OTP if turned on) is the secret. That is why it never needs changing. |
+| A removed employee still knows the code | Removal revokes all their tokens at once; their next sign-in finds no `business_users` row → generic error. |
+| Same email working for two clients | Same `users` row (one login per person); the code decides which client this session belongs to; the token carries that client id and every query is scoped by it. |
+| Owner of client A is also an employee of client B | "I am the owner" sign-in (no code) opens only their own client; with B's code they enter B as an employee with B's access only. |
+| Employee changes the business id in a request | `X-Business-Id` must be a business of the token's client **and** one the person works in, else 403 (checked in `ResolveTenant`, never trusted from the client). |
+| Business deleted or subscription expired | Deleted: code retired, employees refused. Expired: employees refused for that business ("ask the owner to renew"); owner keeps read-only access and the renew page. |
+| Password reset by an employee | Reset is per person (email link), not per client, and never reveals which clients the email works for. |
+| Shared counter computer | Short-lived tokens (15 min, refresh on activity, `SESSION_LIFETIME` idle logout); later a cashier PIN to switch person without a full sign-in. |
+
+### Order audit log (timeline)
+Every order action is one insert-only `z_application_log` row: `module_name = order`, `client_id`, `business_id`, `record_id` = order id, `action`, `changed_values` (old → new, money fields only for money viewers), `created_by`, IP. Written in the same `DB::transaction` as the change, so a change without its log row cannot exist.
+
+Actions: `created` · `held` · `resumed` · `item_added` / `item_removed` / `quantity_changed` / `price_changed` · `discount_changed` (with approver when over the limit) · `customer_changed` / `address_changed` / `delivery_changed` · `confirmed` (order_no) · `payment_added` / `payment_reversed` · `link_sent` / `link_paid` · `invoice_printed` / `invoice_sent` · `return_requested` / `return_approved` / `return_received` / `refunded` / `return_rejected` · `exchanged` · `cancelled` (reason) · `commission_set` / `commission_changed` / `commission_paid` (money viewers only).
+
+Shown as the **Timeline** tab on the order page (who, when, what changed, newest first). No edit or delete endpoint exists for it; housekeeping keeps order rows for at least 8 years (GST record rule) even when other logs are trimmed.
+
+### Security review (target: 0 open issues)
+| Risk | Rule that closes it |
+|---|---|
+| One client reading another's data (IDOR) | Every client query is scoped by the token's client and the checked business (`ResolveTenant`); ids in URLs are looked up inside that scope, never globally; a cross-tenant id answers 404. Feature test per module. |
+| Employee seeing money data | API Resources use `$this->when($canSeeMoney, …)`; reports / exports / PDFs / CSVs go through the same check; test per Resource. |
+| Privilege escalation | Nobody grants what they do not hold; partner / owner-only actions checked server-side; mass assignment blocked (`$fillable`, Form Requests). |
+| Tampered totals or prices | The server recalculates every line, tax, discount and total from products and rules; client-sent totals are ignored; discount over the limit needs an approver. |
+| Payment / webhook fraud | Gateway signature verified, idempotent by gateway id (unique), amount + currency + order matched before marking paid, done inside a row lock; links expire. |
+| Credit note used twice | Applied inside a row lock (`lockForUpdate`), `used_amount` can never exceed `amount`, status recomputed in the same transaction. |
+| Client-edited templates (XSS / template injection) | Placeholder-only renderer (`{{customer_name}}` from a fixed list, values escaped), no Blade / PHP / script evaluation; HTML cleaned by an allowlist; PDF renderer with remote fetch off (no SSRF, no AWS metadata calls). |
+| Client SMTP / SMS / webhook hosts (SSRF) | Hosts resolved and refused if private, loopback, link-local or 169.254.169.254; HTTPS only; short timeouts; credentials encrypted, masked, never logged. |
+| Message abuse (OTP / SMS bombing, spam) | Per-client and per-recipient rate limits on every SMS / email / push; OTP limits in `OtpHandler`. |
+| Brute force on sign-in | Generic errors, rate limits, lockout, optional OTP; audit-logged. |
+| Stolen or stale sessions | 15-min access tokens, refresh rotation, idle logout, revoke-all on password change / removal / partner removal. |
+| File uploads (logos, bills) | Size + MIME + extension checked, re-encoded images, stored private (S3 / disk outside web root), served by short signed URLs, random names. |
+| CSV / Excel export injection | Cells starting with `= + - @` prefixed with `'`. |
+| SQL injection | Eloquent / bound parameters only; sort / filter columns from an allowlist. |
+| Audit tampering | Logs insert-only, no update / delete routes; retention by the housekeeping cron only. |
+| GST numbering | Numbers given on confirm under a row lock, per business per FY, no gaps; cancelled documents keep their number. |
+| Personal data (India DPDP Act 2023) | Collect only what a bill needs; customer data belongs to the client; export and delete-on-request for a customer; masked phones in lists for employees without customer edit; breach response steps in Doc 03. |
+| Secrets and backups | Platform secrets in `.env` only; client keys encrypted with the app key; encrypted daily DB backups to a private S3 bucket (block public access, lifecycle); HTTPS + HSTS, secure cookies, strict CORS to the Vue origin. |
+| Dependencies | `composer audit` and `npm audit` must be 0 before every deploy; Dependabot / weekly check. |
+| Headers | CSP, X-Frame-Options DENY, nosniff, Referrer-Policy on every response. |
+
+### Speed & cost budgets (top priority)
+- **Vue app:** first load < 100 KB JS gzip, each page chunk < 30 KB; no UI kit, no chart library (inline SVG); first screen < 1 s on 4G; installable PWA with cached shell; the sale screen works off cached products and queues the bill if the network drops (synced on reconnect).
+- **API:** every endpoint < 2 s worst case (Doc 03), typical < 150 ms; ≤ 10 queries per request (eager loading, `preventLazyLoading` in dev); access, settings and plans from Redis; reports from indexed columns, heavy exports on the queue.
+- **Boot:** `config:cache`, `route:cache`, `event:cache`, `view:cache`, OPcache + preload, composer `--no-dev --classmap-authoritative`; no package that is not used.
+- **AWS cost:** one Graviton VM (t4g.small → t4g.medium) running nginx, PHP-FPM, MySQL, Redis, workers and the scheduler; the Vue build is static files served by the same nginx (or S3 + CloudFront free tier); queue = database; S3 for backups and files; no RDS / ElastiCache / SQS / load balancer / NAT until a metric demands it. Target: under ~$20 / month at launch.
+
+### Easy for non-technical owners
+- **Guided start:** after sign-up a checklist (business details → first product or CSV import → invite staff → print a test bill), each step skippable.
+- **Presets, not blank forms:** four ready departments, default templates, default GST rates and units; "Reset to default" everywhere something is customised.
+- **Plain words:** "Money you are owed", "What it cost you", "Profit after payments"; every setting has one line of help; no jargon like "SKU" without a hint.
+- **Access editor:** a grid of areas with None / View / Edit / Approve buttons and one "Can see money" switch; a "What will they see?" preview using the view-as switch.
+- **Templates:** edit text with placeholder chips and a live preview; never HTML unless they choose "Advanced".
+- Large touch targets, keyboard shortcuts shown on hover, light / dark, Hindi and other languages later (all text from one language file).
+
+### Client app (Vue.js) rules
+- Separate Vue 3 + Vite app calling `/api/v1/client`; route-level lazy loading, no UI kit (the design system in `Document/design/assets/design.css` becomes its CSS), first load target < 100 KB JS gzip.
+- Every piece of view state that matters on refresh lives in the URL: route + query (`?tab=`, filters, `?period=`, `?business=`); the business switcher defaults to **All businesses**.
+- The top bar's customer-mobile box (shortcut `/`) is on every page and opens the sale screen for that customer.
+
 
 See `02-Database-Architecture.md` for the full schema and `03-Platform-Architecture.md` for runtime, performance (2 s budget, workers), super-admin controls and notifications.

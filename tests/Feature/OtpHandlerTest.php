@@ -5,151 +5,154 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Handlers\OtpHandler;
-use App\Models\Admin;
 use App\Models\Otp;
-use App\Models\SystemConfig;
 use Exception;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
-/** OtpHandler on an in-memory otps table (the full migration is MySQL / PostgreSQL only); mail goes to the array mailer. */
-final class OtpHandlerTest extends TestCase
+/** Real DB (rolled back): generate / isValid / verify / clear and both rate limits. */
+class OtpHandlerTest extends TestCase
 {
-    private OtpHandler $otpHandler;
+    use DatabaseTransactions;
 
-    private Admin $admin;
+    private OtpHandler $handler;
+
+    private string $email;
 
     protected function setUp(): void
     {
         parent::setUp();
-
-        Schema::create('otps', function (Blueprint $table): void {
-            $table->id('otp_id');
-            $table->string('owner_type', 10);
-            $table->unsignedBigInteger('owner_id');
-            $table->string('otp_type', 30);
-            $table->string('channel', 10);
-            $table->char('code_hash', 64);
-            $table->unsignedTinyInteger('attempts')->default(0);
-            $table->dateTime('expires_at');
-            $table->dateTime('used_at')->nullable();
-            $table->string('ip_address', 45)->nullable();
-            $table->timestamps();
-            $table->unsignedBigInteger('created_by')->nullable();
-            $table->unsignedBigInteger('updated_by')->nullable();
-        });
-        Cache::put(SystemConfig::cacheKey(), [['config_key' => 'LOGIN', 'config_value' => json_encode(['otp' => ['admin' => ['email' => true, 'sms' => false]]])]], 600);
-
-        $this->otpHandler = app(OtpHandler::class);
-        $this->admin = (new Admin())->forceFill(['admin_id' => 7, 'email' => 'root@example.test']);
+        $this->handler = app(OtpHandler::class);
+        $this->email = 'otp-' . Str::lower(Str::random(8)) . '@example.test';
     }
 
-    /** Sends a login code and returns it as the admin would read it in the email. */
-    private function sendCode(string $type = OtpHandler::TYPE_LOGIN, int $length = OtpHandler::DEFAULT_LENGTH): string
+    public function test_generate_returns_the_code_and_stores_only_its_hash(): void
     {
-        Cache::forget("otp:cooldown:admin:7:{$type}");
-        $this->otpHandler->send($this->admin, $type, OtpHandler::CHANNEL_EMAIL, $length);
-        $messages = app('mailer')->getSymfonyTransport()->messages();
-        preg_match('/(\d+) is your/', $messages[count($messages) - 1]->getOriginalMessage()->getTextBody(), $m);
+        $otp = $this->handler->generate(' ' . strtoupper($this->email), OtpHandler::TYPE_ADMIN_LOGIN);
+        $row = Otp::query()->where('recipient', $this->email)->sole();
 
-        return $m[1];
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $otp);
+        $this->assertSame(OtpHandler::TYPE_ADMIN_LOGIN, $row->type);
+        $this->assertSame(64, strlen($row->code));
+        $this->assertStringNotContainsString($otp, $row->code);
+        $this->assertSame(8, strlen($this->handler->generate($this->email, OtpHandler::TYPE_VERIFY_EMAIL, 8)));
     }
 
-    public function test_every_type_is_defined_and_unknown_types_are_refused(): void
+    public function test_generate_refuses_unknown_type_bad_length_bad_expiry_and_empty_recipient(): void
     {
-        $this->assertSame(['login', 'verify_email', 'verify_phone', 'reset_password', 'confirm_action'], array_keys(OtpHandler::TYPES));
-
-        foreach ([fn () => $this->otpHandler->send($this->admin, 'coupon', 'email'), fn () => $this->otpHandler->verify($this->admin, 'coupon', '123456')] as $call) {
-            try {
-                $call();
-                $this->fail('An unknown type must be refused.');
-            } catch (Exception $e) {
-                $this->assertSame(422, $e->getCode());
-            }
+        foreach ([
+            fn () => $this->handler->generate($this->email, 'login'),
+            fn () => $this->handler->generate($this->email, OtpHandler::TYPE_ADMIN_LOGIN, 3),
+            fn () => $this->handler->generate($this->email, OtpHandler::TYPE_ADMIN_LOGIN, 11),
+            fn () => $this->handler->generate($this->email, OtpHandler::TYPE_ADMIN_LOGIN, 6, 0),
+            fn () => $this->handler->generate('  ', OtpHandler::TYPE_ADMIN_LOGIN),
+        ] as $call) {
+            $this->assertExceptionCode(422, $call);
         }
+        $this->assertSame(0, Otp::query()->where('recipient', $this->email)->count());
     }
 
-    public function test_code_is_six_digits_emailed_and_only_its_hash_is_stored(): void
+    public function test_resend_waits_30_seconds_per_recipient_and_type(): void
     {
-        $code = $this->sendCode();
+        $this->handler->generate($this->email, OtpHandler::TYPE_ADMIN_LOGIN);
 
-        $this->assertMatchesRegularExpression('/^\d{6}$/', $code);
-        $row = Otp::query()->firstOrFail();
-        $this->assertSame(64, strlen($row->code_hash));
-        $this->assertStringNotContainsString($code, json_encode($row->toArray()));
+        $this->assertExceptionCode(429, fn () => $this->handler->generate($this->email, OtpHandler::TYPE_ADMIN_LOGIN));
+        $this->assertGreaterThan(0, $this->handler->secondsUntilNextOtp($this->email, OtpHandler::TYPE_ADMIN_LOGIN));
+        $this->assertNotEmpty($this->handler->generate($this->email, OtpHandler::TYPE_VERIFY_EMAIL));
+
+        $this->travel(OtpHandler::RESEND_SECONDS + 1)->seconds();
+        $this->assertSame(0, $this->handler->secondsUntilNextOtp($this->email, OtpHandler::TYPE_ADMIN_LOGIN));
+        $this->assertNotEmpty($this->handler->generate($this->email, OtpHandler::TYPE_ADMIN_LOGIN));
     }
 
-    public function test_a_new_code_needs_thirty_seconds(): void
+    public function test_at_most_10_codes_an_hour(): void
     {
-        $this->sendCode();
-
-        try {
-            $this->otpHandler->send($this->admin, OtpHandler::TYPE_LOGIN, OtpHandler::CHANNEL_EMAIL);
-            $this->fail('A second code within 30 seconds must be refused.');
-        } catch (Exception $e) {
-            $this->assertSame(429, $e->getCode());
+        for ($i = 0; $i < OtpHandler::MAX_PER_HOUR; $i++) {
+            $this->handler->generate($this->email, OtpHandler::TYPE_ADMIN_LOGIN);
+            $this->travel(OtpHandler::RESEND_SECONDS + 1)->seconds();
         }
+
+        $this->assertExceptionCode(429, fn () => $this->handler->generate($this->email, OtpHandler::TYPE_ADMIN_LOGIN));
+        $this->travel(1)->hours();
+        $this->assertNotEmpty($this->handler->generate($this->email, OtpHandler::TYPE_ADMIN_LOGIN));
     }
 
-    public function test_any_live_code_works_once_and_using_one_voids_the_others(): void
+    public function test_is_valid_checks_without_using_and_verify_works_once(): void
     {
-        $first = $this->sendCode();
-        $second = $this->sendCode();
+        $otp = $this->handler->generate($this->email, OtpHandler::TYPE_ADMIN_LOGIN);
 
-        $this->assertTrue($this->otpHandler->verify($this->admin, OtpHandler::TYPE_LOGIN, $first));
-        $this->assertFalse($this->otpHandler->verify($this->admin, OtpHandler::TYPE_LOGIN, $first), 'a used code must not work again');
-        $this->assertFalse($this->otpHandler->verify($this->admin, OtpHandler::TYPE_LOGIN, $second), 'the other live code is voided');
+        $this->assertTrue($this->handler->isValid($this->email, OtpHandler::TYPE_ADMIN_LOGIN, $otp));
+        $this->assertTrue($this->handler->isValid($this->email, OtpHandler::TYPE_ADMIN_LOGIN, $otp));
+        $this->assertFalse($this->handler->verify($this->email, OtpHandler::TYPE_VERIFY_EMAIL, $otp));
+        $this->assertFalse($this->handler->verify('other@example.test', OtpHandler::TYPE_ADMIN_LOGIN, $otp));
+        $this->assertTrue($this->handler->verify(strtoupper($this->email), OtpHandler::TYPE_ADMIN_LOGIN, substr($otp, 0, 3) . ' ' . substr($otp, 3)));
+        $this->assertFalse($this->handler->verify($this->email, OtpHandler::TYPE_ADMIN_LOGIN, $otp));
     }
 
-    public function test_a_code_only_works_for_its_own_type_and_before_it_expires(): void
+    public function test_verify_without_clear_keeps_the_code_until_clear(): void
     {
-        $code = $this->sendCode();
-        $this->assertFalse($this->otpHandler->verify($this->admin, OtpHandler::TYPE_RESET_PASSWORD, $code));
+        $otp = $this->handler->generate($this->email, OtpHandler::TYPE_RESET_PASSWORD);
 
-        $this->travel(OtpHandler::EXPIRY_MINUTES + 1)->minutes();
-        $this->assertFalse($this->otpHandler->verify($this->admin, OtpHandler::TYPE_LOGIN, $code));
+        $this->assertTrue($this->handler->verify($this->email, OtpHandler::TYPE_RESET_PASSWORD, $otp, clear: false));
+        $this->assertTrue($this->handler->verify($this->email, OtpHandler::TYPE_RESET_PASSWORD, $otp, clear: false));
+        $this->assertSame(1, $this->handler->clear($this->email, OtpHandler::TYPE_RESET_PASSWORD));
+        $this->assertFalse($this->handler->isValid($this->email, OtpHandler::TYPE_RESET_PASSWORD, $otp));
     }
 
-    public function test_too_many_wrong_codes_void_every_live_code(): void
+    public function test_older_live_code_works_and_using_one_voids_all(): void
     {
-        $code = $this->sendCode();
+        $first = $this->handler->generate($this->email, OtpHandler::TYPE_ADMIN_LOGIN);
+        $this->travel(OtpHandler::RESEND_SECONDS + 1)->seconds();
+        $second = $this->handler->generate($this->email, OtpHandler::TYPE_ADMIN_LOGIN);
+
+        $this->assertTrue($this->handler->verify($this->email, OtpHandler::TYPE_ADMIN_LOGIN, $first));
+        $this->assertFalse($this->handler->isValid($this->email, OtpHandler::TYPE_ADMIN_LOGIN, $second));
+    }
+
+    public function test_code_expires(): void
+    {
+        $otp = $this->handler->generate($this->email, OtpHandler::TYPE_ADMIN_LOGIN, 6, 2);
+        $this->travel(2)->minutes();
+        $this->travel(1)->seconds();
+
+        $this->assertFalse($this->handler->verify($this->email, OtpHandler::TYPE_ADMIN_LOGIN, $otp));
+    }
+
+    public function test_five_wrong_codes_void_every_live_code(): void
+    {
+        $otp = $this->handler->generate($this->email, OtpHandler::TYPE_ADMIN_LOGIN);
+        $wrong = str_pad((string) (((int) $otp + 1) % 1000000), 6, '0', STR_PAD_LEFT);
 
         for ($i = 0; $i < OtpHandler::MAX_ATTEMPTS; $i++) {
-            $this->assertFalse($this->otpHandler->verify($this->admin, OtpHandler::TYPE_LOGIN, $code === '000000' ? '111111' : '000000'));
+            $this->assertFalse($this->handler->isValid($this->email, OtpHandler::TYPE_ADMIN_LOGIN, $wrong));
         }
 
-        $this->expectExceptionCode(429);
-        $this->otpHandler->verify($this->admin, OtpHandler::TYPE_LOGIN, $code);
+        $this->assertExceptionCode(429, fn () => $this->handler->verify($this->email, OtpHandler::TYPE_ADMIN_LOGIN, $otp));
+        $this->assertFalse($this->handler->verify($this->email, OtpHandler::TYPE_ADMIN_LOGIN, $otp));
     }
 
-    public function test_cleanup_deletes_only_spent_codes_older_than_ten_days(): void
+    public function test_delete_old_otps_keeps_live_and_recent_codes(): void
     {
-        $row = fn (int $daysAgo, ?string $usedAt, int $expiresInMinutes) => Otp::query()->create([
-            'owner_type' => 'admin', 'owner_id' => 7, 'otp_type' => 'login', 'channel' => 'email', 'code_hash' => str_repeat('a', 64),
-            'expires_at' => now()->addMinutes($expiresInMinutes), 'used_at' => $usedAt, 'created_at' => now()->subDays($daysAgo),
-        ]);
-        $oldExpired = $row(11, null, -60);
-        $oldUsed = $row(11, now()->toDateTimeString(), 60);
-        $recentExpired = $row(9, null, -60);
-        $oldStillLive = $row(11, null, 60);
+        $this->handler->generate($this->email, OtpHandler::TYPE_ADMIN_LOGIN);
+        $old = Otp::query()->create(['recipient' => $this->email, 'type' => OtpHandler::TYPE_VERIFY_EMAIL, 'code' => str_repeat('a', 64), 'expires_at' => now()->subDays(30)]);
+        $old->forceFill(['created_at' => now()->subDays(30)])->save();
 
-        $this->assertSame(2, $this->otpHandler->cleanup());
-        $this->assertEqualsCanonicalizing([$recentExpired->otp_id, $oldStillLive->otp_id], Otp::query()->pluck('otp_id')->all());
-        $this->assertNull(Otp::query()->find($oldExpired->otp_id) ?? Otp::query()->find($oldUsed->otp_id));
+        $this->assertGreaterThanOrEqual(1, $this->handler->deleteOldOtps());
+        $this->assertNull(Otp::query()->find($old->otp_id));
+        $this->assertSame(1, Otp::query()->where('recipient', $this->email)->count());
     }
 
-    public function test_length_defaults_to_six_and_can_be_asked_per_send(): void
+    private function assertExceptionCode(int $code, callable $call): void
     {
-        $this->assertSame(6, strlen($this->sendCode()));
+        try {
+            $call();
+        } catch (Exception $e) {
+            $this->assertSame($code, $e->getCode(), $e->getMessage());
 
-        $eight = $this->sendCode(OtpHandler::TYPE_RESET_PASSWORD, 8);
-        $this->assertSame(8, strlen($eight));
-        $this->assertFalse($this->otpHandler->verify($this->admin, OtpHandler::TYPE_RESET_PASSWORD, substr($eight, 0, 6)));
-        $this->assertTrue($this->otpHandler->verify($this->admin, OtpHandler::TYPE_RESET_PASSWORD, $eight));
+            return;
+        }
 
-        $this->expectExceptionCode(422);
-        $this->otpHandler->send($this->admin, OtpHandler::TYPE_CONFIRM_ACTION, OtpHandler::CHANNEL_EMAIL, 12);
+        $this->fail("Expected an exception with code {$code}.");
     }
 }

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notifications log · BizDesk Admin</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>.clip { max-width: 170px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .nw { white-space: nowrap; }</style>
+</head>
+<body data-app="admin" data-page="notifications">
+<main class="main">
+    <div class="page-head">
+        <div><div class="crumbs">Platform / Notifications log</div><h1>Notifications log</h1><div class="sub">Every email, SMS and push sent by the platform or on behalf of a client. One row each; kept for 90 days (APP_SETTINGS.retention).</div></div>
+        <div class="actions"><button class="btn"><i data-i="download"></i>Export CSV</button></div>
+    </div>
+
+    <div class="grid g4 mb">
+        <div class="card kpi"><div class="label">Sent today</div><div class="value">4,812</div><div class="delta">email 1,960 · SMS 2,304 · push 548</div></div>
+        <div class="card kpi"><div class="label">Queued</div><div class="value">12</div><div class="delta">oldest 40 s</div></div>
+        <div class="card kpi"><div class="label">Failed today</div><div class="value">37</div><div class="delta down">0.8% · 31 SMS (MSG91 401)</div></div>
+        <div class="card kpi"><div class="label">Avg delivery</div><div class="value">2.4 s</div><div class="delta">queued → sent, p95 6.1 s</div></div>
+    </div>
+
+    <div class="card flush">
+        <div class="toolbar">
+            <div class="seg" data-param="status"><button data-value="all" class="active">All</button><button data-value="queued">Queued</button><button data-value="sent">Sent</button><button data-value="failed">Failed</button></div>
+            <select data-url="channel"><option value="">Any channel</option><option value="email">Email</option><option value="sms">SMS</option><option value="push">Push</option><option value="whatsapp">WhatsApp</option></select>
+            <select data-url="event"><option value="">Any event</option><option>otp</option><option>verify_email</option><option>password_reset</option><option>order_confirmed</option><option>payment_link</option><option>payment_received</option><option>subscription_expiring</option><option>subscription_receipt</option><option>admin_alert</option></select>
+            <input type="date" data-url="date" value="2026-12-07">
+            <div class="grow"><input data-url="q" placeholder="Search recipient (email / mobile), client or provider message id…"></div>
+        </div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>When</th><th>Channel / event</th><th>Recipient</th><th>Client / business</th><th>Content</th><th>Provider</th><th class="num">Tries</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                <tr><td>10:42:18</td><td><span class="badge"><i data-i="phone"></i>SMS</span><div class="t-sub mono mt-s">otp</div></td><td class="nw">+91 98290 •••12</td><td>Sharma Group</td><td class="muted clip">Your code is <span class="mono">••••••</span></td><td>MSG91</td><td class="num">1</td><td><span class="badge ok">Sent</span></td><td class="num"><button class="btn sm ghost" data-modal="#detail"><i data-i="eye"></i></button></td></tr>
+                <tr><td>10:41:55</td><td><span class="badge"><i data-i="mail"></i>Email</span><div class="t-sub mono mt-s">order_confirmed</div></td><td class="nw">anita.v@example.test</td><td>Sharma Medicals</td><td class="muted clip">Order ORD/2026-27/2041 from Sharma…</td><td>SES</td><td class="num">1</td><td><span class="badge ok">Sent</span></td><td class="num"><button class="btn sm ghost" data-modal="#detail"><i data-i="eye"></i></button></td></tr>
+                <tr><td>10:40:02</td><td><span class="badge"><i data-i="phone"></i>SMS</span><div class="t-sub mono mt-s">payment_link</div></td><td class="nw">+91 99280 •••47</td><td>Sharma Electricals</td><td class="muted clip">Sharma Electricals: pay Rs 14,800…</td><td>Client MSG91</td><td class="num">3</td><td><span class="badge bad">Failed</span></td><td class="num"><button class="btn sm ghost" data-modal="#detail"><i data-i="eye"></i></button></td></tr>
+                <tr><td>10:39:47</td><td><span class="badge"><i data-i="bell"></i>Push</span><div class="t-sub mono mt-s">admin_alert</div></td><td class="nw">Super Admin · Chrome</td><td class="faint">platform</td><td class="muted clip">Cron "housekeeping" failed</td><td>FCM</td><td class="num">1</td><td><span class="badge ok">Sent</span><div class="t-sub">read 10:40</div></td><td class="num"><button class="btn sm ghost" data-modal="#detail"><i data-i="eye"></i></button></td></tr>
+                <tr><td>10:39:30</td><td><span class="badge"><i data-i="mail"></i>Email</span><div class="t-sub mono mt-s">verify_email</div></td><td class="nw">imran.k@example.test</td><td>Khan Mobile Point</td><td class="muted clip">Confirm your email · link <span class="mono">••••••</span></td><td>SES</td><td class="num">0</td><td><span class="badge info">Queued</span></td><td class="num"><button class="btn sm ghost" data-modal="#detail"><i data-i="eye"></i></button></td></tr>
+                <tr><td>10:12:05</td><td><span class="badge"><i data-i="mail"></i>Email</span><div class="t-sub mono mt-s">subscription_receipt</div></td><td class="nw">hitesh@pateltea.in</td><td>Patel Tea Co.</td><td class="muted clip">Receipt for Silver · Patel Tea Co.</td><td>SES</td><td class="num">1</td><td><span class="badge ok">Sent</span></td><td class="num"><button class="btn sm ghost" data-modal="#detail"><i data-i="eye"></i></button></td></tr>
+                <tr><td>08:00:12</td><td><span class="badge"><i data-i="phone"></i>SMS</span><div class="t-sub mono mt-s">subscription_expiring</div></td><td class="nw">+91 98290 •••12</td><td>City Tea House</td><td class="muted clip">Your BizDesk plan for City Tea…</td><td>MSG91</td><td class="num">3</td><td><span class="badge bad">Failed</span><div class="t-sub">no DLT id</div></td><td class="num"><button class="btn sm ghost" data-modal="#detail"><i data-i="eye"></i></button></td></tr>
+            </tbody>
+        </table></div>
+        <div class="pager">Showing 1–50 of 4,861 · newest first<button class="btn sm">Previous</button><button class="btn sm">Next</button></div>
+    </div>
+
+    <div class="modal-back" id="detail" hidden><div class="modal" style="width:min(680px,100%)">
+        <div class="row between"><h2>SMS · payment_link</h2><span class="badge bad">Failed after 3 attempts</span></div>
+        <dl class="dl mt">
+            <dt>Notification #</dt><dd class="mono">8812043</dd>
+            <dt>Recipient</dt><dd>+91 99280 •••47 <span class="t-sub">(Suresh Electricals, customer)</span></dd>
+            <dt>Client / business</dt><dd><a href="client.html?id=101&amp;tab=notifications">Sharma Group</a> · Sharma Electricals</dd>
+            <dt>Provider</dt><dd>MSG91 · <b>client-owned credentials</b> (not shown)</dd>
+            <dt>Template</dt><dd>Payment link · DLT 1107161234567890789</dd>
+            <dt>Queued</dt><dd>7 Dec 2026 10:40:02 · queue <span class="mono">notifications</span></dd>
+        </dl>
+        <hr>
+        <h3>Message</h3>
+        <div class="card mt-s" style="box-shadow:none;background:var(--bg-2)">Sharma Electricals: pay Rs 14,800.00 for ORD/2026-27/2039 at https://bzd.sk/p/Qe71 -SHRMED</div>
+        <h3 class="mt">Attempts</h3>
+        <div class="table-wrap mt-s"><table>
+            <thead><tr><th>#</th><th>At</th><th>Result</th><th>Provider response</th></tr></thead>
+            <tbody>
+                <tr><td>1</td><td>10:40:03</td><td><span class="badge bad">401</span></td><td class="mono">{"type":"error","message":"Authentication failure"}</td></tr>
+                <tr><td>2</td><td>10:41:03</td><td><span class="badge bad">401</span></td><td class="mono">same</td></tr>
+                <tr><td>3</td><td>10:43:03</td><td><span class="badge bad">401</span></td><td class="mono">same · gave up</td></tr>
+            </tbody>
+        </table></div>
+        <div class="alert bad mt"><i data-i="alert"></i><div class="grow"><b>error_message:</b> MSG91 authentication failure — the client’s auth key is invalid or expired. The client was shown a banner in Settings → Integrations.</div></div>
+        <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Close</button><button class="btn" data-close><i data-i="refresh"></i>Retry now</button></div>
+    </div></div>
+
+    <div class="design-note"><b>Design note.</b> GET /admin/notifications → <code>admin.notifications.index</code>; GET <code>admin.notifications.show</code> (modal body, fetched on open); POST <code>admin.notifications.retry</code> (failed only, re-dispatches through <code>NotificationHandler</code>). Reads <code>notifications</code> (<code>channel</code>, <code>event_name</code>, <code>recipient</code>, <code>body</code>, <code>status</code>, <code>provider</code>, <code>provider_message_id</code>, <code>delivery_details</code>, <code>error_message</code>, <code>attempt_count</code>, <code>sent_at</code>, <code>read_at</code>) with the <code>created_at</code> index. OTP codes and verify / reset links are masked when stored, so the admin can never read them. URL state: <code>?status=</code> <code>?channel=</code> <code>?event=</code> <code>?date=</code> <code>?q=</code> <code>?page=</code>.</div>
+</main>
+</body>
+</html>
