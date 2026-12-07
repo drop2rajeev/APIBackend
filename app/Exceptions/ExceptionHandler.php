@@ -12,6 +12,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -150,8 +151,21 @@ class ExceptionHandler
         }
     }
 
-    /** Database states caused by the request payload; handleDBException() answers them with a 4xx. */
-    private const CLIENT_SQL_STATES = ['22P02', '22007', '22003', '42804', '23502', '23505', '23503'];
+    /** Database states caused by the request payload (pgsql SQLSTATE); handleDBException() answers them with a 4xx. */
+    private const PGSQL_CLIENT_ERRORS = ['22P02', '22007', '22003', '22001', '42804', '23502', '23505', '23503'];
+
+    /** MySQL sends most of these as SQLSTATE 23000 / HY000, so its driver code is mapped onto the pgsql state with the same meaning. */
+    private const MYSQL_CLIENT_ERRORS = [
+        1062 => '23505', // duplicate entry
+        1451 => '23503', // row still referenced
+        1452 => '23503', // reference does not exist
+        1048 => '23502', // column cannot be null
+        1364 => '23502', // field has no default value
+        1264 => '22003', // number out of range
+        1292 => '22007', // incorrect date / time value
+        1366 => '22P02', // incorrect value for the column type
+        1406 => '22001', // data too long
+    ];
 
     /** Most alert cards a service gets per minute, so a burst of distinct errors cannot flood the channel or its webhook rate limit. */
     private const ALERTS_PER_MINUTE = 20;
@@ -166,7 +180,7 @@ class ExceptionHandler
             $exception instanceof ModelNotFoundException,
             $exception instanceof ThrottleRequestsException => false,
             $exception instanceof HttpException => $exception->getStatusCode() >= 500,
-            $exception instanceof QueryException => ! in_array($exception->errorInfo[0] ?? null, self::CLIENT_SQL_STATES, true),
+            $exception instanceof QueryException => ! in_array($this->sqlStateOf($exception), self::PGSQL_CLIENT_ERRORS, true),
             // Code 0 is a crash; 5xx (or any non-4xx) is ours.
             default => ! ((int) $exception->getCode() >= 400 && (int) $exception->getCode() < 500),
         };
@@ -345,9 +359,20 @@ class ExceptionHandler
         ];
     }
 
+    /** The pgsql SQLSTATE for the error, whichever database raised it. */
+    private function sqlStateOf(QueryException $exception): ?string
+    {
+        $driverCode = (int) ($exception->errorInfo[1] ?? 0);
+        $isMysql = in_array(DB::connection($exception->getConnectionName())->getDriverName(), ['mysql', 'mariadb'], true);
+
+        return $isMysql && isset(self::MYSQL_CLIENT_ERRORS[$driverCode])
+            ? self::MYSQL_CLIENT_ERRORS[$driverCode]
+            : ($exception->errorInfo[0] ?? null);
+    }
+
     public function handleDBException(QueryException $exception, ?string $callerMessage = null)
     {
-        $sqlState = $exception->errorInfo[0] ?? null;
+        $sqlState = $this->sqlStateOf($exception);
         $message = $exception->errorInfo[2] ?? $exception->getMessage();
 
         $trace = $this->resolveAppTrace($exception);
@@ -367,6 +392,10 @@ class ExceptionHandler
             case '22003': // numeric_out_of_range
             case '42804': // datatype_mismatch
                 $errors = ['input' => ['Invalid input format or datatype mismatch'], 'db_error' => $dbError];
+
+                return $callerMessage !== null ? $this->respondError($callerMessage, 422, $errors) : $this->respondValidationError($errors);
+            case '22001': // string_data_right_truncation
+                $errors = ['input' => ['A value is too long'], 'db_error' => $dbError];
 
                 return $callerMessage !== null ? $this->respondError($callerMessage, 422, $errors) : $this->respondValidationError($errors);
             case '23502': // not_null_violation

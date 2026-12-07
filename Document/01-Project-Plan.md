@@ -1,7 +1,7 @@
 # APIBackend — SaaS Business Management: Project Plan
 
 > Created: 2026-12-02 · Stack: Laravel 13 (API only) + Vue.js (separate app) + MySQL 8 or PostgreSQL + Redis
-> Reference architecture: `CPBackend/V3Backend` (layered Controller → Service → Repository, one class per **module**)
+> Reference architecture: `CPBackend/V3Backend` (layered Controller → Service, one class per **module**; no repository layer — queries live in the Service or on the Model)
 > Updated 2026-12-07: requirements v2 (§7), page designs in `Document/design/` (open `Document/design/index.html`).
 
 ---
@@ -126,14 +126,13 @@ Route (routes/api.php → routes/{area}.php)
   → {Module}Request          (one Form Request class per module, rules split per action)
   → {Module}Controller       (thin: validate, call service, respond via ApiResponses trait)
   → {Module}Service          (business logic, DB::transaction, cache invalidation, calls other modules' SERVICES)
-  → {Module}Repository       (ALL queries of the module's tables, implements {Module}RepositoryContract)
   → Eloquent models
   → {Module}Resource         (JSON shape)
 ```
 
-### "Module-based, not table-based" repository
-One repository per **module**, owning every table of that module — e.g. `PurchaseRepository` queries `purchases` **and** `purchase_items`. No `PurchaseItemRepository`.
-One Controller, one Service, one Request, one Repository (+ Contract) per module. List filters may use `{Module}FilterRequest` (V3 rule).
+### Module-based, no repository
+The module's Service queries every table of that module — e.g. `PurchaseService` queries `purchases` **and** `purchase_items` (`$this->applyFilters()` from `BaseService` for WHERE lists). No Repository, no Contract.
+One Controller, one Service, one Request per module. List filters may use `{Module}FilterRequest` (V3 rule).
 
 ### Modules
 | Module | Area | Tables owned |
@@ -162,12 +161,11 @@ One Controller, one Service, one Request, one Repository (+ Contract) per module
 | Dashboard / Report | both | read-only, no own tables |
 | ApplicationLog | both | `application_logs` |
 
-Cross-module rule: a service calls **another module's service**, never its repository (e.g. `PurchaseService::receive()` → `StockService::addMovement()`, `OrderService::confirm()` → `CommissionService::createForOrder()`).
+Cross-module rule: a service calls **another module's service**, never that module's tables directly (e.g. `PurchaseService::receive()` → `StockService::addMovement()`, `OrderService::confirm()` → `CommissionService::createForOrder()`).
 
 ### Folder layout (same as V3)
 ```
 app/
-├── Contracts/{Module}RepositoryContract.php
 ├── Enums/                      # UserType, OrderStatus, StockMovementType …
 ├── Helpers/RedisHelper.php     # redis_remember / redis_forget / generate_redis_key (port from V3)
 ├── Http/
@@ -179,7 +177,6 @@ app/
 │   ├── Requests/{Module}Request.php
 │   └── Resources/{Module}/…Resource.php
 ├── Models/{Area}/…
-├── Repositories/BaseRepository.php + {Module}Repository.php
 ├── Services/BaseService.php + {Module}Service.php
 ├── Services/Payment/Gateways/{Gateway}Gateway.php
 ├── Traits/ApiResponses.php, BelongsToTenant.php
@@ -218,7 +215,7 @@ Target: a normal business request = **1–2 DB queries** (the module's own query
 
 | Phase | Deliverable |
 |---|---|
-| **0. Foundation** | MySQL + Redis config, Sanctum/JWT, base classes ported from V3 (`Controller`, `ApiResponses`, `BaseService`, `BaseRepository`, `RedisHelper`, exception handler), `SystemConfig`, tenant middleware, all migrations + seeders. |
+| **0. Foundation** | MySQL + Redis config, Sanctum/JWT, base classes ported from V3 (`Controller`, `ApiResponses`, `BaseService`, `RedisHelper`, exception handler), `SystemConfig`, tenant middleware, all migrations + seeders. |
 | **1. Accounts** | Auth (login, logout, forgot password), client sign-up + trial, Business CRUD, Employee CRUD with multi-business roles, super admin: clients, plans, system config. |
 | **2. Catalogue & stock** | Categories, products (batch optional), opening stock **with cost**, adjustments, stock ledger with value, low-stock list. |
 | **3. Procurement** | Suppliers (parties), purchase orders, other charges → landed cost, receive → stock in + weighted-average cost, supplier payments. |

@@ -8,7 +8,7 @@ description: Use when sending, logging or listing notifications (email, push, Wh
 Design: `Document/03-Platform-Architecture.md` §4. Table: `notifications` in `Document/02-Database-Architecture.md`.
 
 ## Sending
-- Everything sends through `App\Handlers\NotifyHandler` as `$this->notifyHandler->notifyEmail(subject, to, body, cc, bcc, from, emailType, replace, attachments, async, event, secret)`, `->notifySms(to, message, replace, async, event, secret)`, `->notifyPush(title, body, adminIds, data, link, replace, async, event)` (trait `UsesHandlers`); never a channel or provider directly. Default is the queue (`async: true`); `notify()` sends now. Every message is a `notifications` row from the moment it is asked for (`queued`), and the same row becomes `sent` / `failed` (attempts, provider, error). `secret:` (an OTP) is masked in the row; the queued payload is encrypted. Outside production mail goes only to `MAIL_TEST_TO`.
+- Everything sends through `App\Handlers\NotifyHandler` as `$this->notifyHandler->notifyEmail(subject, to, body, cc, bcc, from, isHtml, replace, attachments, event, secret, person, queue)`, `->notifySms(to, message, replace, event, secret, person, queue)`, `->notifyWhatsapp(...)` (same) and `->notifyPush(person, title, message, payload, replace, event, queue)` (trait `UsesHandlers`); never a provider directly. Default is the queue (`queue: true`, `notifications` queue, `afterCommit()`, payload encrypted); `queue: false` sends now. Every message is one `notifications` row from the moment it is asked for (`queued`); the same row becomes `sent` / `failed` in one UPDATE (attempt_count, provider, error). `secret:` is masked in the row and in the error. Outside production mail goes only to `MAIL_TEST_TO`. Channels are private methods of the handler (`sendEmail`, `sendSms`, `sendWhatsapp`, `sendPush`); SMS / WhatsApp go through Twilio or the `log` provider, push through FCM HTTP v1 (JWT signed with openssl, token cached 50 min, devices in parallel via `Http::pool`, tokens FCM reports dead are cleared).
 - Texts come only from the `templates` table via the placeholder-only renderer (`{{key}}` from a fixed list, `@if(key)`, `@items`; never Blade, never eval). OTP / verify email / password reset use platform templates only — clients cannot copy them.
 - Channels = event defaults (`NOTIFICATION_EVENTS`) ∩ enabled platform-wide (`NOTIFICATION_CHANNELS`) ∩ business/user preference.
 - One bulk insert into `notifications` (`status = queued`), then one `SendNotificationJob` per row on the `notifications` queue, `afterCommit()`.
@@ -35,7 +35,7 @@ Design: `Document/03-Platform-Architecture.md` §4. Table: `notifications` in `D
 - Active provider + fallback per channel come from `NOTIFICATION_CHANNELS`; after retries on the active one, retry once on the fallback and record the delivering provider.
 
 ## Retention
-`app:housekeeping` deletes rows older than `APP_SETTINGS.retention.notifications_days` (180), 1000 per batch.
+Rows older than `NOTIFICATION_RETENTION_DAYS` (default 60) are deleted by a queued sweep at most once a day, started from the write path (`Cache::add` lock), through `deleteInBatches()`.
 
 ## Adding a channel or provider
 New class implementing the channel/provider contract + entry in `NOTIFICATION_CHANNELS`; platform credentials only in `.env` → `config/services.php`; a client's own credentials in `client_integrations` (`INTEGRATIONS_KEY` encrypter, masked, never logged).

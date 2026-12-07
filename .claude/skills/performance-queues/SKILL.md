@@ -21,7 +21,7 @@ Source: `Document/03-Platform-Architecture.md`.
 3. **One atomic write.** `UPDATE … WHERE <condition>` and read the affected-row count — that is both the check and the lock (two simultaneous submits: one wins). Don't select-then-update; don't write when there is nothing to change (e.g. void other codes only if any exist).
 4. **Redis for hot, small, short-lived state:** counters, cooldowns (store the end time as the value), rate limits, config, access maps, `CachedModel` tables.
 5. **No loops of queries / N+1:** eager-load, `whereIn`, `upsert`, keyed arrays; `select` only the columns used.
-6. **Bulk = batches of one statement:** `DeletesInBatches` (`DELETE … ORDER BY key LIMIT 1000`; pgsql via ctid) — never `pluck` ids then delete.
+6. **Bulk = batches of one statement:** `deleteInBatches()` helper (`DELETE … LIMIT 1000`; pgsql via ctid, sqlite via rowid) — never `pluck` ids then delete.
 7. **Every hot-path `WHERE` / `ORDER BY` uses an index**; a new hot query adds its index in the migration.
 8. **Prove it:** a query-count test (`DB::enableQueryLog()`, `assertSame(n, count(DB::getQueryLog()))`) for every hot path, like `OtpHandlerTest::test_db_queries_stay_minimal`.
 

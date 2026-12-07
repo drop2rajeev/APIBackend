@@ -26,7 +26,7 @@
 ### Keep it lightweight
 - Only API routes; remove the `web` session middleware group from API paths.
 - Every package must earn its place: no admin-panel packages, no frontend tooling in this repo.
-- Each module is a vertical slice (Controller/Service/Repository/Request) with no hidden cross-module queries, so any module can be removed or extracted later.
+- Each module is a vertical slice (Controller/Service/Request) with no hidden cross-module queries, so any module can be removed or extracted later.
 
 ---
 
@@ -160,7 +160,7 @@ Admin panel → **Queue jobs** (`/admin/jobs`), `JobMonitorService`, models `Que
 - Deletes, in batches of 1000, rows older than `APP_SETTINGS.retention` (days): `cron_logs_days` 90, `failed_jobs_days` 30, `notifications_days` 180, `audit_days` 365 (admin-panel audit areas only).
 
 ### 3.5c One-time codes (OTP) and SMS — Handlers (2026-12-07)
-`app/Handlers/` holds reusable, cross-module functionality any module calls directly (no Service / Repository around it), reached without imports through the `UsesHandlers` trait: `$this->otpHandler->generate(...)`, `$this->smsHandler->send(...)`, `$this->notificationHandler->notifyEmail(...)`, `$this->systemConfig->setting(...)`, constants as `$this->otpHandler::TYPE_ADMIN_LOGIN`:
+`app/Handlers/` holds reusable, cross-module functionality any module calls directly (no Service around it), reached without imports through the `UsesHandlers` trait: `$this->otpHandler->generate(...)`, `$this->smsHandler->send(...)`, `$this->notifyHandler->notifyEmail(...)`, `$this->systemConfig->setting(...)`, constants as `$this->otpHandler::TYPE_ADMIN_LOGIN`:
 - **`OtpHandler`** — every OTP in the app; generation and checking only, never sending. Types are constants (`TYPE_ADMIN_LOGIN`, `TYPE_ADMIN_RESET_PASSWORD`, `TYPE_USER_LOGIN`, `TYPE_VERIFY_EMAIL`, `TYPE_VERIFY_PHONE`, `TYPE_RESET_PASSWORD`, `TYPE_CONFIRM_ACTION`; list `TYPES`). `generate(recipient, type, length = 6, expiryMinutes = 5)` returns the code after the 30-second resend and 10-per-hour limits; `isValid(...)` checks without using it; `verify(..., clear: true)` uses it and clears every live code of that recipient + type; `clear(...)`; `secondsUntilNextOtp(...)`. `generate(...)` returns `['code' => …, 'verification_id' => UUID]`: the caller sends the code and returns the id to the app with `try_after_seconds` (resend gives a new id). **Two-step actions** (send → verify → act, e.g. sign-up: verify mobile, then register; forgot password → new password): step 1 `verifyForNextStep(recipient, type, verification_id, code)` — the code verifies only its own id, then is used up (`verified_at`); step 2 `useVerificationId(recipient, type, verification_id)` — true once, within `VERIFICATION_MINUTES` (10) of `verified_at`, only for the same recipient + type, one atomic UPDATE (two simultaneous submits: one wins). A one-step `verify()` spends the id too. Only `otps.verification_signature` (HMAC of recipient + type + id with the app key, unique index) is stored, so a leaked table gives no usable id; call step 2 inside the action's DB transaction so a failed action keeps the id usable. Five wrong codes clear them all. Codes are stored hashed (`otps.code_hash`), compared in constant time (`hash_equals`). **DB budget (tested):** send = 1 insert; verify = 1 read of the live codes (a handful, on the `recipient, type, expires_at` index) + 1 update (another only when older live codes exist); step 2 = 1 update; resend countdown = 0 (the Redis cooldown key holds its end time); cleanup = 1 `DELETE … LIMIT 1000` per batch on `created_at` (a row older than the retention is always dead, since no code lives longer than a day). The caller writes the message and sends it with `NotifyHandler` (`secret: $otp` masks it in the log).
   - Length per call: `send($owner, $type, $channel, $length = 6)`, 4–10 digits (e.g. 6 for login, 8 for a password step); `verify()` needs no length. Valid 5 min; a new code only after **30 s** (atomic cache gate + countdown on the button); **any live code** of the type works, once — using one voids the others; 5 wrong codes void all live codes.
   - Stored only as HMAC-SHA256 (app key, bound to owner + type) in `otps`; delivery is queued on `notifications` with the code **encrypted** in the job payload.
@@ -198,7 +198,7 @@ Every delete / clear is written to `application_logs` (who, what, how many keys)
 ### Flow
 ```
 Event in a service (low stock, order confirmed, subscription expiring …)
-  → $this->notificationHandler->notifyEmail / notifySms / notifyPush (NotifyHandler; event routing below is the planned extension)
+  → $this->notifyHandler->notifyEmail / notifySms / notifyPush (NotifyHandler; event routing below is the planned extension)
       → resolve channels: event's default channels (NOTIFICATION_EVENTS config)
                           ∩ channels enabled platform-wide (NOTIFICATION_CHANNELS)
                           ∩ business / user preference

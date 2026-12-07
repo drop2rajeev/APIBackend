@@ -40,7 +40,7 @@ Source of truth: `Document/02-Database-Architecture.md`. Update that document in
 | FKs | declared, `restrictOnDelete()` |
 | Indexes | lead with `business_id`; unique document numbers per `business_id` |
 | Snapshots | orders/purchases freeze party + own-business details (incl. addresses) in `party_info` / `business_info` JSON at confirm (V3 `client_info`); documents print from them, never live rows |
-| Emails | never stored with a capital letter. Two layers: (1) **model** — `use App\Traits\LowercaseAttributes` + `protected array $lowercase = ['email', …];` (never a per-model mutator); lookups use `Model::lower($input)`; (2) **DB** — the migration's `$lowercase('table', 'email', …)` helper right after the `Schema::create` adds `CHECK (MD5(col) = MD5(LOWER(col)))` (works on MySQL's case-insensitive collation and on pgsql, blocks raw SQL too). |
+| Emails | never stored with a capital letter: lowercased on the way in — the FormRequest's `prepareForValidation()` (`AuthRequest`), the console commands and social sign-in — and looked up lowercase. No model trait and no DB CHECK yet. |
 | Addresses | client, warehouse and party: address columns in their own table; business: `business_addresses` (billing / delivery, each with contact email + phone) |
 | Ledgers | `stock_movements`, `application_logs` are append-only (rows never edited) |
 
