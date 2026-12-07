@@ -4,27 +4,100 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Audit log · BizDesk Admin</title>
 <link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+.chg { font-size: 12.5px; word-break: break-word; }
+.chg .old { color: var(--bad); text-decoration: line-through; } .chg .new { color: var(--ok); }
+.ctx { font-size: 12px; color: var(--muted); }
+details summary { cursor: pointer; color: var(--brand-2); font-size: 12.5px; }
+[data-theme="light"] details summary { color: var(--brand); }
+.out { margin: 6px 0 0; padding: 10px 12px; border-radius: 9px; background: var(--bg-2); border: 1px solid var(--line); font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; }
+.toolbar .field label { font-size: 12px; } .toolbar .field :is(input, select) { min-width: 0; width: 150px; } .toolbar input[type=number] { width: 90px; }
+td.det { max-width: 330px; min-width: 240px; } td.det summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Record trail: a right-hand drawer built on the shared .modal-back. */
+#trail { place-items: stretch end; padding: 0; }
+#trail .modal { width: min(460px, 100%); max-height: none; height: 100%; border-radius: 0; border-width: 0 0 0 1px; }
+.tl { position: relative; padding-left: 22px; }
+.tl::before { content: ""; position: absolute; left: 6px; top: 4px; bottom: 4px; width: 2px; background: var(--line); }
+.tl .ev { position: relative; padding: 0 0 18px; }
+.tl .ev::before { content: ""; position: absolute; left: -21px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--panel-solid); border: 2px solid var(--brand); }
+</style>
 </head>
 <body data-app="admin" data-page="audit-log">
 <main class="main">
     <div class="page-head">
-        <div><div class="crumbs">Security / Audit log</div><h1>Audit log</h1></div>
-        <div class="actions"><a class="btn primary" href="http://127.0.0.1:8000/admin/audit-log">Open live page <i data-i="arrow"></i></a></div>
+        <div><div class="crumbs">Security / Audit log</div><h1>Audit log</h1><div class="sub">Every super-admin write and sign-in attempt from <span class="mono">application_logs</span>. Secrets and passwords are never logged. Kept 365 days.</div></div>
+        <div class="actions"><a class="btn" href="http://127.0.0.1:8000/admin/audit-log">Open live page <i data-i="arrow"></i></a></div>
     </div>
 
-    <div class="card" style="max-width:820px">
-        <div class="card-head"><h2><i data-i="activity"></i> Already built in the live admin panel</h2><span class="badge ok"><i data-i="check"></i>Live</span></div>
-        <p class="muted" style="margin-top:0">This page exists in the Blade + Bootstrap panel, so it is not redesigned here. It already uses the same light / dark theme and sidebar.</p>
-        <ul style="padding-left:20px;margin:0;line-height:1.8">
-                <li>Every admin write action and every sign-in attempt (success or failure), newest first.</li>
-                <li>Filters: area (module), action, admin, record #, date range.</li>
-                <li>Columns: when, admin, area, action, record, changed values (secrets never logged), IP.</li>
-                <li>Old rows are deleted by the daily <code>app:housekeeping</code> cron per <code>APP_SETTINGS.retention</code>.</li>
-        </ul>
-        <div class="row mt"><a class="btn" href="http://127.0.0.1:8000/admin/audit-log"><i data-i="globe"></i>http://127.0.0.1:8000/admin/audit-log</a></div>
+    <div class="row mb">
+        <a class="chip" href="audit-log.html">All</a>
+        <a class="chip" href="?module=admin_auth">Sign-in attempts</a>
+        <a class="chip" href="?module=admin_auth&amp;action=login_failed">Failed sign-ins</a>
+        <a class="chip" href="?module=system_config">Settings changes</a>
+        <a class="chip" href="?module=maintenance">Maintenance</a>
     </div>
 
-    <div class="design-note"><b>Design note.</b> Exists: GET /admin/audit-log → <code>admin.audit-log</code> (<code>resources/views/admin/audit-log/index.blade.php</code>). Table <code>z_application_log</code> via <code>ApplicationLog::record()</code>; filters are in the query string. New modules from these designs (client, subscription, payment, plan, template, cache, admin) must be added to <code>ApplicationLog::ADMIN_MODULES</code>.</div>
+    <div class="card flush">
+        <div class="toolbar" style="align-items:flex-end">
+            <div class="field"><label>Area</label><select data-url="module">
+                <option value="">All</option><option value="admin_auth">Sign-in</option><option value="system_config">System config</option><option value="maintenance">Maintenance</option><option value="oauth_app">Apps (OAuth)</option><option value="cron">Crons</option><option value="cron_run">Cron runs</option><option value="queue_job">Queue jobs</option><option value="admin_device">Push devices</option>
+            </select></div>
+            <div class="field"><label>Action</label><input data-url="action" placeholder="e.g. updated" list="actions"></div>
+            <datalist id="actions"><option value="login"><option value="login_failed"><option value="login_locked"><option value="logout"><option value="otp_sent"><option value="password_confirmed"><option value="confirm_failed"><option value="password_reset"><option value="updated"><option value="created"><option value="deleted"><option value="switched_on"><option value="switched_off"><option value="revoked"><option value="secret_rotated"><option value="run_now"><option value="retried"></datalist>
+            <div class="field"><label>Admin</label><select data-url="admin_id"><option value="">All</option><option value="1">Super Admin</option><option value="2">Priya Ops</option></select></div>
+            <div class="field"><label>Record #</label><input type="number" min="1" data-url="record_id"></div>
+            <div class="field"><label>From</label><input type="date" data-url="from"></div>
+            <div class="field"><label>To</label><input type="date" data-url="to"></div>
+            <a class="btn ghost" href="audit-log.html" style="margin-left:auto">Reset</a>
+        </div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>#</th><th>When</th><th>Admin</th><th>Area</th><th>Action</th><th>Record</th><th>Details</th><th>IP</th></tr></thead>
+            <tbody>
+                <tr><td>131</td><td class="nowrap">07 Dec 2026<div class="t-sub">21:42:10</div></td><td>Super Admin<div class="t-sub">admin@example.test</div></td><td>Maintenance</td><td><span class="badge bad">switched on</span></td><td><a href="#" data-modal="#trail">1</a></td>
+                    <td class="det"><div class="chg"><span class="mono">enabled</span> <span class="old">false</span> → <span class="new">true</span></div><div class="chg"><span class="mono">message</span> <span class="old">"We are down for maintenance…"</span> → <span class="new">"Upgrading to v1.4 — back by 11:30 pm…"</span></div><div class="chg"><span class="mono">ends_at</span> <span class="old">—</span> → <span class="new">"2026-12-07T23:30"</span></div><div class="chg"><span class="mono">allow_app_ids.0</span> <span class="old">—</span> → <span class="new">"01a24efe-4158-…"</span></div></td><td class="nowrap">127.0.0.1</td></tr>
+                <tr><td>130</td><td class="nowrap">07 Dec 2026<div class="t-sub">21:41:52</div></td><td>Super Admin<div class="t-sub">admin@example.test</div></td><td>Sign-in</td><td><span class="badge">password confirmed</span></td><td>1</td><td><span class="faint">—</span></td><td class="nowrap">127.0.0.1</td></tr>
+                <tr><td>129</td><td class="nowrap">07 Dec 2026<div class="t-sub">18:05:31</div></td><td>Super Admin<div class="t-sub">admin@example.test</div></td><td>System config</td><td><span class="badge">updated</span></td><td><a href="#" data-modal="#trail">1</a></td>
+                    <td class="det"><div class="ctx">key: APP_SETTINGS</div><div class="chg"><span class="mono">retention.audit_days</span> <span class="old">180</span> → <span class="new">365</span></div><div class="chg"><span class="mono">sms.provider</span> <span class="old">"log"</span> → <span class="new">"twilio"</span></div></td><td class="nowrap">127.0.0.1</td></tr>
+                <tr><td>128</td><td class="nowrap">07 Dec 2026<div class="t-sub">13:42:05</div></td><td>Super Admin<div class="t-sub">admin@example.test</div></td><td>Cron runs</td><td><span class="badge">command run</span></td><td><a href="crons.html?tab=logs&amp;modal=run-log">412</a></td>
+                    <td class="det"><details><summary>{"command":"about --only=environment"}</summary><pre class="out">{
+    "command": "about --only=environment"
+}</pre></details></td><td class="nowrap">127.0.0.1</td></tr>
+                <tr><td>127</td><td class="nowrap">07 Dec 2026<div class="t-sub">11:15:17</div></td><td>Priya Ops<div class="t-sub">priya@example.test</div></td><td>Queue jobs</td><td><span class="badge bad">flushed all</span></td><td class="faint">—</td><td class="det"><details><summary>{"count":4}</summary><pre class="out">{ "count": 4 }</pre></details></td><td class="nowrap">10.0.4.21</td></tr>
+                <tr><td>126</td><td class="nowrap">07 Dec 2026<div class="t-sub">10:02:44</div></td><td>Priya Ops<div class="t-sub">priya@example.test</div></td><td>Apps (OAuth)</td><td><span class="badge bad">revoked</span></td><td class="faint">—</td>
+                    <td class="det"><details><summary>{"app_id":"01a1f0c2-…","name":"Vue web app v1","tokens_revoked":214}</summary><pre class="out">{
+    "app_id": "01a1f0c2-9a10-7c33-8e21-5b6a2d0f4e12",
+    "name": "Vue web app v1",
+    "tokens_revoked": 214
+}</pre></details></td><td class="nowrap">10.0.4.21</td></tr>
+                <tr><td>125</td><td class="nowrap">07 Dec 2026<div class="t-sub">09:58:12</div></td><td>Priya Ops<div class="t-sub">priya@example.test</div></td><td>Sign-in</td><td><span class="badge ok">login</span></td><td>2</td><td class="det"><details><summary>{"method":"password"}</summary><pre class="out">{ "method": "password" }</pre></details></td><td class="nowrap">10.0.4.21</td></tr>
+                <tr><td>124</td><td class="nowrap">07 Dec 2026<div class="t-sub">09:57:40</div></td><td><span class="faint">—</span><div class="t-sub">priya@exmaple.test</div></td><td>Sign-in</td><td><span class="badge bad">login failed</span></td><td class="faint">—</td><td class="det"><details><summary>{"email":"priya@exmaple.test","method":"password","reason":"no_account"}</summary><pre class="out">{
+    "email": "priya@exmaple.test",
+    "method": "password",
+    "reason": "no_account"
+}</pre></details></td><td class="nowrap">10.0.4.21</td></tr>
+                <tr><td>123</td><td class="nowrap">06 Dec 2026<div class="t-sub">23:10:03</div></td><td>Super Admin<div class="t-sub">admin@example.test</div></td><td>Crons</td><td><span class="badge">updated</span></td><td><a href="#" data-modal="#trail">3</a></td>
+                    <td class="det"><div class="ctx">name: Purge expired OAuth tokens</div><div class="chg"><span class="mono">schedule_config.time</span> <span class="old">"03:00"</span> → <span class="new">"03:30"</span></div></td><td class="nowrap">127.0.0.1</td></tr>
+                <tr><td>122</td><td class="nowrap">06 Dec 2026<div class="t-sub">22:47:19</div></td><td><span class="faint">—</span><div class="t-sub">admin@example.test</div></td><td>Sign-in</td><td><span class="badge bad">login locked</span></td><td class="faint">—</td><td class="det"><details><summary>{"email":"admin@example.test"}</summary><pre class="out">{ "email": "admin@example.test" }</pre></details></td><td class="nowrap">203.0.113.9</td></tr>
+            </tbody>
+        </table></div>
+        <div class="pager">Showing 1–10 of 131 · 25 per page in the live panel <button class="btn sm">Next <i data-i="chev"></i></button></div>
+    </div>
+
+    <!-- Record trail drawer -->
+    <div class="modal-back" id="trail" hidden><div class="modal">
+        <div class="row between mb"><div><div class="t-sub">System config · record #1</div><h2 class="mono">APP_SETTINGS</h2></div><button class="btn sm ghost" data-close><i data-i="x"></i></button></div>
+        <p class="t-sub">Every audit entry for this record, newest first. Same as filtering by Area + Record #.</p>
+        <div class="tl mt">
+            <div class="ev"><div class="row between"><span class="badge bad">switched on</span><span class="t-sub">07 Dec, 21:42 · Super Admin</span></div><div class="chg mt-s"><span class="mono">maintenance.enabled</span> <span class="old">false</span> → <span class="new">true</span></div><div class="t-sub">Maintenance</div></div>
+            <div class="ev"><div class="row between"><span class="badge">updated</span><span class="t-sub">07 Dec, 18:05 · Super Admin</span></div><div class="chg mt-s"><span class="mono">retention.audit_days</span> <span class="old">180</span> → <span class="new">365</span></div><div class="chg"><span class="mono">sms.provider</span> <span class="old">"log"</span> → <span class="new">"twilio"</span></div></div>
+            <div class="ev"><div class="row between"><span class="badge">cache refreshed</span><span class="t-sub">05 Dec, 12:30 · Priya Ops</span></div></div>
+            <div class="ev"><div class="row between"><span class="badge">updated</span><span class="t-sub">03 Dec, 16:12 · Super Admin</span></div><div class="chg mt-s"><span class="mono">fcm.enabled</span> <span class="old">false</span> → <span class="new">true</span></div><div class="chg"><span class="mono">fcm.web.projectId</span> <span class="old">""</span> → <span class="new">"bizdesk-prod"</span></div></div>
+            <div class="ev"><div class="row between"><span class="badge ok">created</span><span class="t-sub">02 Dec, 09:12 · seeder</span></div><div class="ctx">key: APP_SETTINGS</div></div>
+        </div>
+        <a class="btn block mt" href="?module=system_config&amp;record_id=1"><i data-i="filter"></i>Show in the table</a>
+    </div></div>
+
+    <div class="design-note"><b>Design note.</b> Live route: GET /admin/audit-log → <code>admin.audit-log</code> (<code>AuditLogController</code>). Filters in the query string, validated: <code>module</code> (one of <code>ApplicationLog::ADMIN_MODULES</code>: admin_auth, system_config, maintenance, oauth_app, cron, cron_run, queue_job, admin_device), <code>action</code>, <code>admin_id</code>, <code>record_id</code>, <code>from</code>, <code>to</code>; 25 per page. Only admin modules are listed; the same table also holds the client portals’ trail, which is not shown here (no <code>order</code> module in <code>ADMIN_MODULES</code>). Details: <code>changed_values.changes</code> renders as path old → new, anything else as collapsible JSON. Record trail = the live “Audit trail” buttons (cron, system config) that link to <code>?module=…&amp;record_id=…</code>; the drawer is a mockup convenience. Rows older than <code>APP_SETTINGS.retention.audit_days</code> are deleted by <code>app:housekeeping</code>.</div>
 </main>
 </body>
 </html>

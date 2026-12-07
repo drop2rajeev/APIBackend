@@ -12,19 +12,19 @@ description: Use when reading or writing application settings (system_configs), 
 - Edited by super admins at Admin → System Config.
 
 ## Original notes
-- Table `system_configs` (`config_key` UNIQUE, `config_value` JSON). Model `App\Models\Global\SystemConfig`, ported from V3Backend (`CPBackend/V3Backend/application/app/Models/Global/SystemConfig.php`).
+- Table `system_configs` (`config_key` UNIQUE, `config_value` JSON). Model `App\Models\SystemConfig`, ported from V3Backend (`CPBackend/V3Backend/application/app/Models/Global/SystemConfig.php`).
 - Read: `SystemConfig::getValue('KEY')` (Redis, 24h). Pass `fresh: true` only for routing data where a stale copy is dangerous.
 - Write: `SystemConfig::setValue('KEY', [...])` — writes the row and refreshes Redis. After a manual SQL change: `SystemConfig::refreshConfig('KEY')`.
 - Super admin edits configs through the SystemConfig module; new keys get a seeder default.
-- Known keys: `APP_SETTINGS`, `PAYMENT_GATEWAYS`, `SUBSCRIPTION`, `INVOICE_DEFAULTS`, `MAIL_TEMPLATES`, `BUSINESS_TYPES`, `UNITS`.
+- Known keys: `APP_SETTINGS`, `PAYMENT_GATEWAYS`, `SUBSCRIPTION`, `INVOICE_DEFAULTS`, `BUSINESS_TYPES`, `UNITS`.
 
 ## Secrets never in the DB
-Keys, secrets, passwords, tokens, webhook secrets → `.env` → `config/services.php` (`env()` with **no default**; never call `env()` outside config files). The DB row holds only non-secret values (enabled, mode, limits). Missing env → fail closed with 422 "not configured".
+Keys, secrets, passwords, tokens, webhook secrets → `.env` → `config/services.php` (`env()` with **no default**; never call `env()` outside config files). The DB row holds only non-secret values (enabled, mode, limits). Missing env → fail closed with 422 "not configured". Exception: a client's own SMS / email / push / gateway credentials live in `client_integrations`, encrypted with the dedicated `INTEGRATIONS_KEY` encrypter (not `APP_KEY`), masked in responses, never logged. All message / invoice texts live in the `templates` table, not in config.
 
 ## Redis helpers (`app/Helpers/AppHelpers.php`)
 `redis_key(group, ...parts)`, `redis_remember($key, $ttl, fn () => ...)`, `redis_get($key)`, `redis_forget(...$keys)`, `redis_forget_pattern($glob)` (SCAN, never KEYS).
-- Always build keys with `redis_key()`; the **first segment is the group** from the registry below — the super admin cache screen counts and clears by group (`Document/03-Platform-Architecture.md` §3.4).
-- App cache uses the `cache` Redis connection (DB 1), never the queue DB. Never `FLUSHALL`/`FLUSHDB`.
+- Always build keys with `redis_key()`; the **first segment is the group** from the registry below — the super admin cache screen counts and clears by group (`Document/03-Platform-Architecture.md` §3.6).
+- App cache uses the `cache` Redis connection (DB 1), apart from locks / throttle keys (the queue is in the database). Never `FLUSHALL`/`FLUSHDB`.
 
 ## Key registry — add new keys here and in `Document/01-Project-Plan.md`
 | Key | Holds | Invalidate when |
@@ -32,7 +32,7 @@ Keys, secrets, passwords, tokens, webhook secrets → `.env` → `config/service
 | `systemConfig:{KEY}` | config row | `setValue()` |
 | `plans:active` | active plans | plan saved |
 | `business:{id}:subscription` | ends_at, status, plan limits | payment / renewal / expiry job / suspend |
-| `user:{id}:businesses` | `{business_id: role}` | employee or business changed |
+| `user:{id}:client:{client_id}:access` | access map: businesses, role, areas × level, money | any departments / business_users / business change (bump the client's version key) |
 | `business:{id}:settings` | business row + settings | business saved |
 | `business:{id}:categories` | product category dropdown | category saved |
 | `business:{id}:low_stock_count` | badge count | any stock movement |

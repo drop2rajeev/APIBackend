@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My profile · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+    .access td:not(:first-child), .access th:not(:first-child) { text-align: center; }
+    .prefs td:not(:first-child), .prefs th:not(:first-child) { text-align: center; width: 90px; }
+    .narrow { max-width: 720px; }
+</style>
+</head>
+<body data-app="employee" data-page="profile">
+<main class="main">
+    <div class="page-head">
+        <div class="row"><span class="avatar" style="width:52px;height:52px;font-size:18px">PM</span><div><h1>Priya Mehta</h1><div class="sub">priya.mehta@gmail.com · works at Sharma Group</div></div></div>
+    </div>
+
+    <div class="tabs" data-tabs="tab">
+        <button data-tab="profile">Profile</button>
+        <button data-tab="security">Security</button>
+        <button data-tab="access">My access</button>
+        <button data-tab="notifications">Notifications</button>
+    </div>
+
+    <section class="pane narrow" data-pane-of="tab" data-pane="profile">
+        <div class="card">
+            <div class="form-grid">
+                <div class="field"><label>Full name</label><input value="Priya Mehta"></div>
+                <div class="field"><label>Mobile</label><div class="input-group"><span class="addon">+91</span><input value="98870 33412" inputmode="tel"></div><div class="hint">Used for OTP and sale alerts. Changing it sends a code.</div></div>
+                <div class="field full"><label>Email (sign-in)</label><div class="input-group"><input value="priya.mehta@gmail.com" readonly><button class="btn" type="button" data-modal="#email"><i data-i="edit"></i>Change</button></div><div class="hint up"><i data-i="check"></i> Verified</div></div>
+                <div class="field"><label>Username (login)</label><div class="input-group"><span class="addon">@</span><input class="mono" value="priya.mehta" style="text-transform:lowercase"></div><div class="hint">Sign in with this or your email · a–z 0–9 . _ · always saved in small letters</div></div>
+                <div class="field"><label>Language</label><select><option>English</option><option disabled>हिन्दी (soon)</option></select></div>
+            </div>
+            <div class="row" style="justify-content:flex-end"><button class="btn primary"><i data-i="check"></i>Save <kbd>F9</kbd></button></div>
+        </div>
+    </section>
+
+    <section class="pane narrow" data-pane-of="tab" data-pane="security">
+        <div class="card">
+            <div class="card-head"><h2><i data-i="lock"></i> Password</h2></div>
+            <div class="field"><label>Current password</label><div class="eye"><input type="password" value="secret-pass" autocomplete="current-password"><button type="button" data-eye title="Show / hide"><i data-i="eye"></i></button></div></div>
+            <div class="form-grid">
+                <div class="field"><label>New password</label><div class="eye"><input type="password" autocomplete="new-password"><button type="button" data-eye title="Show / hide"><i data-i="eye"></i></button></div><div class="hint">At least 8 characters</div></div>
+                <div class="field"><label>Repeat new password</label><div class="eye"><input type="password" autocomplete="new-password"><button type="button" data-eye title="Show / hide"><i data-i="eye"></i></button></div></div>
+            </div>
+            <div class="row between"><span class="t-sub">Changing it signs you out everywhere else.</span><button class="btn primary">Change password</button></div>
+        </div>
+
+        <div class="card mt">
+            <div class="row between">
+                <div><div class="t-main">Ask for a code when I sign in (OTP)</div><div class="t-sub">A 6-digit code by SMS to +91 98•••••412 after your password.</div></div>
+                <input type="checkbox" class="switch">
+            </div>
+        </div>
+
+        <div class="card flush mt">
+            <div class="card-head"><h2><i data-i="server"></i> Where you are signed in</h2><div class="actions"><button class="btn sm danger" onclick="Design.toast('Signed out of 2 other devices')"><i data-i="logout"></i>Sign out all others</button></div></div>
+            <div class="table-wrap"><table>
+                <tbody>
+                    <tr><td><div class="t-main">Chrome · Windows <span class="badge ok">This device</span></div><div class="t-sub">Shop counter PC · Jaipur</div></td><td class="t-sub">active now</td><td></td></tr>
+                    <tr><td><div class="t-main">BizDesk app · Android</div><div class="t-sub">Redmi Note 12 · Jaipur</div></td><td class="t-sub">2 h ago</td><td class="num"><button class="btn sm"><i data-i="logout"></i>Sign out</button></td></tr>
+                    <tr><td><div class="t-main">Safari · iPad</div><div class="t-sub">Counter 2 · Jaipur</div></td><td class="t-sub">yesterday 19:10</td><td class="num"><button class="btn sm"><i data-i="logout"></i>Sign out</button></td></tr>
+                </tbody>
+            </table></div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="access">
+        <div class="alert info"><i data-i="shield"></i><div class="grow">This is what the owner has given you. Only the owner or a partner can change it — <b>ask the owner</b> if you need more.</div></div>
+        <div class="card flush">
+            <div class="table-wrap"><table class="access">
+                <thead><tr><th>Area</th><th>Sharma Medicals<div class="t-sub" style="text-transform:none">Management</div></th><th>City Tea House<div class="t-sub" style="text-transform:none">Sales counter</div></th></tr></thead>
+                <tbody id="access-grid"></tbody>
+            </table></div>
+            <div class="pager">None = hidden · View = can look · Edit = daily work · Approve = edit + OK others’ returns, big discounts, stock changes, cancellations.</div>
+        </div>
+    </section>
+
+    <section class="pane narrow" data-pane-of="tab" data-pane="notifications">
+        <div class="card flush">
+            <div class="table-wrap"><table class="prefs">
+                <thead><tr><th>Tell me when…</th><th>App</th><th>Email</th><th>SMS</th></tr></thead>
+                <tbody>
+                    <tr><td>My request is approved or rejected</td><td><input type="checkbox" class="switch" checked></td><td><input type="checkbox" class="switch"></td><td><input type="checkbox" class="switch"></td></tr>
+                    <tr><td>Someone asks for my approval</td><td><input type="checkbox" class="switch" checked></td><td><input type="checkbox" class="switch" checked></td><td><input type="checkbox" class="switch"></td></tr>
+                    <tr><td>A held bill waits more than 30 min</td><td><input type="checkbox" class="switch" checked></td><td><input type="checkbox" class="switch"></td><td><input type="checkbox" class="switch"></td></tr>
+                    <tr><td>Stock runs low</td><td><input type="checkbox" class="switch" checked></td><td><input type="checkbox" class="switch"></td><td><input type="checkbox" class="switch"></td></tr>
+                    <tr><td>Day summary at closing</td><td><input type="checkbox" class="switch"></td><td><input type="checkbox" class="switch" checked></td><td><input type="checkbox" class="switch"></td></tr>
+                </tbody>
+            </table></div>
+            <div class="pager">Only things your access covers are sent. Sign-in codes and password resets are always sent.</div>
+        </div>
+    </section>
+
+    <div class="modal-back" id="email" hidden>
+        <div class="modal">
+            <div class="row between mb"><h2>Change email</h2><button class="btn sm ghost" data-close><i data-i="x"></i></button></div>
+            <div class="field"><label>New email</label><div class="input-group"><input value="priya.m@outlook.com"><button class="btn" type="button">Send code</button></div><div class="hint">We send a code to the new email. Your sign-in stays the old one until you confirm.</div></div>
+            <div class="field"><label>Code from the new email</label><div class="otp-boxes"><input maxlength="1" value="3"><input maxlength="1" value="9"><input maxlength="1"><input maxlength="1"><input maxlength="1"><input maxlength="1"></div></div>
+            <div class="field"><label>Your password</label><div class="eye"><input type="password" value="secret-pass"><button type="button" data-eye title="Show / hide"><i data-i="eye"></i></button></div></div>
+            <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-close>Cancel</button><button class="btn primary" data-close>Confirm new email</button></div>
+        </div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Same person, same <code>users</code> row everywhere: profile and security changes apply to every business they work in. Tabs in <code>?tab=</code>. API: <code>GET/PUT /api/v1/employee/me</code>; <code>POST /me/email</code> → code to the new address (<code>OtpHandler</code> type <code>EMAIL_CHANGE</code>) → <code>POST /me/email/verify</code>; <code>PUT /me/password</code> revokes all other tokens; <code>GET /me/sessions</code>, <code>DELETE /me/sessions/{id}</code>; OTP toggle only when OTP login is enabled in <code>LOGIN</code> settings. My access: <code>GET /me/access</code> lists only the businesses of the signed-in client (the token’s client) — work for any other client is never shown here. Read-only; changes come from Employees → Access by the owner or a partner.</div>
+</main>
+<script>
+    // Fills the read-only access grid from the seeded departments in design.js.
+    addEventListener('DOMContentLoaded', () => {
+        const names = ['Sales & held bills', 'Orders & returns', 'Customers', 'Products & labels', 'Stock', 'Purchases (goods receipt)', 'Vendors', 'Payments & links', 'Expenses', 'Reports', 'Staff', 'Business settings'];
+        const badge = (n) => ['<span class="faint">None</span>', '<span class="badge">View</span>', '<span class="badge info">Edit</span>', '<span class="badge ok">Approve</span>'][n];
+        const cols = ['management', 'sales'].map((k) => Design.DEPTS[k]);
+        document.getElementById('access-grid').innerHTML = names.map((n, i) => `<tr><td class="t-main">${n}</td>${cols.map((d) => `<td>${badge(+d[1][i])}</td>`).join('')}</tr>`).join('')
+            + `<tr><td class="t-main">Can see money <div class="t-sub">cost, profit, vendor dues, expenses</div></td>${cols.map((d) => `<td>${d[2] ? '<span class="badge ok">Yes</span>' : '<span class="badge">No</span>'}</td>`).join('')}</tr>`;
+    });
+</script>
+</body>
+</html>

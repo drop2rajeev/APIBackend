@@ -4,27 +4,106 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maintenance · BizDesk Admin</title>
 <link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+input.switch { width: 38px; }
+.status { display: flex; align-items: center; gap: 16px; }
+.status .big { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+.status .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 6px var(--bad-bg); flex: none; }
+.status.up .dot { background: var(--ok); box-shadow: 0 0 0 6px var(--ok-bg); }
+.out { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--bg-2); border: 1px solid var(--line); font: 12px/1.6 ui-monospace, monospace; white-space: pre-wrap; }
+.big-switch { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 15px; }
+</style>
 </head>
 <body data-app="admin" data-page="maintenance">
 <main class="main">
     <div class="page-head">
-        <div><div class="crumbs">Platform / Maintenance</div><h1>Maintenance</h1></div>
-        <div class="actions"><a class="btn primary" href="http://127.0.0.1:8000/admin/maintenance">Open live page <i data-i="arrow"></i></a></div>
+        <div><div class="crumbs">Platform / Maintenance</div><h1>Maintenance</h1><div class="sub">Take the client / employee API down and up. Stored in <span class="mono">APP_SETTINGS.maintenance</span>; checked by <span class="mono">CheckMaintenance</span> on every API request.</div></div>
+        <div class="actions"><a class="btn" href="http://127.0.0.1:8000/admin/maintenance">Open live page <i data-i="arrow"></i></a><div class="seg" data-param="state" title="Preview the page in each state"><button data-value="down" class="active">Down</button><button data-value="up">Up</button></div></div>
     </div>
 
-    <div class="card" style="max-width:820px">
-        <div class="card-head"><h2><i data-i="alert"></i> Already built in the live admin panel</h2><span class="badge ok"><i data-i="check"></i>Live</span></div>
-        <p class="muted" style="margin-top:0">This page exists in the Blade + Bootstrap panel, so it is not redesigned here. It already uses the same light / dark theme and sidebar.</p>
-        <ul style="padding-left:20px;margin:0;line-height:1.8">
-                <li>Shows the API status and switches “Maintenance mode (API down)” on or off.</li>
-                <li>Message shown to apps, optional end time and optional Retry-After seconds.</li>
-                <li>Pick apps that keep working during maintenance (e.g. an internal app).</li>
-                <li>The admin panel itself is never blocked.</li>
-        </ul>
-        <div class="row mt"><a class="btn" href="http://127.0.0.1:8000/admin/maintenance"><i data-i="globe"></i>http://127.0.0.1:8000/admin/maintenance</a></div>
+    <div class="alert ok"><i data-i="check"></i><div class="grow">Maintenance is ON: the API answers 503 to every app not allowed below.</div></div>
+
+    <div class="card mb">
+        <div class="status" id="status"><span class="dot"></span>
+            <div class="grow"><div class="muted">API status</div><div class="big">Down for maintenance</div><div class="t-sub">Every app not allowed below gets 503 until 07 Dec 2026, 23:30. This admin panel is never blocked.</div></div>
+            <div class="nowrap"><span class="badge bad"><i data-i="clock"></i>ends in 1 h 48 min</span></div>
+        </div>
     </div>
 
-    <div class="design-note"><b>Design note.</b> Exists: GET /admin/maintenance → <code>admin.maintenance.index</code>, PUT <code>admin.maintenance.update</code> (password re-confirmation) (<code>resources/views/admin/maintenance/edit.blade.php</code>). Stored in <code>APP_SETTINGS.maintenance</code>, enforced by the <code>CheckMaintenance</code> middleware; audit module <code>maintenance</code>.</div>
+    <div class="grid g-side">
+        <div class="card">
+            <div class="big-switch"><input type="checkbox" class="switch" checked> Maintenance mode (API down)</div>
+            <hr>
+            <div class="form-grid">
+                <div class="field full"><label>Message shown to apps</label><input maxlength="255" value="Upgrading to v1.4 — back by 11:30 pm. Your data is safe."><div class="hint">255 characters max. Default: “We are down for maintenance. Please try again shortly.”</div></div>
+                <div class="field"><label>Starts</label><input value="Now, when you save" disabled><div class="hint">No scheduled start: switch on when the window begins.</div></div>
+                <div class="field"><label>Ends at (optional)</label><input type="datetime-local" value="2026-12-07T23:30"><div class="hint">The API comes back by itself at this time (Asia/Kolkata).</div></div>
+                <div class="field"><label>Retry after (seconds, optional)</label><input type="number" min="0" max="86400" value="120"><div class="hint">Sent as the Retry-After header; empty = time left until “Ends at”.</div></div>
+                <div class="field full"><label>Apps that keep working</label>
+                    <label class="check"><input type="checkbox" checked> Billing server <span class="mono t-sub">01a24efe-4158-78a7-9043-73dbdc63c4c9</span></label>
+                    <label class="check"><input type="checkbox"> Vue web app <span class="mono t-sub">01a24efe-3d58-7b16-bc76-f943812c8181</span></label>
+                    <label class="check"><input type="checkbox"> Android app <span class="mono t-sub">01a24f02-77c1-7e0a-9b51-0c2d4e8f1a77</span></label>
+                    <div class="hint">Active apps from <a href="apps.html">Apps (OAuth)</a>; revoked apps are not listed.</div>
+                </div>
+            </div>
+            <div class="alert warn mt"><i data-i="shield"></i><div class="grow">Saving needs your password if not confirmed in the last 15 min. Switching on / off is written to the audit log with every changed field.</div></div>
+            <div class="row" style="justify-content:flex-end"><button class="btn primary" data-modal="#confirm"><i data-i="check"></i>Save</button></div>
+        </div>
+        <div class="stack">
+            <div class="card">
+                <h3><i data-i="shield"></i> Never blocked</h3>
+                <ul class="muted" style="padding-left:18px;margin:8px 0 0">
+                    <li>This admin panel (<span class="mono">/admin</span>) keeps working, so you can always switch the API back up.</li>
+                    <li>Apps ticked under “Apps that keep working”.</li>
+                    <li>Crons and queue workers keep running.</li>
+                    <li>Allowed apps are matched by their bearer token’s client, or by <span class="mono">client_id</span> on <span class="mono">/oauth/token</span>.</li>
+                </ul>
+            </div>
+            <div class="card">
+                <h3>What apps receive</h3>
+                <pre class="out mt-s">HTTP/1.1 503 Service Unavailable
+Retry-After: 120
+
+{
+  "message": "Upgrading to v1.4 — back by 11:30 pm. Your data is safe.",
+  "data": { "retry_after": 120, "ends_at": "2026-12-07T23:30:00+05:30" }
+}</pre>
+                <p class="t-sub">The Vue app shows the message on a full-screen banner and retries after Retry-After.</p>
+            </div>
+            <div class="card">
+                <div class="row between"><h3>Recent switches</h3><a href="audit-log.html?module=maintenance">Audit log <i data-i="arrow"></i></a></div>
+                <div class="list-item"><span class="badge bad">switched on</span><span class="grow t-sub">Super Admin · today 21:42</span></div>
+                <div class="list-item"><span class="badge ok">switched off</span><span class="grow t-sub">Super Admin · 30 Nov 02:10</span></div>
+                <div class="list-item"><span class="badge bad">switched on</span><span class="grow t-sub">Super Admin · 30 Nov 01:00</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-back" id="confirm" hidden><div class="modal" style="width:min(440px,100%)">
+        <h2>Take the API down?</h2>
+        <p class="muted">Every app except <b>Billing server</b> gets 503 until 07 Dec 2026, 23:30. Users stay signed in.</p>
+        <div class="field"><label>Your password <span class="faint">(asked if not confirmed in the last 15 min)</span></label><div class="eye"><input type="password" value="secret-password" autocomplete="current-password"><button type="button" data-eye><i data-i="eye"></i></button></div></div>
+        <div class="row mt" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn danger" data-close>Confirm &amp; save</button></div>
+    </div></div>
+
+    <div class="design-note"><b>Design note.</b> Live routes: GET /admin/maintenance → <code>admin.maintenance.index</code>, PUT /admin/maintenance → <code>admin.maintenance.update</code> (ConfirmAdminPassword). Fields = <code>APP_SETTINGS.maintenance</code>: <code>enabled</code>, <code>message</code>, <code>ends_at</code>, <code>retry_after</code>, <code>allow_app_ids</code> (active <code>oauth_clients</code>). <code>CheckMaintenance</code> answers 503 on the API only; the admin panel is never blocked; after <code>ends_at</code> the API is up again without a save. Audit module <code>maintenance</code> (switched_on / switched_off with per-field changes). There is no scheduled start in the live panel. The Up / Down switch in the page head only previews this mockup (<code>?state=</code>).</div>
 </main>
+<script>
+// Mockup only: ?state=up shows the "API up" version of the status card.
+document.addEventListener('DOMContentLoaded', () => {
+    const apply = () => {
+        const up = new URLSearchParams(location.search).get('state') === 'up';
+        const s = document.getElementById('status');
+        s.classList.toggle('up', up);
+        s.querySelector('.big').textContent = up ? 'Up' : 'Down for maintenance';
+        s.querySelector('.t-sub').textContent = up ? 'All registered apps can call the API.' : 'Every app not allowed below gets 503 until 07 Dec 2026, 23:30. This admin panel is never blocked.';
+        s.querySelector('.badge').style.display = up ? 'none' : '';
+        document.querySelector('.main > .alert').style.display = up ? 'none' : '';
+        document.querySelector('.big-switch input').checked = !up;
+    };
+    apply();
+    document.querySelector('[data-param="state"]').addEventListener('click', () => setTimeout(apply));
+});
+</script>
 </body>
 </html>

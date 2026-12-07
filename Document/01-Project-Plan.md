@@ -49,6 +49,10 @@ Only the columns a shop needs today. Anything optional goes into a `settings` / 
 21. **Staff** — owner, partners, and employees in **departments** (Management, Accounts, Sales counter, Warehouse — editable, the owner can add more); each department = areas × level + money data (see Access below). One person can work in several businesses and for several clients, and signs in with **business code + email + password**; the code is system-generated.
 22. **Hold / park bill** — at a busy counter the cashier parks the current bill (F6) as a draft — customer and items kept, optional label like "Token 7" — serves the next customer, and resumes it later (F7, from any counter of that business). No order number and no stock movement until confirm; prices and stock are re-checked on resume.
 23. **Delivery charge** — every order is **self pickup, ₹0** by default; choosing *Home delivery* needs a delivery address and adds a shipping charge (prefilled from the business default — fixed ₹ and "free above ₹X" — and editable on the order). It prints on the invoice as its own line with GST at the main item's rate, counts in the grand total, and is logged in the order timeline (`delivery_changed`).
+24. **Financial year** — each client picks the month its year starts (default **1 April – 31 March**, as Indian GST law expects); invoice / order / credit-note / purchase numbers restart and "This FY" reports follow it. Locked once the first numbered document exists, so numbering never breaks mid-year.
+25. **Username** — every client and employee gets a username at sign-up, suggested from their name (`rakesh.sharma`), which they can change; they sign in with email **or** username (employees add the business code). Emails and usernames are always saved in lowercase and checked (format, unique, reserved names; email verified by code or link).
+26. **Client referral (no commission)** — every user has a system-generated referral code and an invite link (`/signup?ref=CODE`); the sign-up form fills the code in from the link or takes it typed. It only records who referred whom; a referral programme with rewards can be designed later.
+27. **Business logo & platform copyright** — each business uploads its logo next to its name (app header, invoices, emails). The copyright line ("© 2026 <SaaS company>. All rights reserved.") always names the software company, set by the super admin in System config → Brand; clients cannot edit or remove it.
 
 ### How real cost, margin and profit are calculated
 | Term | Formula |
@@ -61,7 +65,7 @@ Only the columns a shop needs today. Anything optional goes into a `settings` / 
 | Net order margin (booked) | `gross margin − orders.commission_total` |
 | Realised order profit | `net order margin × paid_amount ÷ grand_total` (refunds reduce `paid_amount`; a fully paid order realises all of it) |
 | Net profit (period) | `Σ realised order profit − Σ expenses` (returns reverse at their original cost); booked version available as a toggle |
-| Who sees it | Client owner only; employee responses never include cost, margin or profit fields |
+| Who sees it | Owner, partners and employees whose department has money on (Accounts); every other response leaves cost, margin and profit out |
 
 ### Referral & commission (revised 2026-12-07)
 **Referral = record only.** Platform: `users.referral_code` (auto) + `users.referrer_user_id` at sign-up. Shop: a customer's `parties.referred_by_party_id` (another customer or a contact such as a doctor). Nothing is earned automatically; a report shows who brought whom.
@@ -95,15 +99,15 @@ Only the columns a shop needs today. Anything optional goes into a `settings` / 
 ## 3. Subscription & payments
 
 ### Plans (decided: tiers × durations, all customisable by super admin, INR only)
-- **Tiers** (`plans`): Base, Silver, Platinum … each with `max_businesses`, `max_users` and a `features` JSON for any other limit. Super admin can add, rename, disable tiers and change limits.
+- **Tiers** (`plans`): Base, Silver, Platinum … each with `max_users`, `max_warehouses` and a `features` JSON (plans are bought per business, so there is no business limit) for any other limit. Super admin can add, rename, disable tiers and change limits.
 - **One simple `plans` table:** each row = tier + duration (1, 3, 6, 12, 24, 48 months) + price + strike price, with `max_users`, `max_warehouses`, `features`. Bought **per business**.
 - **Free trial**: 1 month on sign-up, once per client; `SUBSCRIPTION` config sets `trial_days` and which tier's limits apply (`trial_plan_id`).
 
 ### Flow
 1. **Sign-up** → `users` row (email verified first) + one `clients` row. The **first business** gets the 1-month trial `subscriptions` row; `businesses.subscription_ends_at` is updated for a fast check.
-2. **Every request** → `EnsureSubscriptionActive` middleware reads `business:{id}:subscription` from Redis (no DB hit). Expired → login and read-only screens still work, writes return **402** with a "renew" message.
+2. **Every request** → `EnsureSubscriptionActive` middleware reads `business:{id}:subscription` from Redis (no DB hit). Expired → employees are refused for that business ("ask the owner to renew"); the owner keeps read-only screens and the renew page.
 3. **Buy / renew** → client picks plan + gateway → backend creates a gateway order and a `subscription_payments` row (`created`) → frontend opens the Razorpay / PayPal checkout.
-4. **Confirm** → gateway webhook (and the frontend callback, both idempotent) verifies the signature → payment `paid` → new `subscriptions` row starting at `max(now, current ends_at)` so unused days are never lost → update `clients.subscription_ends_at` → clear the Redis key.
+4. **Confirm** → gateway webhook (and the frontend callback, both idempotent) verifies the signature → payment `paid` → new `subscriptions` row starting at `max(now, current ends_at)` so unused days are never lost → update `businesses.subscription_ends_at` → clear the Redis key. Upgrade credit = `amount_paid` × remaining ÷ total days of the current period (trial = 0).
 5. **Reminders** → daily scheduled job emails clients 7 / 3 / 1 days before expiry and marks expired subscriptions.
 
 ### Gateways
@@ -118,7 +122,7 @@ Only the columns a shop needs today. Anything optional goes into a `settings` / 
 ### Request flow
 ```
 Route (routes/api.php → routes/{area}.php)
-  → Middleware: Authenticate → ResolveTenant (client + X-Business-Id) → EnsureSubscriptionActive → CheckRole
+  → Middleware: Authenticate → ResolveTenant (token's bound client + X-Business-Id) → EnsureSubscriptionActive → area check `can(area, level)` in the Request / Service
   → {Module}Request          (one Form Request class per module, rules split per action)
   → {Module}Controller       (thin: validate, call service, respond via ApiResponses trait)
   → {Module}Service          (business logic, DB::transaction, cache invalidation, calls other modules' SERVICES)
@@ -156,7 +160,7 @@ One Controller, one Service, one Request, one Repository (+ Contract) per module
 | Template | admin + client | `templates` (platform defaults + client copies) |
 | Integration | client | `client_integrations` |
 | Dashboard / Report | both | read-only, no own tables |
-| ApplicationLog | both | `z_application_log` |
+| ApplicationLog | both | `application_logs` |
 
 Cross-module rule: a service calls **another module's service**, never its repository (e.g. `PurchaseService::receive()` → `StockService::addMovement()`, `OrderService::confirm()` → `CommissionService::createForOrder()`).
 
@@ -171,7 +175,7 @@ app/
 │   ├── Controllers/API/AuthController.php
 │   ├── Controllers/API/V1/Admin/{Module}Controller.php
 │   ├── Controllers/API/V1/Client/{Module}Controller.php
-│   ├── Middleware/ (Authenticate, ResolveTenant, EnsureSubscriptionActive, CheckRole)
+│   ├── Middleware/ (Authenticate, ResolveTenant, EnsureSubscriptionActive, SecurityHeaders)
 │   ├── Requests/{Module}Request.php
 │   └── Resources/{Module}/…Resource.php
 ├── Models/{Area}/…
@@ -184,8 +188,8 @@ routes/api.php → admin.php, client.php, webhooks.php
 
 ### Multi-tenancy
 - Single MySQL database, row-level isolation via `client_id` + `business_id`.
-- `ResolveTenant` middleware: reads `X-Business-Id`, checks it against the user's allowed businesses (`user:{id}:businesses` in Redis), stores `TenantContext` (client_id, business_id, role).
-- `BelongsToTenant` trait adds a global scope on tenant models and auto-fills `client_id`, `business_id`, `created_by` on create. Super admin bypasses the scope.
+- `ResolveTenant` middleware: the client is the token's `oauth_access_tokens.bound_client_id` (NULL = owner mode of the user's own client); `X-Business-Id` must be a business of that client the person works in (`user:{id}:client:{client_id}:access` in Redis); stores `TenantContext` (client_id, business_id, access map, canSeeMoney).
+- `BelongsToTenant` trait adds a global scope on tenant models and auto-fills `client_id`, `business_id`, `created_by` on create. The scope **fails closed**: no tenant context → exception; super-admin code calls `withoutTenant()` explicitly; queued jobs carry client_id, business ids and canSeeMoney.
 - Client owner → all businesses of the client; employee → only rows in `business_users`.
 
 ### API response format
@@ -197,7 +201,7 @@ Same `ApiResponses` trait as V3: `{ message, data, meta? }`, errors `{ message, 
 | `systemConfig:{KEY}` | a `system_configs` row | 24h; cleared by `SystemConfig::setValue()` |
 | `plans:active` | active plans list | 24h; cleared on plan save |
 | `business:{id}:subscription` | `ends_at`, status, plan limits | until `ends_at` (max 24h); cleared on payment/renewal |
-| `user:{id}:businesses` | `{business_id: role}` | 24h; cleared on employee/business change |
+| `user:{id}:client:{client_id}:access` | `{business_id: {role, areas, money}}` | 24h; a per-client version key is bumped on any department / business_users / business change, so edits apply on the next request |
 | `business:{id}:settings` | business row + settings JSON | 24h; cleared on business save |
 | `business:{id}:categories` | product category dropdown | 24h; cleared on category save |
 | `business:{id}:low_stock_count` | dashboard badge | cleared on any stock movement |
@@ -246,22 +250,26 @@ Target: a normal business request = **1–2 DB queries** (the module's own query
 | 14 | Commission reversal | Order cancelled after the commission was paid → commission cancelled, amount owed back by the referrer (`parties.balance_amount`) |
 | 15 | Commission basis (2026-12-07) | Order amount (excl. tax) or order profit (amount − real cost), per referrer, default in business settings; frozen on the commission row |
 | 16 | Customer addresses | `party_addresses`, many per customer / supplier, one default; the order copies the chosen ones into `party_info` |
-| 17 | Credit notes | Own table, used as a payment method on orders (part use, optional expiry); sources: return, manual, referral |
+| 17 | Credit notes | Own table, used as a payment method on orders (part use, optional expiry); sources: return, manual (an exchange = a return credit note applied at once) |
 | 18 | Templates | All document / email / SMS / push content in `templates`; platform defaults by the super admin with preview; client copies |
 | 19 | Client credentials | `client_integrations`, encrypted; platform secrets stay in `.env` |
 | 20 | Currency | `clients.currency_code`, INR for every client today |
 | 21 | Customers per business | Unique mobile per business (a client with two shops has the customer once per shop) |
 | 22 | Referral / commission (revises 6 + 15) | Referral recorded only (`parties.referred_by_party_id`); commission typed per order (who + amount), internal, money viewers only |
 | 23 | Returns | Return = order (`order_type = return`) with `return_status` + `refund_method` (cash / bank / credit_note / exchange); supplier returns on `purchases` |
-| 24 | Profit shown | Realised (collected) by default, booked as a toggle; owner only |
+| 24 | Profit shown | Realised (collected) by default, booked as a toggle; money viewers only (owner, partners, money-on departments) |
 | 25 | Barcode | Unique per business; generated EAN-13 `2…` when missing; labels as browser SVG print |
 | 26 | Employee login | Business code + email + password; token bound to that client |
 | 27 | Sensitive data | Cost, margin, profit, commission, vendor money, expenses = owner + partners + employees whose access has money on (Accounts); the API drops these fields for everyone else |
 | 28 | Held bills | Draft order without number or stock effect; `hold_label`; F6 hold / F7 resume; shared across counters |
 | 29 | Access | Owner (account); partner (owner-level per business, minus billing / partners / deleting / keys); employee = department (`departments.permissions`: areas × none / view / edit / approve + money) + personal changes; 4 departments seeded per client, editable |
 | 33 | Delivery charge | `orders.delivery_method` pickup (default, ₹0) / delivery; `shipping_charge` prefilled from the business default (charge, free above ₹X), editable per order; GST at the main item rate; not in product margin; refunded on return only if ticked |
+| 34 | Financial year | Per client, `clients.fy_start_month` (default 1 April – 31 March); used for document numbers, reports and "This FY"; editable only before the first numbered document, later only by the super admin from the next FY start |
+| 35 | Username | Every person gets `users.username` at sign-up (suggested from the name, editable, unique, lowercase); sign-in with email or username (employees: business code + either); emails and usernames always lowercase via one trait + DB CHECK |
+| 36 | Client referral | Every user gets a system-generated 10-char `referral_code` (UniqueCode trait: random, no 0/O/1/I/L, never reused or changed); a new client types it or it is auto-filled from `signup?ref=CODE`; only `users.referrer_user_id` is recorded (once, never rewritten); valid / not-found only, the referrer's name is never shown; **no commission or reward** — a referral programme is a later, separate feature |
+| 37 | Branding | Client: business name + logo (`businesses.logo_path`); copyright always the SaaS company's, from `APP_SETTINGS.brand` (admin → System config → Brand), shown in every app footer, email and document, never editable by a client |
 | 30 | Business code | System-generated on create (6 chars, no 0/O/1/I/L), never typed, edited or reused; not a secret — the password is |
-| 31 | Order audit | Every order action → `z_application_log` (module order), insert-only, shown as the order timeline |
+| 31 | Order audit | Every order action → `application_logs` (module order), insert-only, shown as the order timeline |
 | 32 | Security / speed / cost | §7 "Security review", "Speed & cost budgets", "Easy for non-technical owners" are build rules: a change that breaks one is not merged |
 
 Schema audited and approved 2026-12-02 (fixes: one client per user, one commission per order, client GSTIN + billing address, HSN / unit snapshot on order lines).
@@ -269,7 +277,7 @@ Schema audited and approved 2026-12-02 (fixes: one client per user, one commissi
 ### Build order
 1. **DB architecture** — done (all tables migrated, 2026-12-02).
 1a. **Page designs** — done 2026-12-07 (`Document/design/`, client + admin, light / dark, URL state); review, then build from them.
-2. **Super admin** — Blade + Bootstrap web panel at `/admin` (session guard `admin`, separate `admins` table, created with `php artisan admin:create`): system config, apps (OAuth clients), maintenance, plans & prices, clients, cache control. Login/logout done 2026-12-02; system config, cron jobs, queue jobs done 2026-12-02; apps (OAuth) + maintenance done 2026-12-07. Next: plans & prices, templates (defaults + preview), clients, subscriptions, cache control.
+2. **Super admin** — admin **API** (`/api/v1/admin`, Passport app with provider `admins`); the Blade + Bootstrap panel at `/admin` is a temporary frontend until the React admin (session guard `admin`, separate `admins` table, created with `php artisan admin:create`): system config, apps (OAuth clients), maintenance, plans & prices, clients, cache control. Login/logout done 2026-12-02; system config, cron jobs, queue jobs done 2026-12-02; apps (OAuth) + maintenance done 2026-12-07. Next: plans & prices, templates (defaults + preview), clients, subscriptions, cache control.
 3. **Client portal** (REST, `/api/v1/client`, verified email required) — sign-up + trial, businesses, employees, catalogue, stock, purchases, sales, invoices, expenses, commissions.
 4. **Employee portal** (REST, `/api/v1/employee`, verified email required) — the client's businesses an employee is assigned to, with their department's access.
 
@@ -355,7 +363,7 @@ Fixed roles are too rigid for a shop (an accountant is neither a manager nor a c
 - The owner can also do every employee task (sell, receive goods …) — the owner is never listed in `business_users`.
 
 ### Employee sign-in and the business code
-- **Owner:** email + password (or OTP / Google), no code. **Employee:** business code + email + password; the code resolves the client, the access token is bound to that client, and `ResolveTenant` refuses any business outside it. One person = one login, any number of employers, never two employers' data in one session.
+- **Owner:** email + password (or OTP / Google), no code. **Employee:** business code + email or username + password; the code resolves the client, the access token is bound to that client, and `ResolveTenant` refuses any business outside it. One person = one login, any number of employers, never two employers' data in one session.
 - **The code is system-generated** when a business is created: 6 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no 0/O/1/I/L, so it is easy to read out), random — not a sequence, so it gives away nothing about other businesses — checked against the unique index and regenerated on a clash. Nobody types or edits it; it stays the same for the life of the business and is never given to another business, even after deletion. Shown to the owner (copy / share button) on the business and staff pages.
 - **Any business code of the same client works** (an employee in two shops of one client may type either); the session then shows every business of that client the person works in, and nothing else.
 
@@ -373,7 +381,7 @@ Fixed roles are too rigid for a shop (an accountant is neither a manager nor a c
 | Shared counter computer | Short-lived tokens (15 min, refresh on activity, `SESSION_LIFETIME` idle logout); later a cashier PIN to switch person without a full sign-in. |
 
 ### Order audit log (timeline)
-Every order action is one insert-only `z_application_log` row: `module_name = order`, `client_id`, `business_id`, `record_id` = order id, `action`, `changed_values` (old → new, money fields only for money viewers), `created_by`, IP. Written in the same `DB::transaction` as the change, so a change without its log row cannot exist.
+Every order action is one insert-only `application_logs` row: `module_name = order`, `client_id`, `business_id`, `record_id` = order id, `action`, `changed_values` (old → new, money fields only for money viewers), `created_by`, IP. Written in the same `DB::transaction` as the change, so a change without its log row cannot exist.
 
 Actions: `created` · `held` · `resumed` · `item_added` / `item_removed` / `quantity_changed` / `price_changed` · `discount_changed` (with approver when over the limit) · `customer_changed` / `address_changed` / `delivery_changed` · `confirmed` (order_no) · `payment_added` / `payment_reversed` · `link_sent` / `link_paid` · `invoice_printed` / `invoice_sent` · `return_requested` / `return_approved` / `return_received` / `refunded` / `return_rejected` · `exchanged` · `cancelled` (reason) · `commission_set` / `commission_changed` / `commission_paid` (money viewers only).
 
@@ -402,6 +410,58 @@ Shown as the **Timeline** tab on the order page (who, when, what changed, newest
 | Secrets and backups | Platform secrets in `.env` only; client keys encrypted with the app key; encrypted daily DB backups to a private S3 bucket (block public access, lifecycle); HTTPS + HSTS, secure cookies, strict CORS to the Vue origin. |
 | Dependencies | `composer audit` and `npm audit` must be 0 before every deploy; Dependabot / weekly check. |
 | Headers | CSP, X-Frame-Options DENY, nosniff, Referrer-Policy on every response. |
+
+### Security audit (2026-12-07) — independent review, every finding closed
+Four independent reviews (access & tenancy, money & transactions, content / files / infrastructure, existing code) found 46 gaps; each is closed by a rule below (built into the schema now, or a build rule a module must follow — its feature test proves it).
+
+**Sign-in & tokens**
+- Tokens only from `/api/v1/auth/login` (business code / owner mode, lockout, `is_active`, verified); the Passport password grant stays **off**, `/oauth/token` is throttled and serves refresh only through our `/auth/refresh`, which copies `bound_client_id`. *(fixed in code)*
+- One failure counter per resolved user + IP shared by password, OTP, Google and username/email paths; progressive delay instead of a hard per-email lock; generic answers everywhere. *(admin panel fixed in code; same pattern for users)*
+- OTP / Google sign in to owner mode only unless a business code is given; "if it exists, a code was sent"; sign-in by email or username, never mobile (phones are not unique).
+- One `revokeTokens(user, ?client)` revokes access **and** refresh tokens; called on removal, disable in a business, password change / reset, email change (re-verify), ownership transfer, business switched off, client suspended. `ResolveTenant` also checks those flags from the cached access map.
+- Google sign-in requires `email_verified`. *(fixed in code)*
+
+**Tenant isolation & access**
+- Every id in a request **body** (credit_note_id, party / address ids, product / batch ids, department_id, reference_id …) is validated with one scoped-exists helper in the base Request (`business_id` / `client_id` of the context), never plain `exists:`.
+- Departments are edited by the **owner only**; a Staff-edit employee manages only people whose access is within theirs, in businesses where they hold Staff = edit, never themselves, never `role` or partners.
+- `business_users.status` (invited / active / disabled) — disabling affects that business only; the client API never writes `users.*`. Invites stay pending until the person accepts while signed in; until then only the typed email is shown (no name, phone, last-active).
+- The owner can never be added as an employee of their own client.
+- "All businesses" aggregates include only businesses where the area and money access hold; client-level expenses (`business_id` NULL, salaries) are owner-only.
+- Without money: payments lists show `received` only; party balance shown only for customer-only parties; commission never on the sale screen (money viewers set it).
+- Notifications / bell filtered by the token's client; device tokens dropped on removal; money events only to money viewers.
+
+**Money & documents**
+- Payment-link webhook URL carries `client_integration_id`; signature checked with that integration's secret; link found only inside that client; under a lock: amount = link amount, INR, status `created`, not expired; more than the order's due is refused.
+- Payments: order row locked, amount ≤ `grand_total − paid_amount`, `paid_amount` recomputed by SUM in the same transaction; DB CHECKs `amount > 0`, `paid_amount ≤ grand_total`; insert-only — a reversal is a new row (`reversed_payment_id`, Approve on Payments) that moves the commission back to pending. *(schema done)*
+- Credit notes: same business **and** same customer, `expires_on ≥ today` (checked by date), DB CHECK `used_amount ≤ amount`; an exchange is a return credit note applied at once. *(schema done)*
+- Returns: `order_items.parent_order_item_id`; parent sale locked; returned qty ≤ sold qty; refund priced from the original line's net price; cash refund ≤ paid; a refund lowers realised profit of the original sale, never counted twice. *(schema done)*
+- Invoices: one per order per type (unique), `status` issued / cancelled; a confirmed order is never edited — corrections are returns / credit notes. *(schema done)*
+- Numbering: `financial_year` + `sequence_no` on orders, invoices, credit notes, purchases; next = max(sequence_no) + 1 under a lock on the `businesses` row, retry once on a unique error; document date set by the server (Asia/Kolkata), backdating needs Approve. *(schema done)*
+- `idempotency_key` (UUID per bill / payment from the app) unique per business on orders and payments — retries and offline sync never double a bill. *(schema done)*
+- Discount limit in `businesses.settings`; any price below the product price and any delivery charge below the default counts as discount; the approver re-enters their PIN / password on the server.
+- Stock: `stocks` / `product_batches` rows locked in product-id order, or a conditional `quantity >= ?` update.
+- Commission editable only while `pending`; paid only when `payable` and equal to `commission_amount`; back to `pending` when the order drops below fully paid.
+- Subscriptions: unique `subscription_payment_id` and `gateway_payment_id` (one payment → one period). *(schema done)*
+- GST split (CGST + SGST vs IGST) from the snapshot state codes at print; delivery-charge GST at the rate of the highest-value line, decided by the server.
+
+**Content, files, outbound calls**
+- Templates use a placeholder-only renderer (`{{key}}` from a fixed list, `@if(key)`, `@items`) — never Blade / eval; a template containing `@php` is rejected (test). HTML cleaned by `symfony/html-sanitizer` (no `url()`, no `position`); copyright appended after cleaning; previews in a sandboxed iframe; URL placeholders only in `href`; system events (OTP, verify, reset) platform-only.
+- PDFs: dompdf with remote loading, PHP and JS off, chroot to an empty folder; logo and UPI QR as server-made data URIs.
+- Client hosts (SMTP / SMS / webhooks): resolve once, refuse private / loopback / link-local / 169.254.169.254, connect to the pinned IP, SMTP ports 25/465/587/2525 only, HTTPS only, no redirects, short timeouts, generic test errors; EC2 IMDSv2 hop limit 1. FCM token URL fixed. *(FCM + redirects fixed in code)*
+- Client credentials encrypted with a separate `INTEGRATIONS_KEY` (rotation command with previous keys), masked, never logged.
+- Platform SMS +91 only, per-IP and global daily caps with alert; phone OTP only after email is verified; the `log` SMS provider never works in production. *(log provider fixed in code)*
+- Logo: PNG / JPG / WebP ≤ 1 MB and ≤ 4000 px before decoding, re-encoded in a job; imports ≤ 5 MB / 10k rows, queued; exports need Approve, are audited, expire in 24 h; CSV text cells starting with `= + - @ tab CR` prefixed with `'`.
+- Barcodes validated `^[0-9A-Za-z-]{6,32}$`; the Vue app renders scanned / typed text only as text (never `v-html` / innerHTML); label SVG built with DOM APIs.
+- Invoice links in SMS: random 32-char token route, rate-limited.
+
+**Platform & infrastructure** *(code fixes marked)*
+- Admin command runner is an **allowlist** (the app's own commands + a short list of safe Laravel ones with only their options; `admin:create` / `admin:verify` server-only). *(fixed in code)*
+- Every dangerous admin action re-asks the password (cron delete / pause / bulk, job delete / retry). *(fixed in code)*
+- Admin sign-in never reveals whether an email exists; the lock is per email + IP with a looser per-email cap. *(fixed in code)*
+- Security headers on every response (nonce CSP on HTML, X-Frame-Options DENY, nosniff, Referrer-Policy, HSTS on HTTPS); CORS only for `FRONTEND_URLS`; trusted proxy `127.0.0.1` behind nginx with Cloudflare real IP. *(fixed in code)*
+- Only the app's own exceptions choose a 4xx message; vendor errors become a generic 500. *(fixed in code)*
+- Production: `SESSION_SECURE_COOKIE=true`, `LOG_LEVEL=warning`, `zend.exception_ignore_args=On`, DB and Redis on 127.0.0.1 (Redis password, alert on evictions), encrypted backups (`age`) to a private, versioned, Object-Locked bucket the VM can only write to, CI audits (0) and builds, no npm on the server, deploy via SSM (no open port 22). Details: Doc 03 §8.
+- Privacy (DPDP Act 2023): super-admin views mask client customers' data and every admin read of client data is logged; an erasure job redacts a customer's personal data in notifications and audit values (GST-required fields kept); error alerts mask names.
 
 ### Speed & cost budgets (top priority)
 - **Vue app:** first load < 100 KB JS gzip, each page chunk < 30 KB; no UI kit, no chart library (inline SVG); first screen < 1 s on 4G; installable PWA with cached shell; the sale screen works off cached products and queues the bill if the network drops (synced on reconnect).

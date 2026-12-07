@@ -44,7 +44,6 @@ return new class extends Migration
             $table->timestamp('failed_at')->useCurrent();
 
             $table->index(['connection', 'queue', 'failed_at']);
-            $table->index('failed_at'); // admin date filter + housekeeping retention
         });
     }
 

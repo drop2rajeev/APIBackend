@@ -30,9 +30,6 @@ return [
     |
     */
 
-    // On pgsql, string =, !=, IN and LIKE match case-insensitively like MySQL (App\Database\CaseInsensitiveQueryBuilder).
-    'case_insensitive' => true,
-
     'connections' => [
 
         'sqlite' => [
@@ -62,8 +59,6 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
-            // Same zone as the app, as an offset (MySQL needs no tz tables); a DST zone needs config:cache re-run when DST flips.
-            'timezone' => (new DateTime('now', new DateTimeZone(config('app.timezone'))))->format('P'),
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
@@ -100,8 +95,6 @@ return [
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
-            // Postgres accepts the zone name directly.
-            'timezone' => config('app.timezone'),
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
         ],
@@ -156,7 +149,7 @@ return [
 
         'options' => [
             'cluster' => env('REDIS_CLUSTER', 'redis'),
-            'prefix' => env('REDIS_PREFIX', Str::slug((string) env('APP_NAME', 'laravel')) . '-database-'),
+            'prefix' => env('REDIS_PREFIX', Str::slug((string) env('APP_NAME', 'laravel')).'-database-'),
             'persistent' => env('REDIS_PERSISTENT', false),
         ],
 

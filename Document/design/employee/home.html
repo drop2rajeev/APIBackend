@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home · BizDesk</title>
+<link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+    .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 24px; background: linear-gradient(135deg, rgba(124, 92, 255, .18), rgba(34, 211, 238, .08)); }
+    .cta .big { flex: 1; min-width: 260px; position: relative; }
+    .cta .big input { height: 56px; font-size: 18px; padding-left: 46px; border-radius: 14px; }
+    .cta .big svg { position: absolute; left: 16px; top: 19px; color: var(--brand-2); }
+    .cta .btn.lg { height: 56px; font-size: 16px; padding: 0 26px; }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chips .chip { padding: 10px 14px; color: var(--text); }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .tile { display: flex; flex-direction: column; gap: 6px; padding: 18px; min-height: 104px; color: var(--text); }
+    .tile:hover { box-shadow: var(--glow); }
+    .tile .n { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+    .tile .l { color: var(--muted); font-size: 13px; }
+    .list-item .btn { min-height: 38px; }
+    .io { min-width: 42px; justify-content: center; }
+</style>
+</head>
+<body data-app="employee" data-page="home">
+<main class="main">
+    <div class="page-head">
+        <div><h1>Good morning, Priya</h1><div class="sub">Sharma Medicals · Monday, 7 Dec 2026</div></div>
+    </div>
+
+    <!-- Sales counter -->
+    <div data-for="sales">
+        <form class="card cta" action="../client/pos.html" data-keep-form>
+            <div class="big"><i data-i="phone"></i><input name="mobile" inputmode="tel" maxlength="10" placeholder="Customer mobile number…" autocomplete="off" data-key="/"></div>
+            <button class="btn primary lg"><i data-i="zap"></i>Start a sale</button>
+            <a class="btn lg" href="../client/pos.html" style="color:var(--text)">Walk-in, no number</a>
+        </form>
+
+        <div class="card mt">
+            <div class="card-head"><h2><i data-i="clock"></i> Held bills</h2><span class="badge brand">3</span><div class="actions"><a class="btn sm ghost" href="../client/pos.html?modal=held">All held bills <kbd>F7</kbd></a></div></div>
+            <div class="chips">
+                <a class="chip" href="../client/pos.html?resume=7"><b>Token 7</b> · 2 items · ₹64 · 3 min</a>
+                <a class="chip" href="../client/pos.html?resume=8"><b>Blue shirt</b> · Meena J. · ₹1,480 · 11 min</a>
+                <a class="chip" href="../client/pos.html?resume=9"><b>Suresh Electricals</b> · ₹14,800 · <span class="down">42 min</span></a>
+            </div>
+            <div class="t-sub mt-s">Held bills are shared by every counter; tap one to carry on. Stock is not held for them.</div>
+        </div>
+
+        <div class="grid g3 mt">
+            <div class="card kpi"><div class="label">My sales today</div><div class="value">23 bills</div><div class="delta">₹18,420 at selling price</div></div>
+            <div class="card kpi"><div class="label">Payments I took</div><div class="value">₹16,900</div><div class="delta">Cash ₹9,200 · UPI ₹7,700</div></div>
+            <div class="card kpi"><div class="label">Still to collect</div><div class="value">₹1,520</div><div class="delta down">2 bills on credit today</div></div>
+        </div>
+
+        <div class="grid g2 mt">
+            <div class="card">
+                <div class="card-head"><h2><i data-i="users"></i> Recent customers</h2><div class="actions"><a class="btn sm ghost" href="../client/customers.html">All</a></div></div>
+                <div class="list">
+                    <div class="list-item"><span class="avatar">AV</span><div class="grow"><div class="t-main">Anita Verma</div><div class="t-sub">98•••••210 · 10 min ago · ₹1,250</div></div><a class="btn sm" href="../client/pos.html?mobile=9876543210"><i data-i="zap"></i>Sell again</a></div>
+                    <div class="list-item"><span class="avatar">MJ</span><div class="grow"><div class="t-main">Meena Joshi</div><div class="t-sub">99•••••118 · 40 min ago · ₹2,115 due</div></div><a class="btn sm" href="../client/pos.html?mobile=9928811118"><i data-i="zap"></i>Sell again</a></div>
+                    <div class="list-item"><span class="avatar">RK</span><div class="grow"><div class="t-main">Ramesh Kumar</div><div class="t-sub">94•••••771 · 1 h ago · ₹340</div></div><a class="btn sm" href="../client/pos.html?mobile=9414477771"><i data-i="zap"></i>Sell again</a></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-head"><h2><i data-i="alert"></i> Running low</h2><span class="muted">tell the manager</span></div>
+                <div class="list">
+                    <div class="list-item"><div class="grow"><div class="t-main">Paracetamol 500mg (10s)</div><div class="t-sub">Shop counter</div></div><span class="badge bad">4 left</span></div>
+                    <div class="list-item"><div class="grow"><div class="t-main">Dolo 650</div><div class="t-sub">Shop counter</div></div><span class="badge warn">9 left</span></div>
+                    <div class="list-item"><div class="grow"><div class="t-main">ORS sachet</div><div class="t-sub">Shop counter</div></div><span class="badge bad io">Out</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Warehouse -->
+    <div data-for="warehouse">
+        <div class="tiles">
+            <a class="card tile" href="../client/purchases.html?tab=new"><i data-i="truck"></i><span class="n">3</span><span class="l">Deliveries to receive</span></a>
+            <a class="card tile" href="../client/stock.html?tab=low"><i data-i="alert"></i><span class="n down">12</span><span class="l">Low stock to reorder</span></a>
+            <a class="card tile" href="../client/stock.html?tab=count"><i data-i="check"></i><span class="n">2</span><span class="l">Stock counts due</span></a>
+            <a class="card tile" href="../client/stock.html?state=expiring"><i data-i="clock"></i><span class="n">5</span><span class="l">Batches expiring in 30 days</span></a>
+            <a class="card tile" href="../client/barcode-labels.html"><i data-i="tag"></i><span class="n">18</span><span class="l">Products need labels</span></a>
+        </div>
+
+        <div class="grid g2 mt">
+            <div class="card">
+                <div class="card-head"><h2><i data-i="truck"></i> Goods to receive</h2><div class="actions"><a class="btn sm ghost" href="../client/purchases.html">All purchases</a></div></div>
+                <div class="list">
+                    <div class="list-item"><div class="grow"><div class="t-main">Cipla Distributors</div><div class="t-sub">PO-0312 · 14 products · 420 units · due today</div></div><a class="btn primary" href="../client/purchases.html?tab=new&amp;po=312"><i data-i="download"></i>Receive</a></div>
+                    <div class="list-item"><div class="grow"><div class="t-main">Mankind Pharma</div><div class="t-sub">PO-0309 · 6 products · 180 units · due tomorrow</div></div><a class="btn" href="../client/purchases.html?tab=new&amp;po=309"><i data-i="download"></i>Receive</a></div>
+                    <div class="list-item"><div class="grow"><div class="t-main">Local supplier (no PO)</div><div class="t-sub">Scan items as they arrive</div></div><a class="btn" href="../client/purchases.html?tab=new"><i data-i="plus"></i>New receipt</a></div>
+                </div>
+                <div class="t-sub mt-s">You record quantities, batches and expiry; the accounts team adds the rates.</div>
+            </div>
+            <div class="card">
+                <div class="card-head"><h2><i data-i="alert"></i> Reorder list</h2><div class="actions"><a class="btn sm ghost" href="../client/stock.html?tab=low">All 12</a></div></div>
+                <div class="list">
+                    <div class="list-item"><div class="grow"><div class="t-main">Paracetamol 500mg (10s)</div><div class="t-sub">Main godown · reorder at 20</div></div><span class="badge bad">4 left</span></div>
+                    <div class="list-item"><div class="grow"><div class="t-main">Cough syrup 100ml</div><div class="t-sub">Main godown · reorder at 15</div></div><span class="badge warn">8 left</span></div>
+                    <div class="list-item"><div class="grow"><div class="t-main">ORS sachet</div><div class="t-sub">Shop counter · reorder at 30</div></div><span class="badge bad io">Out</span></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-head"><h2><i data-i="check"></i> Stock counts due</h2></div>
+                <div class="list">
+                    <div class="list-item"><div class="grow"><div class="t-main">Shelf A · tablets</div><div class="t-sub">Weekly · last done 30 Nov</div></div><a class="btn" href="../client/stock.html?tab=count">Start count</a></div>
+                    <div class="list-item"><div class="grow"><div class="t-main">Cold storage</div><div class="t-sub">Monthly · due today</div></div><a class="btn" href="../client/stock.html?tab=count">Start count</a></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-head"><h2><i data-i="clock"></i> Expiring batches</h2><div class="actions"><a class="btn sm" href="../client/barcode-labels.html"><i data-i="tag"></i>Print labels</a></div></div>
+                <div class="list">
+                    <div class="list-item"><div class="grow"><div class="t-main">Amoxicillin 250 · batch AX2291</div><div class="t-sub">Main godown · 36 units</div></div><span class="badge bad">12 Dec</span></div>
+                    <div class="list-item"><div class="grow"><div class="t-main">Vitamin C 500 · batch VC0817</div><div class="t-sub">Shop counter · 20 units</div></div><span class="badge warn">28 Dec</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Accounts (money on) -->
+    <div data-for="accounts">
+        <div class="tiles">
+            <a class="card tile" href="../client/reports.html?tab=dues"><i data-i="users"></i><span class="n">₹31,200</span><span class="l">Customers owe (6 due today)</span></a>
+            <a class="card tile" href="../client/vendors.html?dues=today"><i data-i="truck"></i><span class="n down">₹48,500</span><span class="l">To pay vendors (2 due today)</span></a>
+            <a class="card tile" href="../client/payments.html"><i data-i="wallet"></i><span class="n">4</span><span class="l">Payments to record</span></a>
+            <a class="card tile" href="approvals.html?type=expense"><i data-i="card"></i><span class="n">3</span><span class="l">Expenses to approve</span></a>
+        </div>
+
+        <div class="grid g2 mt">
+            <div class="card">
+                <div class="card-head"><h2>Due today</h2></div>
+                <div class="list">
+                    <div class="list-item"><span class="badge ok io">In</span><div class="grow"><div class="t-main">Suresh Electricals</div><div class="t-sub">ORD/2026-27/2039 · 30-day credit ends today</div></div><b class="num">₹14,800</b><a class="btn sm" href="../client/payment-links.html"><i data-i="link"></i>Send link</a></div>
+                    <div class="list-item"><span class="badge ok io">In</span><div class="grow"><div class="t-main">Meena Joshi</div><div class="t-sub">ORD/2026-27/2038</div></div><b class="num">₹2,115</b><a class="btn sm" href="../client/payment-links.html"><i data-i="link"></i>Send link</a></div>
+                    <div class="list-item"><span class="badge bad io">Out</span><div class="grow"><div class="t-main">Cipla Distributors</div><div class="t-sub">Bill CD/8812 · 45 days</div></div><b class="num">₹32,000</b><a class="btn sm" href="../client/vendor.html?tab=payments"><i data-i="rupee"></i>Pay</a></div>
+                    <div class="list-item"><span class="badge bad io">Out</span><div class="grow"><div class="t-main">Shree Packaging</div><div class="t-sub">Bill SP/221</div></div><b class="num">₹16,500</b><a class="btn sm" href="../client/vendor.html?tab=payments"><i data-i="rupee"></i>Pay</a></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-head"><h2>Cash today</h2><span class="owner-mark"><i data-i="lock"></i>Money</span></div>
+                <dl class="dl">
+                    <dt>Opening cash</dt><dd>₹5,000</dd><dt>Cash sales</dt><dd class="up">+₹21,400</dd><dt>Refunds</dt><dd class="down">−₹600</dd>
+                    <dt>Expenses paid</dt><dd class="down">−₹1,850</dd><dt>Paid to vendors</dt><dd class="down">−₹12,000</dd><dt>Deposited to bank</dt><dd class="down">−₹8,000</dd>
+                    <dt><b>Cash in drawer</b></dt><dd><b>₹3,950</b></dd>
+                </dl>
+                <div class="row mt"><a class="btn" href="../client/payments.html"><i data-i="plus"></i>Record payment</a><a class="btn ghost" href="../client/reports.html?tab=pnl">Profit &amp; loss</a></div>
+            </div>
+            <div class="card">
+                <div class="card-head"><h2>Payments to record</h2><div class="actions"><a class="btn sm ghost" href="../client/payments.html">All</a></div></div>
+                <div class="list">
+                    <div class="list-item"><div class="grow"><div class="t-main">UPI ₹2,400 · ref 4410…921</div><div class="t-sub">Bank statement · not matched to a bill</div></div><a class="btn sm" href="../client/payments.html">Match</a></div>
+                    <div class="list-item"><div class="grow"><div class="t-main">Cheque ₹9,000 · Suresh Electricals</div><div class="t-sub">Received at counter · not deposited</div></div><a class="btn sm" href="../client/payments.html">Record</a></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-head"><h2>Expenses waiting for you</h2><div class="actions"><a class="btn sm ghost" href="approvals.html?type=expense">Open approvals</a></div></div>
+                <div class="list">
+                    <div class="list-item"><div class="grow"><div class="t-main">Electricity bill · ₹4,320</div><div class="t-sub">Added by Arjun · today 10:12</div></div><span class="badge warn">Waiting</span></div>
+                    <div class="list-item"><div class="grow"><div class="t-main">Delivery fuel · ₹650</div><div class="t-sub">Added by Neha · yesterday</div></div><span class="badge warn">Waiting</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Management -->
+    <div data-for="management">
+        <div class="tiles">
+            <a class="card tile" href="approvals.html"><i data-i="check"></i><span class="n">5</span><span class="l">Waiting for your OK</span></a>
+            <a class="card tile" href="../client/orders.html"><i data-i="receipt"></i><span class="n">₹48,320</span><span class="l">Sales today · 37 bills</span></a>
+            <a class="card tile" href="approvals.html?type=return"><i data-i="refresh"></i><span class="n">2</span><span class="l">Returns to approve</span></a>
+            <a class="card tile" href="approvals.html?type=discount"><i data-i="percent"></i><span class="n">2</span><span class="l">Discount requests</span></a>
+            <a class="card tile" href="../client/stock.html?tab=low"><i data-i="alert"></i><span class="n down">4</span><span class="l">Low stock</span></a>
+        </div>
+
+        <div class="grid g-side mt">
+            <div class="card">
+                <div class="card-head"><h2><i data-i="check"></i> Waiting for you</h2><div class="actions"><a class="btn sm ghost" href="approvals.html">Open approvals <i data-i="arrow"></i></a></div></div>
+                <div class="list">
+                    <div class="list-item"><span class="badge warn">Discount</span><div class="grow"><div class="t-main">18% off on ₹2,600 bill (limit 10%)</div><div class="t-sub">Neha · Shop counter · 4 min ago</div></div><a class="btn sm primary" href="approvals.html?type=discount">Review</a></div>
+                    <div class="list-item"><span class="badge info">Return</span><div class="grow"><div class="t-main">R-121 · Anita Verma · 2 items · ₹420</div><div class="t-sub">Neha · 25 min ago</div></div><a class="btn sm" href="approvals.html?type=return">Review</a></div>
+                    <div class="list-item"><span class="badge">Stock</span><div class="grow"><div class="t-main">−6 Dolo 650 · damaged</div><div class="t-sub">Arjun · Main godown · 1 h ago</div></div><a class="btn sm" href="approvals.html?type=stock">Review</a></div>
+                    <div class="list-item"><span class="badge bad">Cancel</span><div class="grow"><div class="t-main">ORD/2026-27/2036 · customer changed mind</div><div class="t-sub">Kavita · 2 h ago</div></div><a class="btn sm" href="approvals.html?type=cancel">Review</a></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-head"><h2>Today by counter</h2></div>
+                <div class="list">
+                    <div class="list-item"><div class="grow"><div class="t-main">Shop counter</div><div class="bar mt-s"><i style="width:72%"></i></div></div><span class="num">₹34,900</span></div>
+                    <div class="list-item"><div class="grow"><div class="t-main">Counter 2</div><div class="bar mt-s"><i style="width:28%"></i></div></div><span class="num">₹13,420</span></div>
+                </div>
+                <div class="card-head mt"><h2>Held bills at day end</h2><span class="badge warn">1</span></div>
+                <div class="t-sub">Suresh Electricals · ₹14,800 · held 42 min by Amit — <a href="approvals.html?type=held">discard or keep</a></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="design-note"><b>Design note.</b> Employee home, one route for every department: <code>GET /api/v1/employee/home</code> returns only the blocks the person’s access opens (Sales ≥ edit → start sale, held bills, my sales; Stock / Purchases → receive, reorder, counts, expiry, labels; Payments / Expenses approve + money → dues, cash, expenses; any Approve → approvals inbox). Amounts on Sales counter / Warehouse / Management are selling prices or quantities only; cash summary, vendor dues and P&amp;L appear only with “Can see money” (Accounts). Every tile is a big touch target that opens the shared work screen with the right tab or filter. Preview the four departments with the top-bar switch (<code>?dept=sales|warehouse|accounts|management</code>); in the app the department comes from the access of the chosen business.</div>
+</main>
+</body>
+</html>

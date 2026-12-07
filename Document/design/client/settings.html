@@ -46,13 +46,20 @@
                 <div class="row mb"><span class="avatar" style="width:64px;height:64px;font-size:22px">RS</span><button class="btn sm"><i data-i="upload"></i>Change photo</button><span class="t-sub">square, max 1 MB</span></div>
                 <div class="form-grid">
                     <div class="field"><label>Full name</label><input value="Rakesh Sharma"></div>
-                    <div class="field"><label>Mobile (login)</label><div class="input-group"><span class="addon">+91</span><input value="9414022110"></div><div class="hint">Changing it needs an OTP on the new number</div></div>
+                    <div class="field"><label>Username (login)</label><div class="input-group"><span class="addon">@</span><input class="mono" value="rakesh.sharma" style="text-transform:lowercase"></div><div class="hint">Sign in with this or your email · a–z 0–9 . _ · always saved in small letters</div></div>
+                    <div class="field"><label>Mobile</label><div class="input-group"><span class="addon">+91</span><input value="9414022110"></div><div class="hint">Changing it needs an OTP on the new number</div></div>
                     <div class="field"><label>Email (login)</label><div class="row"><input value="rakesh@sharmagroup.example" style="flex:1"><span class="badge ok"><i data-i="check"></i>Verified</span></div></div>
                     <div class="field"><label>Language</label><select><option>English</option><option>हिन्दी</option></select></div>
                     <div class="field"><label>Default business on login</label><select><option>All businesses</option><option>Sharma Medicals</option><option>Sharma Electricals</option><option>City Tea House</option></select></div>
                     <div class="field"><label>Theme</label><select><option>Follow system</option><option>Light</option><option>Dark</option></select></div>
                 </div>
                 <button class="btn primary">Save profile</button>
+            </div>
+            <div class="card">
+                <div class="card-head"><h2><i data-i="gift"></i> My referral code</h2></div>
+                <div class="row"><span class="mono" style="font-size:20px;letter-spacing:2px">K7M2QXH9PA</span><button class="btn sm" data-copy="K7M2QXH9PA"><i data-i="copy"></i>Copy</button></div>
+                <div class="field mt"><label>Invite link</label><div class="input-group"><input class="mono" value="https://app.bizdesk.example/signup?ref=K7M2QXH9PA" readonly><button class="btn" data-copy="https://app.bizdesk.example/signup?ref=K7M2QXH9PA"><i data-i="copy"></i>Copy</button></div></div>
+                <div class="t-sub mt-s">System-generated, never changes. A new client who signs up with it is recorded as referred by you — 3 so far. No reward is attached today.</div>
             </div>
             <div class="card">
                 <h3>My access</h3>
@@ -80,9 +87,8 @@
                     <div class="field"><label>State</label><select><option>Rajasthan (08)</option></select></div>
                     <div class="field"><label>Contact email</label><input value="accounts@sharmagroup.example"></div>
                     <div class="field"><label>Currency</label><div class="input-group"><input value="INR — Indian Rupee (₹)" readonly><span class="addon"><i data-i="lock"></i></span></div><div class="hint">INR for every client; multi-currency only on the commercial (export) invoice.</div></div>
-                    <div class="field"><label>Financial year starts</label><input value="1 April" readonly></div>
+                    <div class="field"><label>Financial year</label><div class="input-group"><select disabled><option>1 April – 31 March (default)</option><option>1 January – 31 December</option><option>1 July – 30 June</option><option>1 October – 30 September</option></select><span class="addon" title="Locked"><i data-i="lock"></i></span></div><div class="hint">Numbers restart each year (ORD/2026-27/…); “This FY” reports follow it. Locked because numbered documents exist — support can change it from the next year start.</div></div>
                     <div class="field"><label>Time zone</label><input value="Asia/Kolkata (IST)" readonly></div>
-                    <div class="field"><label>Logo</label><div class="row"><span class="brand-mark">S</span><button class="btn sm"><i data-i="upload"></i>Upload</button></div></div>
                 </div>
                 <button class="btn primary">Save company</button>
             </div>

@@ -4,27 +4,149 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Queue jobs · BizDesk Admin</title>
 <link rel="stylesheet" href="../assets/design.css"><script src="../assets/design.js" defer></script>
+<style>
+.out { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--bg-2); border: 1px solid var(--line); font: 12px/1.6 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; }
+textarea.out { width: 100%; min-height: 240px; color: var(--text); }
+.jobs td.mono { word-break: break-all; min-width: 200px; }
+.q { display: flex; justify-content: space-between; gap: 10px; padding: 9px 10px; border-radius: 9px; color: var(--text); }
+.q:hover { background: var(--bg-2); }
+.q.active { background: var(--bg-2); font-weight: 600; }
+.bad-t { color: var(--bad); }
+.modal.wide { width: min(900px, 100%); }
+</style>
 </head>
 <body data-app="admin" data-page="jobs">
 <main class="main">
     <div class="page-head">
-        <div><div class="crumbs">Platform / Queue jobs</div><h1>Queue jobs</h1></div>
-        <div class="actions"><a class="btn primary" href="http://127.0.0.1:8000/admin/jobs">Open live page <i data-i="arrow"></i></a></div>
+        <div><div class="crumbs">Platform / Queue jobs</div><h1>Queue jobs</h1><div class="sub">Database queue: jobs waiting / running in <span class="mono">jobs</span>, failures in <span class="mono">failed_jobs</span>.</div></div>
+        <div class="actions"><a class="btn" href="http://127.0.0.1:8000/admin/jobs">Open live page <i data-i="arrow"></i></a></div>
     </div>
 
-    <div class="card" style="max-width:820px">
-        <div class="card-head"><h2><i data-i="server"></i> Already built in the live admin panel</h2><span class="badge ok"><i data-i="check"></i>Live</span></div>
-        <p class="muted" style="margin-top:0">This page exists in the Blade + Bootstrap panel, so it is not redesigned here. It already uses the same light / dark theme and sidebar.</p>
-        <ul style="padding-left:20px;margin:0;line-height:1.8">
-                <li>Per-queue counts and the live jobs list (job, queue, state waiting / reserved, attempts, queued at); a waiting job can be deleted.</li>
-                <li>Failed jobs filtered by queue, job class and date, with Retry, Delete, Retry all and Delete all (delete all needs the password re-confirmation).</li>
-                <li>Failed-job page shows the exception and payload; the payload can be fixed and retried (same job class, no new PHP classes; password re-confirmation).</li>
-                <li>Every action is written to the audit log (module <code>queue_job</code>).</li>
-        </ul>
-        <div class="row mt"><a class="btn" href="http://127.0.0.1:8000/admin/jobs"><i data-i="globe"></i>http://127.0.0.1:8000/admin/jobs</a></div>
+    <div class="grid g4 mb">
+        <div class="card kpi"><div class="label">Waiting</div><div class="value">23</div><div class="delta">across 4 queues</div></div>
+        <div class="card kpi"><div class="label">Delayed</div><div class="value">5</div><div class="delta">retry backoff / later()</div></div>
+        <div class="card kpi"><div class="label">Running</div><div class="value">3</div><div class="delta">reserved by a worker</div></div>
+        <div class="card kpi"><div class="label">Failed</div><div class="value">7</div><div class="delta down">4 in the last 24 h</div></div>
     </div>
 
-    <div class="design-note"><b>Design note.</b> Exists: GET /admin/jobs → <code>admin.jobs.index</code>, <code>admin.jobs.failed</code>, <code>admin.jobs.failed.show</code> (<code>resources/views/admin/jobs/</code>). Tables <code>jobs</code>, <code>failed_jobs</code> (database queue). Filters (queue, job class, from, to) are in the query string.</div>
+    <div class="tabs" data-tabs="tab">
+        <button data-tab="live"><i data-i="server"></i> Live<span class="count">31</span></button>
+        <button data-tab="failed"><i data-i="alert"></i> Failed<span class="count">7</span></button>
+    </div>
+
+    <section class="pane" data-pane-of="tab" data-pane="live">
+        <div class="grid" style="grid-template-columns:290px minmax(0,1fr)">
+            <div class="card">
+                <h3>Queues</h3>
+                <div class="mt-s" data-param="queue">
+                    <a class="q active" data-value="" href="#"><span>All queues</span><span class="t-sub">31 jobs</span></a>
+                    <a class="q" data-value="critical" href="#"><span class="mono">critical</span><span class="t-sub">0 waiting · 1 running</span></a>
+                    <a class="q" data-value="notifications" href="#"><span class="mono">notifications</span><span class="t-sub">14 waiting · 1 running · 3 delayed</span></a>
+                    <a class="q" data-value="default" href="#"><span class="mono">default</span><span class="t-sub">6 waiting · 0 running · 2 delayed</span></a>
+                    <a class="q" data-value="reports" href="#"><span class="mono">reports</span><span class="t-sub">2 waiting</span></a>
+                    <a class="q" data-value="long" href="#"><span class="mono">long</span><span class="t-sub">1 waiting · 1 running</span></a>
+                </div>
+                <hr>
+                <h3>Worker</h3>
+                <p class="t-sub">Jobs only move while a worker runs (Supervisor on the VM):</p>
+                <pre class="out">php artisan queue:work --queue=critical,notifications,default,reports,long --timeout=3600</pre>
+            </div>
+            <div class="card flush">
+                <div class="card-head"><h2>Jobs on all queues</h2><span class="muted">oldest first</span><div class="actions"><button class="btn sm ghost"><i data-i="refresh"></i>Refresh</button></div></div>
+                <div class="table-wrap"><table class="jobs">
+                    <thead><tr><th>#</th><th>Job</th><th>Queue</th><th>State</th><th class="num">Tries</th><th>Queued</th><th></th></tr></thead>
+                    <tbody>
+                        <tr><td>9812</td><td class="mono">App\Jobs\RunCronCommand</td><td>long</td><td><span class="badge info">running</span></td><td class="num">1</td><td class="nowrap">12 s ago</td><td></td></tr>
+                        <tr><td>9815</td><td class="mono">App\Jobs\SendNotification</td><td>notifications</td><td><span class="badge info">running</span></td><td class="num">1</td><td class="nowrap">4 s ago</td><td></td></tr>
+                        <tr><td>9816</td><td class="mono">App\Jobs\SendNotification</td><td>notifications</td><td><span class="badge warn">waiting</span></td><td class="num">0</td><td class="nowrap">3 s ago</td><td class="num"><button class="btn sm ghost bad-t" title="Delete"><i data-i="trash"></i></button></td></tr>
+                        <tr><td>9817</td><td class="mono">Illuminate\Notifications\<wbr>SendQueuedNotifications</td><td>notifications</td><td><span class="badge warn">waiting</span></td><td class="num">0</td><td class="nowrap">3 s ago</td><td class="num"><button class="btn sm ghost bad-t" title="Delete"><i data-i="trash"></i></button></td></tr>
+                        <tr><td>9790</td><td class="mono">App\Jobs\SendNotification</td><td>notifications</td><td><span class="badge">delayed</span></td><td class="num">2</td><td class="nowrap">2 min ago</td><td class="num"><button class="btn sm ghost bad-t" title="Delete"><i data-i="trash"></i></button></td></tr>
+                        <tr><td>9801</td><td class="mono">App\Jobs\ReportErrorAlert</td><td>default</td><td><span class="badge warn">waiting</span></td><td class="num">0</td><td class="nowrap">1 min ago</td><td class="num"><button class="btn sm ghost bad-t" title="Delete"><i data-i="trash"></i></button></td></tr>
+                        <tr><td>9806</td><td class="mono">App\Jobs\BuildSalesReport</td><td>reports</td><td><span class="badge warn">waiting</span></td><td class="num">0</td><td class="nowrap">48 s ago</td><td class="num"><button class="btn sm ghost bad-t" title="Delete"><i data-i="trash"></i></button></td></tr>
+                    </tbody>
+                </table></div>
+                <div class="pager">Showing 1–7 of 31 · a running job can’t be deleted <button class="btn sm">Next <i data-i="chev"></i></button></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pane" data-pane-of="tab" data-pane="failed">
+        <div class="card flush">
+            <div class="toolbar">
+                <select data-url="queue"><option value="">All queues</option><option>critical</option><option>notifications</option><option>default</option><option>reports</option><option>long</option></select>
+                <div class="grow"><input data-url="job" placeholder="Job class, e.g. SendNotification"></div>
+                <input type="date" data-url="from" title="From"><input type="date" data-url="to" title="To">
+                <button class="btn" data-modal="#confirm-retry-all"><i data-i="refresh"></i>Retry all</button>
+                <button class="btn danger" data-modal="#confirm"><i data-i="trash"></i>Delete all</button>
+            </div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Job</th><th>Queue</th><th>Error</th><th>Failed</th><th></th></tr></thead>
+                <tbody>
+                    <tr><td><a class="mono" href="?tab=failed&amp;modal=failed-job">App\Jobs\SendNotification</a></td><td>notifications</td><td class="bad-t" style="max-width:420px">Twilio: 21608 The number +91 98xxxx1234 is unverified. Trial accounts cannot send messages to unverified numbers.</td><td class="nowrap">14 min ago</td>
+                        <td class="num nowrap"><button class="btn sm primary"><i data-i="refresh"></i>Retry</button> <a class="btn sm ghost" href="?tab=failed&amp;modal=failed-job"><i data-i="eye"></i>View</a> <button class="btn sm ghost bad-t"><i data-i="trash"></i></button></td></tr>
+                    <tr><td><a class="mono" href="?tab=failed&amp;modal=failed-job">App\Jobs\RunCronCommand</a></td><td>long</td><td class="bad-t">SQLSTATE[HY000] [2002] Connection refused (passport:purge)</td><td class="nowrap">10 h ago</td>
+                        <td class="num nowrap"><button class="btn sm primary"><i data-i="refresh"></i>Retry</button> <a class="btn sm ghost" href="?tab=failed&amp;modal=failed-job"><i data-i="eye"></i>View</a> <button class="btn sm ghost bad-t"><i data-i="trash"></i></button></td></tr>
+                    <tr><td><a class="mono" href="?tab=failed&amp;modal=failed-job">Illuminate\Notifications\SendQueuedNotifications</a></td><td>notifications</td><td class="bad-t">Swift_TransportException: Expected response code 250 but got 550 (mailbox unavailable)</td><td class="nowrap">18 h ago</td>
+                        <td class="num nowrap"><button class="btn sm primary"><i data-i="refresh"></i>Retry</button> <a class="btn sm ghost" href="?tab=failed&amp;modal=failed-job"><i data-i="eye"></i>View</a> <button class="btn sm ghost bad-t"><i data-i="trash"></i></button></td></tr>
+                    <tr><td><a class="mono" href="?tab=failed&amp;modal=failed-job">App\Jobs\ReportErrorAlert</a></td><td>default</td><td class="bad-t">cURL error 28: Operation timed out after 5001 ms (Google Chat webhook)</td><td class="nowrap">22 h ago</td>
+                        <td class="num nowrap"><button class="btn sm primary"><i data-i="refresh"></i>Retry</button> <a class="btn sm ghost" href="?tab=failed&amp;modal=failed-job"><i data-i="eye"></i>View</a> <button class="btn sm ghost bad-t"><i data-i="trash"></i></button></td></tr>
+                </tbody>
+            </table></div>
+            <div class="pager">Showing 1–4 of 7 · Retry all pushes the oldest 200 per click <button class="btn sm">Next <i data-i="chev"></i></button></div>
+        </div>
+    </section>
+
+    <!-- Failed job detail -->
+    <div class="modal-back" id="failed-job" hidden><div class="modal wide">
+        <div class="row between mb"><h2>SendNotification</h2><button class="btn sm ghost" data-close><i data-i="x"></i></button></div>
+        <div class="grid" style="grid-template-columns:250px minmax(0,1fr)">
+            <div>
+                <div class="mono mb" style="word-break:break-all">App\Jobs\SendNotification</div>
+                <dl class="dl" style="grid-template-columns:90px 1fr"><dt>Queue</dt><dd>notifications</dd><dt>Connection</dt><dd>database</dd><dt>Attempts</dt><dd>3</dd><dt>Failed at</dt><dd>07 Dec 2026, 13:28:40</dd><dt>UUID</dt><dd class="mono">7e53fc49-2b75…</dd></dl>
+                <button class="btn primary block mt"><i data-i="refresh"></i>Retry as it is</button>
+                <button class="btn block mt-s bad-t"><i data-i="trash"></i>Delete</button>
+            </div>
+            <div>
+                <h3>Exception</h3>
+                <pre class="out">Twilio\Exceptions\RestException: [HTTP 400] Unable to create record: The number +91 98xxxx1234 is unverified. in vendor/twilio/sdk/src/Twilio/Version.php:88
+#0 app/Handlers/SmsHandler.php(61): Twilio\Version-&gt;exception()
+#1 app/Handlers/NotificationHandler.php(142): App\Handlers\SmsHandler-&gt;send()
+#2 app/Jobs/SendNotification.php(38): App\Handlers\NotificationHandler-&gt;deliver()</pre>
+                <h3 class="mt">Payload</h3>
+                <p class="t-sub">Fix the data and retry. The job class cannot change, and the payload may not introduce a PHP class the original did not use. Secrets (OTP, tokens) show masked.</p>
+                <textarea class="out" spellcheck="false">{
+    "uuid": "7e53fc49-2b75-4d8e-ad04-baa615b45343",
+    "displayName": "App\\Jobs\\SendNotification",
+    "job": "Illuminate\\Queue\\CallQueuedHandler@call",
+    "maxTries": 3,
+    "attempts": 3,
+    "data": {
+        "commandName": "App\\Jobs\\SendNotification",
+        "notification_id": 18342,
+        "channel": "sms",
+        "to": "+919812341234",
+        "text": "•••••• is your BizDesk code. Valid 10 min. Do not share. -BIZDSK"
+    }
+}</textarea>
+                <div class="row mt" style="justify-content:flex-end"><button class="btn primary" data-modal="#confirm"><i data-i="send"></i>Retry with this payload</button></div>
+            </div>
+        </div>
+    </div></div>
+
+    <div class="modal-back" id="confirm-retry-all" hidden><div class="modal" style="width:min(440px,100%)">
+        <h2>Retry all 7 failed jobs?</h2>
+        <p class="muted">Each goes back onto its own queue (oldest 200 per click). Written to the audit log.</p>
+        <div class="row mt" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Retry all</button></div>
+    </div></div>
+
+    <div class="modal-back" id="confirm" hidden><div class="modal" style="width:min(440px,100%)">
+        <h2>Confirm your password</h2>
+        <p class="muted">Deleting all failed jobs and retrying with an edited payload need your password if you have not confirmed it in the last 15 minutes.</p>
+        <div class="field"><label>Password</label><div class="eye"><input type="password" value="secret-password" autocomplete="current-password"><button type="button" data-eye><i data-i="eye"></i></button></div></div>
+        <div class="row mt" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Confirm</button></div>
+    </div></div>
+
+    <div class="design-note"><b>Design note.</b> Live routes: GET /admin/jobs → <code>admin.jobs.index</code> (<code>?queue=</code>), DELETE <code>jobs/{id}</code> (waiting / delayed only), GET <code>jobs/failed</code> → <code>admin.jobs.failed</code> (<code>queue</code>, <code>job</code>, <code>from</code>, <code>to</code>), <code>failed/{uuid}</code>, <code>failed/{uuid}/retry</code>, <code>failed/retry-all</code>, <code>failed/{uuid}/retry-edited</code> and <code>failed/flush</code> (both ConfirmAdminPassword), DELETE <code>failed/{uuid}</code>. Tables <code>jobs</code>, <code>failed_jobs</code> via <code>JobMonitorService</code>. Audit module <code>queue_job</code> (retried / retried_edited / retried_all / failed_deleted / flushed_all / waiting_deleted). Live and failed are two pages in the live panel (tabs here); failed detail is a full page there. Old failures are pruned by <code>app:housekeeping</code> (<code>APP_SETTINGS.retention.failed_jobs_days</code>).</div>
 </main>
 </body>
 </html>

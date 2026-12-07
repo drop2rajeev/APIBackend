@@ -6,7 +6,7 @@ description: Use when adding or changing a MySQL table, column, index or migrati
 # Database schema rules (MySQL 8 and PostgreSQL)
 
 ## Structure
-- **One migration file** for the whole application: `database/migrations/2026_12_02_100000_create_application_tables.php`, tables top-down by hierarchy (LEVEL 0 admin → 5 logs). A new table goes in the right level, after the tables it points to — until the schema is live; after that, changes go in a new migration.
+- **One migration file** for the whole database: `database/migrations/0001_01_01_000000_create_database.php` — Laravel framework and Passport tables first, then LEVEL 0 admin → 5 logs, read top to bottom. A new table goes in the right level, after the tables it points to — until the schema is live; after that, changes go in a new migration.
 - Every application table has `created_at`, `updated_at`, `created_by`, `updated_by` (use the file's `$adminAudit` / `$userAudit` closures) and **every column and table has a `->comment()`**.
 - Foreign key columns end with the key they point to (`owner_user_id`, `customer_party_id` …); only `created_by` / `updated_by` are exempt.
 - Clear column names (`quantity`, `date_of_birth`, `reference_id`, `order_type`), never bare `qty`, `type`, `ref_id`.
@@ -40,9 +40,9 @@ Source of truth: `Document/02-Database-Architecture.md`. Update that document in
 | FKs | declared, `restrictOnDelete()` |
 | Indexes | lead with `business_id`; unique document numbers per `business_id` |
 | Snapshots | orders/purchases freeze party + own-business details (incl. addresses) in `party_info` / `business_info` JSON at confirm (V3 `client_info`); documents print from them, never live rows |
-| Emails | never stored with a capital letter. Two layers: (1) **model level** — every model with an `email` (or `recipient`) column has the `Attribute::set` mutator lowercasing + trimming it (see `User`, `Admin`); (2) **DB level** — `DB::statement("ALTER TABLE {t} ADD CONSTRAINT {t}_email_lowercase CHECK (MD5(email) = MD5(LOWER(email)))")` right after the `Schema::create` — MD5 compares bytes, so it works on MySQL's case-insensitive collation and on pgsql that blocks raw SQL / `DB::table()` too. Do not put this in `AppServiceProvider`. Lookups lowercase the input. |
+| Emails & usernames | never stored with a capital letter. Two layers: (1) **model** — `use App\Traits\LowercaseAttributes` + `protected array $lowercase = ['email', …];` (never a per-model mutator); lookups use `Model::lower($input)`; (2) **DB** — the migration's `$lowercase('table', 'email', …)` helper right after the `Schema::create` adds `CHECK (MD5(col) = MD5(LOWER(col)))` (works on MySQL's case-insensitive collation and on pgsql, blocks raw SQL too). |
 | Addresses | client, warehouse and party: address columns in their own table; business: `business_addresses` (billing / delivery, each with contact email + phone) |
-| Ledgers | `stock_movements`, `z_application_log` are append-only (rows never edited) |
+| Ledgers | `stock_movements`, `application_logs` are append-only (rows never edited) |
 
 ## Denormalised fields — always updated in the same `DB::transaction`
 - `stocks.quantity` (per warehouse) ← `stock_movements`; `products.total_stock_quantity` = sum of its `stocks.quantity`; `product_batches.qty` per warehouse
@@ -54,7 +54,7 @@ Source of truth: `Document/02-Database-Architecture.md`. Update that document in
 - `businesses.subscription_ends_at` ← `subscriptions`
 
 ## Document numbers
-No sequences table. `purchase_no` / `order_no` / `invoice_no` = per business per Indian financial year: lock, take the highest number of that business in the current FY, + 1 (e.g. `INV/2026-27/0001`); the unique key per business catches any race.
+No sequences table. `purchase_no` / `order_no` / `invoice_no` = per business per client financial year (`clients.fy_start_month`, default April): lock, take the highest number of that business in the current FY, + 1 (e.g. `INV/2026-27/0001`); the unique key per business catches any race.
 
 ## Migrations
 - One migration per module change; all tables of one change in one file.
