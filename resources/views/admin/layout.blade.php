@@ -17,9 +17,9 @@
     @yield('head')
     @auth('admin')
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        @if (config('services.fcm.enabled') && config('services.fcm.web.apiKey'))
-            {{-- Public Firebase web config; admin.js loads the Firebase SDK only when push is switched on. --}}
-            <meta name="fcm-config" content="{{ json_encode(config('services.fcm.web')) }}" data-register-url="{{ route('admin.devices.store') }}">
+        @if (\App\Models\SystemConfig::setting('APP_SETTINGS', 'fcm.enabled', false) && \App\Models\SystemConfig::setting('APP_SETTINGS', 'fcm.web.apiKey'))
+            {{-- Public Firebase web config from APP_SETTINGS.fcm; admin.js loads the Firebase SDK only when push is switched on. --}}
+            <meta name="fcm-config" content="{{ json_encode(\App\Models\SystemConfig::setting('APP_SETTINGS', 'fcm.web')) }}" data-register-url="{{ route('admin.devices.store') }}">
         @endif
     @endauth
 </head>
@@ -43,10 +43,12 @@
             ],
             'Platform' => [
                 ['Cron jobs', 'admin.crons.index', '<path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7z"/>'],
-                ['Apps (OAuth)', null, '<path d="M7 14a5 5 0 1 1 4.9-6H22v4h-2v3h-3v-3h-5.1A5 5 0 0 1 7 14zm0-3a2 2 0 1 0-2-2 2 2 0 0 0 2 2z"/>'],
-                ['System Config', null, '<path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1L11 21h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 16.5 12 3.5 3.5 0 0 1 13 15.5z"/>'],
+                ['Queue jobs', 'admin.jobs.index', '<path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4zm13 0h3v2h-3z"/>'],
+                ['Apps (OAuth)', 'admin.apps.index', '<path d="M7 14a5 5 0 1 1 4.9-6H22v4h-2v3h-3v-3h-5.1A5 5 0 0 1 7 14zm0-3a2 2 0 1 0-2-2 2 2 0 0 0 2 2z"/>'],
+                ['System Config', 'admin.system-config.index', '<path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1L11 21h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 16.5 12 3.5 3.5 0 0 1 13 15.5z"/>'],
                 ['Cache (Redis)', null, '<path d="M12 3C7 3 3 4.8 3 7v10c0 2.2 4 4 9 4s9-1.8 9-4V7c0-2.2-4-4-9-4zm0 2c4.4 0 7 1.5 7 2s-2.6 2-7 2-7-1.5-7-2 2.6-2 7-2z"/>'],
-                ['Maintenance', null, '<path d="M22 19 13 10a6 6 0 0 0-7.9-7.4l3.5 3.5-2.5 2.5-3.5-3.5A6 6 0 0 0 10 13l9 9z"/>'],
+                ['Audit log', 'admin.audit-log', '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm-1 7V3.5L18.5 9zM8 13h8v2H8zm0 4h8v2H8zm0-8h3v2H8z"/>'],
+                ['Maintenance', 'admin.maintenance.index', '<path d="M22 19 13 10a6 6 0 0 0-7.9-7.4l3.5 3.5-2.5 2.5-3.5-3.5A6 6 0 0 0 10 13l9 9z"/>'],
             ],
         ];
         $bellQuery = \App\Models\Notification::query()->forAdmin(auth('admin')->id());

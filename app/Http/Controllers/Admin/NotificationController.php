@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AdminDevice;
+use App\Models\ApplicationLog;
 use App\Models\Notification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -30,6 +31,8 @@ final class NotificationController extends Controller
             ['device_token' => $data['device_token']],
             ['admin_id' => $adminId, 'device_type' => 'web', 'device_name' => $data['device_name'] ?? null, 'last_used_at' => now(), 'created_by' => $adminId, 'updated_by' => $adminId],
         );
+
+        ApplicationLog::record('admin_device', 'push_enabled', $adminId, ['device_name' => $data['device_name'] ?? null]);
 
         return $this->respondSuccess(null, 'Push notifications are enabled on this device.');
     }

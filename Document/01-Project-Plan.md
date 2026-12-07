@@ -93,7 +93,7 @@ Only the columns a shop needs today. Anything optional goes into a `settings` / 
 ### Gateways
 - `PaymentGatewayContract` (`createOrder()`, `verify()`, `handleWebhook()`, `refund()`), one class per gateway: `RazorpayGateway`, `PaypalGateway` now; `PhonePeGateway`, `PaytmGateway` later — only a new class + a config row.
 - Which gateways are enabled, their mode (sandbox/live) and display order: `system_configs` row `PAYMENT_GATEWAYS` (Redis-cached).
-- **Credentials (keys, secrets, webhook secrets) only in `.env` → `config/system_config.php`**, never in the DB or seeders (same rule as V3).
+- **Credentials (keys, secrets, webhook secrets) only in `.env` → `config/services.php`**, never in the DB or seeders (same rule as V3).
 
 ---
 
@@ -186,7 +186,7 @@ Same `ApiResponses` trait as V3: `{ message, data, meta? }`, errors `{ message, 
 Target: a normal business request = **1–2 DB queries** (the module's own query), everything else from Redis.
 
 ### Application config in the DB (same concept as V3 `gbl_system_config`)
-`system_configs` (`config_key`, `config_value` JSON) + `SystemConfig::getValue()/setValue()/refreshConfig()` with Redis, copied from V3. Example keys: `APP_SETTINGS`, `PAYMENT_GATEWAYS`, `SUBSCRIPTION` (trial days, reminder days, grace days), `INVOICE_DEFAULTS`, `MAIL_TEMPLATES`, `BUSINESS_TYPES`, `UNITS`, `DEFAULT_EXPENSE_CATEGORIES` (seeded into a new business: rent, electricity, salary, transport, maintenance, other), `SOCIAL_LOGIN` (`{ github: { enabled }, google: { enabled } }` — super admin on/off; replaces the temporary `GITHUB_LOGIN_ENABLED` / `GOOGLE_LOGIN_ENABLED` env flags).
+`system_configs` (`config_key`, `config_value` JSON) + `SystemConfig::getValue()/setValue()/refreshConfig()` with Redis, copied from V3. Example keys: `APP_SETTINGS`, `PAYMENT_GATEWAYS`, `SUBSCRIPTION` (trial days, reminder days, grace days), `INVOICE_DEFAULTS`, `MAIL_TEMPLATES`, `BUSINESS_TYPES`, `UNITS`, `DEFAULT_EXPENSE_CATEGORIES` (seeded into a new business: rent, electricity, salary, transport, maintenance, other), `LOGIN` (google / github sign-in, OTP channels per platform). Built so far (2026-12-07): `APP_SETTINGS` (maintenance, error_alert, retention, fcm, sms) and `LOGIN`; new settings join one of these as a section first.
 
 ---
 
@@ -229,7 +229,7 @@ Schema audited and approved 2026-12-02 (fixes: one client per user, one commissi
 
 ### Build order
 1. **DB architecture** — done (all tables migrated, 2026-12-02).
-2. **Super admin** — Blade + Bootstrap web panel at `/admin` (session guard `admin`, separate `admins` table, created with `php artisan admin:create`): system config, apps (OAuth clients), maintenance, plans & prices, clients, cache control. Login/logout done 2026-12-02.
+2. **Super admin** — Blade + Bootstrap web panel at `/admin` (session guard `admin`, separate `admins` table, created with `php artisan admin:create`): system config, apps (OAuth clients), maintenance, plans & prices, clients, cache control. Login/logout done 2026-12-02; system config, cron jobs, queue jobs done 2026-12-02; apps (OAuth) + maintenance done 2026-12-07. Next: plans & prices, clients, cache control.
 3. **Client portal** (REST, `/api/v1/client`, verified email required) — sign-up + trial, businesses, employees, catalogue, stock, purchases, sales, invoices, expenses, commissions.
 4. **Employee portal** (REST, `/api/v1/employee`, verified email required) — the client's businesses an employee is assigned to, with their role.
 

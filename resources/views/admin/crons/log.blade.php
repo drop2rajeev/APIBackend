@@ -20,6 +20,7 @@
             'Finished' => e($log->finished_at?->format('d M Y, H:i:s') ?? '—'),
             'Duration' => e($duration),
             'Peak memory' => $log->memory_mb === null ? '—' : e($log->memory_mb) . ' MB',
+            'Process id' => $log->pid ? e($log->pid) : '—',
         ];
     @endphp
     <div class="row g-3">
@@ -29,7 +30,15 @@
                 @foreach ($facts as $label => $value)
                     <div class="sa-kv"><span class="sa-muted">{{ $label }}</span><span class="fw-semibold">{!! $value !!}</span></div>
                 @endforeach
-                <a href="{{ route('admin.crons.index') }}" class="btn sa-btn-ghost w-100 mt-3">Back to cron jobs</a>
+                @if (in_array($log->status, ['queued', 'running'], true) && ($log->status === 'queued' || $log->pid))
+                    <form method="POST" action="{{ route('admin.crons.logs.stop', $log) }}" class="mt-3" onsubmit="return confirm('Stop run #{{ $log->cron_log_id }}?')">@csrf<button class="btn sa-btn-ghost sa-btn-danger-ghost w-100">{{ $log->status === 'queued' ? 'Cancel run' : 'Stop run' }}</button></form>
+                @endif
+                @unless (in_array($log->status, ['queued', 'running'], true))
+                    <form method="POST" action="{{ route('admin.crons.logs.rerun', $log) }}" class="mt-3">@csrf<button class="btn sa-btn w-100">Re-run this command</button></form>
+                @endunless
+                @error('run_command', 'run')<div class="small mt-2" style="color:var(--sa-danger)">{{ $message }}</div>@enderror
+                @error('stop')<div class="small mt-2" style="color:var(--sa-danger)">{{ $message }}</div>@enderror
+                <a href="{{ route('admin.crons.logs') }}" class="btn sa-btn-ghost w-100 mt-2">All cron logs</a>
             </div>
         </div>
         <div class="col-lg-8">

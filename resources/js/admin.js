@@ -46,7 +46,7 @@ const enableBox = document.querySelector('[data-push-enable]');
 
 async function registerPush() {
     const config = JSON.parse(fcmMeta.content);
-    const [{ initializeApp }, { getMessaging, getToken }] = await Promise.all([import('firebase/app'), import('firebase/messaging')]);
+    const [{ initializeApp }, { getMessaging, getToken }] = await Promise.all([import('@firebase/app'), import('@firebase/messaging')]);
     const worker = await navigator.serviceWorker.register(`/firebase-messaging-sw.js?config=${encodeURIComponent(JSON.stringify(config))}`);
     const token = await getToken(getMessaging(initializeApp(config)), { vapidKey: config.vapidKey, serviceWorkerRegistration: worker });
 
@@ -80,3 +80,22 @@ document.querySelectorAll('[data-frequency]').forEach((select) => {
     sync();
 });
 
+// [data-reveal="#id"] buttons show / hide a panel (e.g. the New config form) and focus its first field.
+document.querySelectorAll('[data-reveal]').forEach((button) => button.addEventListener('click', () => {
+    const panel = document.querySelector(button.dataset.reveal);
+    panel.hidden = ! panel.hidden;
+    document.querySelectorAll(`[data-reveal="${button.dataset.reveal}"][aria-expanded]`).forEach((b) => b.setAttribute('aria-expanded', String(! panel.hidden)));
+    if (! panel.hidden) { panel.querySelector('input, textarea')?.focus(); }
+}));
+
+// [data-countdown="seconds"] buttons stay disabled until the wait is over (e.g. "Send a new code" after 30 s); the server enforces it too.
+document.querySelectorAll('[data-countdown]').forEach((button) => {
+    let left = Number(button.dataset.countdown) || 0;
+    const label = button.dataset.countdownLabel || button.textContent;
+    const tick = () => {
+        button.disabled = left > 0;
+        button.textContent = left > 0 ? `${label} in ${left}s` : label;
+        if (left-- > 0) { setTimeout(tick, 1000); }
+    };
+    tick();
+});

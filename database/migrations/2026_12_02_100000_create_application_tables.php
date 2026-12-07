@@ -43,6 +43,7 @@ return new class extends Migration
             $table->id('admin_id')->comment('Primary key');
             $table->string('name', 100)->comment('Full name');
             $table->string('email', 150)->unique()->comment('Login ID; unique, always lowercase');
+            $table->string('phone', 20)->nullable()->comment('Mobile number with country code, for SMS one-time codes');
             $table->string('password')->comment('Hashed password');
             $table->boolean('is_active')->default(true)->comment('false = cannot log in');
             $table->dateTime('email_verified_at')->nullable()->comment('When the email was verified (emailed link, or php artisan admin:verify); panel pages refuse access while NULL');
@@ -70,10 +71,31 @@ return new class extends Migration
             $table->dateTime('created_at')->nullable()->comment('When the link was issued; expires after 30 minutes');
         });
 
+        // One-time codes of every type (App\Handlers\OtpHandler::TYPES) for admins and users; only a keyed hash of the code is stored.
+        Schema::create('otps', function (Blueprint $table) {
+            $table->comment('One-time codes (login, verification ...) sent by email or SMS; the code itself is never stored');
+            $table->id('otp_id')->comment('Primary key');
+            $table->enum('owner_type', ['admin', 'user'])->comment('Whose code: admin = admins.admin_id, user = users.user_id');
+            $table->unsignedBigInteger('owner_id')->comment('admins.admin_id or users.user_id, per owner_type');
+            $table->string('otp_type', 30)->comment('What the code is for: login, verify_email, verify_phone, reset_password, confirm_action');
+            $table->enum('channel', ['email', 'sms'])->comment('Where it was sent');
+            $table->char('code_hash', 64)->comment('HMAC-SHA256 of owner + type + code with the app key; the code (4-10 digits, default 6) is never stored');
+            $table->unsignedTinyInteger('attempts')->default(0)->comment('Wrong codes entered against this row');
+            $table->dateTime('expires_at')->comment('Code stops working after this (5 minutes after sending)');
+            $table->dateTime('used_at')->nullable()->comment('When it was used, or voided because another code of the same type was used');
+            $table->string('ip_address', 45)->nullable()->comment('IP address that requested it');
+            $table->dateTime('created_at')->nullable()->comment('When the code was sent');
+            $table->dateTime('updated_at')->nullable()->comment('When the row last changed');
+            $table->unsignedBigInteger('created_by')->nullable()->comment('Always NULL: requested by the owner before signing in (owner_type / owner_id say who)');
+            $table->unsignedBigInteger('updated_by')->nullable()->comment('Always NULL: changed only by the owner entering a code');
+            $table->index(['owner_type', 'owner_id', 'otp_type', 'expires_at']);
+            $table->index('created_at');
+        });
+
         Schema::create('system_configs', function (Blueprint $table) use ($adminAudit) {
             $table->comment('Application settings stored in the database, cached in Redis; never secrets');
             $table->id('config_id')->comment('Primary key');
-            $table->string('config_key', 100)->unique()->comment('Setting name, e.g. MAINTENANCE, SOCIAL_LOGIN, SUBSCRIPTION');
+            $table->string('config_key', 100)->unique()->comment('Setting name, e.g. APP_SETTINGS, LOGIN, SUBSCRIPTION');
             $table->jsonb('config_value')->comment('Setting value as JSON');
             $table->string('description')->nullable()->comment('What the setting controls, shown to the admin');
             $table->boolean('is_system')->default(false)->comment('true = core setting the admin cannot delete');
@@ -97,7 +119,7 @@ return new class extends Migration
             $table->unsignedInteger('failed_count')->default(0)->comment('Runs that failed');
             $table->decimal('avg_duration_ms', 12, 2)->nullable()->comment('Average run time in milliseconds');
             $table->dateTime('last_run_at')->nullable()->comment('When it last started');
-            $table->enum('last_status', ['running', 'success', 'failed'])->nullable()->comment('Outcome of the last run');
+            $table->enum('last_status', ['running', 'success', 'failed', 'stopped'])->nullable()->comment('Outcome of the last run');
             $table->unsignedInteger('last_duration_ms')->nullable()->comment('Duration of the last run in milliseconds');
             $adminAudit($table);
             $table->softDeletesDatetime()->comment('Soft delete: removed from the registry, history kept');
@@ -110,16 +132,18 @@ return new class extends Migration
             $table->foreignId('cron_id')->nullable()->comment('crons.cron_id; NULL = ad-hoc command run from the admin panel')->constrained('crons', 'cron_id')->nullOnDelete();
             $table->string('command', 255)->comment('Command exactly as it ran');
             $table->enum('trigger_type', ['schedule', 'manual'])->comment('schedule = by the cron, manual = Run from the admin panel');
-            $table->enum('status', ['queued', 'running', 'success', 'failed'])->default('queued')->comment('queued (manual, waiting for a worker) -> running -> success / failed');
+            $table->enum('status', ['queued', 'running', 'success', 'failed', 'stopped'])->default('queued')->comment('queued (manual, waiting for a worker) -> running -> success / failed; stopped = ended by an admin');
+            $table->unsignedInteger('pid')->nullable()->comment('OS process id while a manual run is going, so the admin panel can stop it');
             $table->dateTime('started_at')->nullable()->comment('When it started');
             $table->dateTime('finished_at')->nullable()->comment('When it finished');
             $table->unsignedInteger('duration_ms')->nullable()->comment('Run time in milliseconds');
-            $table->decimal('memory_mb', 8, 2)->nullable()->comment('Peak memory of the run in MB (manual runs)');
+            $table->decimal('memory_mb', 8, 2)->nullable()->comment('Peak memory of the run process in MB (manual runs)');
             $table->mediumText('output')->nullable()->comment('Console output, last 64 KB');
             $table->text('error_text')->nullable()->comment('Exception message when it failed');
             $adminAudit($table);
             $table->index(['cron_id', 'cron_log_id']);
             $table->index(['status', 'created_at']);
+            $table->index('created_at'); // housekeeping retention
         });
 
         Schema::create('plans', function (Blueprint $table) use ($adminAudit) {
@@ -605,6 +629,8 @@ return new class extends Migration
             $userAudit($table, createdByRequired: false);
             $table->index(['business_id', 'module_name', 'record_id']);
             $table->index(['client_id', 'created_at']);
+            $table->index(['module_name', 'record_id']); // admin Audit log: trail of one record
+            $table->index('created_at'); // housekeeping retention
         });
 
         Schema::create('notifications', function (Blueprint $table) use ($userAudit) {
@@ -633,6 +659,7 @@ return new class extends Migration
             $table->index(['admin_id', 'read_at']);
             $table->index(['client_id', 'created_at']);
             $table->index(['status', 'created_at']);
+            $table->index('created_at'); // housekeeping retention
         });
         DB::statement('ALTER TABLE notifications ADD CONSTRAINT notifications_recipient_lowercase CHECK (MD5(recipient) = MD5(LOWER(recipient)))');
     }

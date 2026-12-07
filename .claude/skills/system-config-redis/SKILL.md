@@ -5,7 +5,13 @@ description: Use when reading or writing application settings (system_configs), 
 
 # DB-level config + Redis caching
 
-## Application config lives in the DB
+## Application config lives in the DB (built — see Document/03 §3.3)
+- Model `App\Models\SystemConfig`: `setting('KEY', 'dot.path', $default)`, `getValue('KEY', fresh: false)`, `setValue(...)`, `refreshConfig('KEY')`; served by the `CachedModel` trait (all rows under `model:system_configs:all`, 24 h, dropped on save).
+- `App\Traits\CachedModel` — reuse for every small, rarely changed table: `use CachedModel;` then `Model::cached()->where(...)/firstWhere(...)/find(...)` (an Eloquent Collection of real models, casts work). Rows are cached as plain arrays (`cache.serializable_classes = false`) and hydrated once per request (scoped binding, Octane-safe). Optional overrides: `cacheTtl()`, `cacheStore()`, `cachedQuery()`. A query-builder `update()` / `delete()` fires no event → call `Model::flushCache()`. Not for large or often-written tables.
+- Two rows only: `APP_SETTINGS` (maintenance, error_alert, retention, fcm, sms) and `LOGIN` (google, github, otp). A new setting is a new **section** in one of them (defaults in `SystemConfigSeeder::run()`; stored values win on re-seed), read with a dot path `SystemConfig::setting('APP_SETTINGS', 'section.field')`; a new key only for a genuinely separate area (e.g. PAYMENT_GATEWAYS). Its secrets go in `config/services.php` (env) and in `SystemConfigController::SECRETS`, never in the row.
+- Edited by super admins at Admin → System Config.
+
+## Original notes
 - Table `system_configs` (`config_key` UNIQUE, `config_value` JSON). Model `App\Models\Global\SystemConfig`, ported from V3Backend (`CPBackend/V3Backend/application/app/Models/Global/SystemConfig.php`).
 - Read: `SystemConfig::getValue('KEY')` (Redis, 24h). Pass `fresh: true` only for routing data where a stale copy is dangerous.
 - Write: `SystemConfig::setValue('KEY', [...])` — writes the row and refreshes Redis. After a manual SQL change: `SystemConfig::refreshConfig('KEY')`.
@@ -13,7 +19,7 @@ description: Use when reading or writing application settings (system_configs), 
 - Known keys: `APP_SETTINGS`, `PAYMENT_GATEWAYS`, `SUBSCRIPTION`, `INVOICE_DEFAULTS`, `MAIL_TEMPLATES`, `BUSINESS_TYPES`, `UNITS`.
 
 ## Secrets never in the DB
-Keys, secrets, passwords, tokens, webhook secrets → `.env` → `config/system_config.php` (`env()` with **no default**). The DB row holds only non-secret values (enabled, mode, limits). Missing env → fail closed with 422 "not configured".
+Keys, secrets, passwords, tokens, webhook secrets → `.env` → `config/services.php` (`env()` with **no default**; never call `env()` outside config files). The DB row holds only non-secret values (enabled, mode, limits). Missing env → fail closed with 422 "not configured".
 
 ## Redis helpers (`app/Helpers/AppHelpers.php`)
 `redis_key(group, ...parts)`, `redis_remember($key, $ttl, fn () => ...)`, `redis_get($key)`, `redis_forget(...$keys)`, `redis_forget_pattern($glob)` (SCAN, never KEYS).

@@ -65,6 +65,7 @@ Super admin logins for the /admin web panel (created only with php artisan admin
 | `admin_id` | bigint |  |  | Primary key |
 | `name` | varchar(100) |  |  | Full name |
 | `email` | varchar(150) |  |  | Login ID; unique, always lowercase |
+| `phone` | varchar(20) | yes |  | Mobile number with country code, for SMS one-time codes |
 | `password` | varchar(255) |  |  | Hashed password |
 | `is_active` | tinyint(1) (default 1) |  |  | false = cannot log in |
 | `email_verified_at` | datetime | yes |  | When the email was verified (emailed link, or php artisan admin:verify); panel pages refuse access while NULL |
@@ -102,13 +103,35 @@ Password reset tokens of super admins (forgot password on the /admin panel)
 | `token` | varchar(255) |  |  | Hashed reset token |
 | `created_at` | datetime | yes |  | When the link was issued; expires after 30 minutes |
 
+#### 3a. `otps`
+One-time codes (login, verification ...) sent by email or SMS; the code itself is never stored. Types are defined only in `App\Handlers\OtpHandler::TYPES`.
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `otp_id` | bigint |  |  | Primary key |
+| `owner_type` | enum(admin, user) |  |  | Whose code: admin = admins.admin_id, user = users.user_id |
+| `owner_id` | bigint |  | admins / users | admins.admin_id or users.user_id, per owner_type |
+| `otp_type` | varchar(30) |  |  | What the code is for: login, verify_email, verify_phone, reset_password, confirm_action |
+| `channel` | enum(email, sms) |  |  | Where it was sent |
+| `code_hash` | char(64) |  |  | HMAC-SHA256 of owner + type + code with the app key; the code (4–10 digits, default 6) is never stored |
+| `attempts` | tinyint (default 0) |  |  | Wrong codes entered against this row |
+| `expires_at` | datetime |  |  | Code stops working after this (5 minutes after sending) |
+| `used_at` | datetime | yes |  | When it was used, or voided because another code of the same type was used |
+| `ip_address` | varchar(45) | yes |  | IP address that requested it |
+| `created_at` | datetime | yes |  | When the code was sent |
+| `updated_at` | datetime | yes |  | When the row last changed |
+| `created_by` | bigint | yes |  | Always NULL: requested by the owner before signing in |
+| `updated_by` | bigint | yes |  | Always NULL: changed only by the owner entering a code |
+
+Keys: index (owner_type, owner_id, otp_type, expires_at) · index (created_at) — `otp:cleanup` (daily cron) deletes expired / used rows older than 10 days (APP_SETTINGS.retention.otps_days)
+
 #### 4. `system_configs`
 Application settings stored in the database, cached in Redis; never secrets
 
 | Column | Type | Null | Points to | Purpose |
 |---|---|---|---|---|
 | `config_id` | bigint |  |  | Primary key |
-| `config_key` | varchar(100) |  |  | Setting name, e.g. MAINTENANCE, SOCIAL_LOGIN, SUBSCRIPTION |
+| `config_key` | varchar(100) |  |  | Setting name, e.g. APP_SETTINGS, LOGIN, SUBSCRIPTION |
 | `config_value` | json |  |  | Setting value as JSON |
 | `description` | varchar(255) | yes |  | What the setting controls, shown to the admin |
 | `is_system` | tinyint(1) (default 0) |  |  | true = core setting the admin cannot delete |
@@ -138,7 +161,7 @@ Cron registry: an Artisan command + when it runs, with cached run totals (V3 sys
 | `failed_count` | int (default 0) |  |  | Runs that failed |
 | `avg_duration_ms` | decimal(12,2) | yes |  | Average run time in milliseconds |
 | `last_run_at` | datetime | yes |  | When it last started |
-| `last_status` | enum: running,success,failed | yes |  | Outcome of the last run |
+| `last_status` | enum: running,success,failed,stopped | yes |  | Outcome of the last run |
 | `last_duration_ms` | int | yes |  | Duration of the last run in milliseconds |
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
@@ -157,11 +180,12 @@ Every command run, by the schedule or by hand from the admin panel, with output 
 | `cron_id` | bigint | yes | crons.cron_id | crons.cron_id; NULL = ad-hoc command run from the admin panel |
 | `command` | varchar(255) |  |  | Command exactly as it ran |
 | `trigger_type` | enum: schedule,manual |  |  | schedule = by the cron, manual = Run from the admin panel |
-| `status` | enum: queued,running,success,failed (default queued) |  |  | queued (manual, waiting for a worker) -> running -> success / failed |
+| `status` | enum: queued,running,success,failed,stopped (default queued) |  |  | queued (manual, waiting for a worker) -> running -> success / failed; stopped = ended by an admin |
+| `pid` | int | yes |  | OS process id while a manual run is going, so the admin panel can stop it |
 | `started_at` | datetime | yes |  | When it started |
 | `finished_at` | datetime | yes |  | When it finished |
 | `duration_ms` | int | yes |  | Run time in milliseconds |
-| `memory_mb` | decimal(8,2) | yes |  | Peak memory of the run in MB (manual runs) |
+| `memory_mb` | decimal(8,2) | yes |  | Peak memory of the run process in MB (manual runs) |
 | `output` | mediumtext | yes |  | Console output, last 64 KB |
 | `error_text` | text | yes |  | Exception message when it failed |
 | `created_at` | datetime | yes |  | When the row was created |
@@ -169,7 +193,7 @@ Every command run, by the schedule or by hand from the admin panel, with output 
 | `created_by` | bigint | yes | admins.admin_id | admins.admin_id who created the row; NULL for seeders / console |
 | `updated_by` | bigint | yes | admins.admin_id | admins.admin_id who last changed the row |
 
-Keys: index (cron_id, cron_log_id) · index (status, created_at)
+Keys: index (cron_id, cron_log_id) · index (status, created_at) · index (created_at) — housekeeping retention
 
 #### 7. `plans`
 Subscription plans, bought per business; one row = tier + duration + price (INR)
@@ -770,7 +794,7 @@ Application-level audit trail: every important change, by a user or an admin
 | `created_by` | bigint | yes | users.user_id | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
 | `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
 
-Keys: index (business_id, module_name, record_id) · index (client_id, created_at)
+Keys: index (business_id, module_name, record_id) · index (client_id, created_at) · index (module_name, record_id) — admin Audit log · index (created_at) — retention
 
 #### 32. `notifications`
 Every fired notification on every channel, sent or failed; the client panel shows push only
@@ -801,7 +825,7 @@ Every fired notification on every channel, sent or failed; the client panel show
 | `created_by` | bigint | yes | users.user_id | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
 | `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
 
-Keys: index (admin_id, read_at) · index (client_id, created_at) · index (status, created_at) · index (user_id, channel, read_at)
+Keys: index (admin_id, read_at) · index (client_id, created_at) · index (status, created_at) · index (user_id, channel, read_at) · index (created_at) — retention
 
 ## 5. What changes together (one `DB::transaction`)
 

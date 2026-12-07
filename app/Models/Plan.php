@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Traits\CachedModel;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Plan extends Model
 {
+    use CachedModel;
+
     /** @var string */
     protected $primaryKey = 'plan_id';
 

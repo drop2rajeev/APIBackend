@@ -35,49 +35,26 @@ return [
         ],
     ],
 
-    // Social login; build with Socialite::buildProvider(GithubProvider::class, config('services.socialite.github')), not driver().
-    'socialite' => [
-        'github' => [
-            'enabled' => (bool) env('GITHUB_LOGIN_ENABLED', false),
-            'client_id' => env('GITHUB_CLIENT_ID'),
-            'client_secret' => env('GITHUB_CLIENT_SECRET'),
-            'redirect' => env('GITHUB_REDIRECT_URI'),
-        ],
+    // Secrets only: every on/off switch and public id lives in the APP_SETTINGS / LOGIN system configs (Admin → System Config).
 
-        'google' => [
-            'enabled' => (bool) env('GOOGLE_LOGIN_ENABLED', false),
-            'client_id' => env('GOOGLE_CLIENT_ID'),
-            'client_secret' => env('GOOGLE_CLIENT_SECRET'),
-            'redirect' => env('GOOGLE_REDIRECT_URI'),
-        ],
-    ],
-
-    // Firebase Cloud Messaging (push). Server sends with the service-account JSON (secret file); the web keys are public and used by the browser.
-    'fcm' => [
-        'enabled' => (bool) env('FCM_ENABLED', false),
-        'credentials_path' => env('FCM_CREDENTIALS_PATH'),
-        'web' => [
-            'apiKey' => env('FCM_WEB_API_KEY'),
-            'projectId' => env('FCM_PROJECT_ID'),
-            'messagingSenderId' => env('FCM_SENDER_ID'),
-            'appId' => env('FCM_APP_ID'),
-            'vapidKey' => env('FCM_VAPID_KEY'),
-        ],
-    ],
-
-    // System-error alerts to chat platforms; a new platform = a send method in ExceptionHandler + an entry under 'platforms'.
+    // Error alerts read APP_SETTINGS.error_alert; these values are the first seed and the fallback when the DB is down (an outage must still alert).
     'error_alert' => [
         'enabled' => (bool) env('ERROR_ALERT_ENABLED', false),
-        'environments' => array_filter(explode(',', (string) env('ERROR_ALERT_ENVIRONMENTS', 'staging,production'))),
-        'enabled_platforms' => array_filter(explode(',', (string) env('ERROR_ALERT_PLATFORMS', 'google_chat'))),
-        'queue' => env('ERROR_ALERT_QUEUE', 'default'),
-        'dedupe_minutes' => (int) env('ERROR_ALERT_DEDUPE_MINUTES', 10),
-        'max_per_minute' => (int) env('ERROR_ALERT_MAX_PER_MINUTE', 20),
-        'platforms' => [
-            'google_chat' => [
-                'webhook_url' => env('ERROR_ALERT_GOOGLE_CHAT_WEBHOOK'),
-            ],
-        ],
+        'environments' => array_values(array_filter(explode(',', (string) env('ERROR_ALERT_ENVIRONMENTS', 'staging,uat,production')))),
+        'platforms' => array_values(array_filter(explode(',', (string) env('ERROR_ALERT_PLATFORMS', 'google_chat')))),
+        'queue' => 'default',
+        'dedupe_minutes' => 10,
+        'max_per_minute' => 20,
+        'google_chat_webhook' => env('ERROR_ALERT_GOOGLE_CHAT_WEBHOOK'),
     ],
+
+    'google' => ['client_secret' => env('GOOGLE_CLIENT_SECRET')],
+
+    'github' => ['client_secret' => env('GITHUB_CLIENT_SECRET')],
+
+    // Firebase service-account JSON file, kept outside the repo.
+    'fcm' => ['credentials_path' => env('FCM_CREDENTIALS_PATH')],
+
+    'twilio' => ['sid' => env('TWILIO_SID'), 'token' => env('TWILIO_TOKEN')],
 
 ];

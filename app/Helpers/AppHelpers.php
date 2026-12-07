@@ -9,7 +9,6 @@ use Illuminate\Support\Str;
  * @author  Rajeev Prakash
  * @purpose Global helpers: Redis cache shortcuts, sensitive-data masking and app-level exception trace.
  */
-
 if (! function_exists('redis_key')) {
     /** Join key parts with ":"; an array part becomes "k_v" pairs, e.g. redis_key('business', 5, 'settings'). */
     function redis_key(string|int|array ...$parts): string

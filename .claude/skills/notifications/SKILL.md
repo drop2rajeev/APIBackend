@@ -8,14 +8,14 @@ description: Use when sending, logging or listing notifications (email, push, Wh
 Design: `Document/03-Platform-Architecture.md` §4. Table: `notifications` in `Document/02-Database-Architecture.md`.
 
 ## Sending
-- Services call only `NotificationService::send(event, recipients, data)`; never a channel or provider directly.
+- Everything sends through `App\Handlers\NotificationHandler` as `$this->notificationHandler->sendMail($to, $subject, $body, $event)`, `->sendSms($phone, $body, $event)`, `->sendPush($adminIds, $title, $body, $payload, $event)` (trait `UsesHandlers`); never a channel or provider directly. Exception: OTP codes (`OtpHandler::deliver`) are never logged.
 - Channels = event defaults (`NOTIFICATION_EVENTS`) ∩ enabled platform-wide (`NOTIFICATION_CHANNELS`) ∩ business/user preference.
 - One bulk insert into `notifications` (`status = queued`), then one `SendNotificationJob` per row on the `notifications` queue, `afterCommit()`.
 - The job resolves the driver through `NotificationChannelContract` (`EmailChannel`, `PushChannel`, `WhatsAppChannel`, `SmsChannel`) and updates `status`, `provider`, `provider_message_id`, `error`, `attempts`, `sent_at`.
 - **Every** notification on every channel is logged, success or failure. Never send without a row.
 
 ## Admin notifications (admin panel bell)
-- `NotificationService::notifyAdmins(event, title, body, payload)` writes one push row per active, verified admin (`notifications.admin_id`) and queues delivery on `notifications` (afterCommit).
+- `NotificationHandler::notifyAdmins(event, title, body, payload)` writes one push row per active, verified admin (`notifications.admin_id`) and queues delivery on `notifications` (afterCommit).
 - Triggers live on the models (`Client::created`, `SubscriptionPayment` created / updated to `paid`), so every flow notifies exactly once.
 - Admin devices are in `admin_devices` (FCM tokens registered from the bell's "Enable push"); admins use sessions, so their tokens are not in `oauth_access_tokens`.
 - No device or FCM not configured → the row is `failed` with the reason, but the bell still shows it. Invalid tokens (FCM 404 / UNREGISTERED) are deleted.
@@ -37,4 +37,4 @@ Design: `Document/03-Platform-Architecture.md` §4. Table: `notifications` in `D
 `NOTIFICATION_RETENTION` = `{ months: 6, max_per_user: 500 }`; daily batched purge: older than 6 months, then keep the newest 500 per user. Rows without a user follow the months rule only.
 
 ## Adding a channel or provider
-New class implementing the channel/provider contract + entry in `NOTIFICATION_CHANNELS`; provider credentials only in `.env` → `config/system_config.php`.
+New class implementing the channel/provider contract + entry in `NOTIFICATION_CHANNELS`; provider credentials only in `.env` → `config/services.php`.

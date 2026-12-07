@@ -444,6 +444,7 @@ body.sa {
 .sa-badge-failed { background: rgba(220, 38, 38, 0.1); color: var(--sa-danger); }
 .sa-badge-running, .sa-badge-queued { background: rgba(217, 119, 6, 0.12); color: var(--sa-c5); }
 .sa-badge-muted { background: var(--sa-surface-2); color: var(--sa-muted); border: 1px solid var(--sa-border); }
+.sa-badge-stopped { background: rgba(124, 58, 237, 0.1); color: var(--sa-c6); }
 
 .sa-output { margin: 0; max-height: 28rem; overflow: auto; padding: 1rem; border-radius: 0.6rem; background: #0b0d12; color: #d1d5db; font: 0.8rem/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
 

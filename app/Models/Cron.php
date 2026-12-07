@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Services\CronService;
+use App\Traits\CachedModel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -15,18 +16,16 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class Cron extends Model
 {
-    use SoftDeletes;
+    use CachedModel, SoftDeletes;
 
     /** @var string */
     protected $primaryKey = 'cron_id';
 
     protected $guarded = ['cron_id'];
 
-    protected static function booted(): void
+    public function logs(): HasMany
     {
-        // Any change to the registry must reach the next scheduler tick, so the cached schedule is dropped here, not in every caller.
-        static::saved(static fn () => app(CronService::class)->flushSchedule());
-        static::deleted(static fn () => app(CronService::class)->flushSchedule());
+        return $this->hasMany(CronLog::class, 'cron_id', 'cron_id');
     }
 
     public function scopeActive(Builder $query): Builder

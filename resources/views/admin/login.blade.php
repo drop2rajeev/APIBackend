@@ -22,6 +22,9 @@
             <a href="{{ route('admin.password.request') }}" class="sa-link small">Forgot password?</a>
         </div>
         <button type="submit" class="btn sa-btn w-100">Sign in</button>
+        @if ($otpLogin)
+            <a href="{{ route('admin.login.otp') }}" class="btn sa-btn-ghost w-100 mt-2">Sign in with a one-time code</a>
+        @endif
     </form>
 
     @if ($socialProviders !== [])

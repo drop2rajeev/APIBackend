@@ -28,6 +28,12 @@ final class CaseInsensitiveQueryBuilder extends Builder
         'signature',
         'hash',
         'uuid',
+        // Hot framework lookups (sessions.id, cache.key, jobs.queue, oauth ids, config keys) must keep their index.
+        'id',
+        'key',
+        'queue',
+        'client_id',
+        'config_key',
     ];
 
     /** pgsql type_name values lower() / ILIKE accept; ints, bools, dates, uuids and json stay exact. */
@@ -43,14 +49,13 @@ final class CaseInsensitiveQueryBuilder extends Builder
             return;
         }
 
-        Connection::resolverFor('pgsql', static fn ($pdo, $database, $prefix, $config): PostgresConnection
-            => new class($pdo, $database, $prefix, $config) extends PostgresConnection
+        Connection::resolverFor('pgsql', static fn ($pdo, $database, $prefix, $config): PostgresConnection => new class($pdo, $database, $prefix, $config) extends PostgresConnection
+        {
+            public function query(): CaseInsensitiveQueryBuilder
             {
-                public function query(): CaseInsensitiveQueryBuilder
-                {
-                    return new CaseInsensitiveQueryBuilder($this, $this->getQueryGrammar(), $this->getPostProcessor());
-                }
-            });
+                return new CaseInsensitiveQueryBuilder($this, $this->getQueryGrammar(), $this->getPostProcessor());
+            }
+        });
     }
 
     public function where($column, $operator = null, $value = null, $boolean = 'and')

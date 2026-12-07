@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Services\NotificationService;
+use App\Handlers\NotificationHandler;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -28,7 +28,7 @@ class SubscriptionPayment extends Model
 
     private function notifyAdminsPaid(): bool
     {
-        app(NotificationService::class)->notifyAdmins(
+        app(NotificationHandler::class)->notifyAdmins(
             event: 'subscription_paid',
             title: 'Subscription payment received',
             body: sprintf('₹%s paid for %s (%s).', number_format((float) $this->amount, 2), $this->business?->name ?? 'a business', ucfirst($this->gateway)),

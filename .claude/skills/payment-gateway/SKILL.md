@@ -15,7 +15,7 @@ One class per gateway in `app/Services/Payment/Gateways/` (`RazorpayGateway`, `P
 1. New `{Name}Gateway` implementing the contract.
 2. Register it in the resolver map.
 3. Add `{ enabled, mode, sort }` under `PAYMENT_GATEWAYS` (seeder + migration-free `setValue`).
-4. Credentials in `.env` / `config/system_config.php` only (see `system-config-redis`).
+4. Credentials in `.env` / `config/services.php` only (see `system-config-redis`).
 5. Webhook route in `routes/webhooks.php` (no auth, signature-verified, CSRF-free).
 
 ## Payment → subscription (one `DB::transaction`)

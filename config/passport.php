@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\CheckMaintenance;
+
 return [
 
     /*
@@ -15,7 +17,8 @@ return [
 
     'guard' => 'web',
 
-    'middleware' => [],
+    // Token issue / refresh obeys the API maintenance switch too.
+    'middleware' => [CheckMaintenance::class],
 
     /*
     |--------------------------------------------------------------------------

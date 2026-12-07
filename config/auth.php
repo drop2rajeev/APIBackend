@@ -78,8 +78,9 @@ return [
             'model' => env('AUTH_MODEL', User::class),
         ],
 
+        // Only active admins resolve, so deactivating one ends their open sessions on the next request (AppServiceProvider).
         'admins' => [
-            'driver' => 'eloquent',
+            'driver' => 'active-admins',
             'model' => Admin::class,
         ],
 

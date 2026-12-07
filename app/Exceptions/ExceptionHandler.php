@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Exceptions;
 
 use App\Traits\ApiResponses;
+use App\Traits\UsesHandlers;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -29,7 +30,7 @@ use Throwable;
  */
 final class ExceptionHandler
 {
-    use ApiResponses;
+    use ApiResponses, UsesHandlers;
 
     /** MySQL driver codes caused by the request payload → [status, message]; any other DB error is a 500. */
     public const array MYSQL_CLIENT_ERRORS = [
@@ -120,7 +121,7 @@ final class ExceptionHandler
     {
         foreach ($platforms as $platform) {
             try {
-                // A new platform (Slack, Teams …) = one send method + one arm here + its webhook in config/services.php (error_alert).
+                // A new platform (Slack, Teams …) = one send method + one arm here + its webhook in config/services.php (error_alert) and its name in APP_SETTINGS.error_alert.platforms.
                 match ($platform) {
                     'google_chat' => $this->sendGoogleChat($alert),
                     default => throw new RuntimeException("Unknown error alert platform [{$platform}]."),
@@ -187,9 +188,10 @@ final class ExceptionHandler
     private function alert(Throwable $exception): void
     {
         try {
-            $platforms = (array) config('services.error_alert.enabled_platforms', []);
+            $settings = $this->alertSettings();
+            $platforms = (array) ($settings['platforms'] ?? []);
 
-            if (! config('services.error_alert.enabled') || $platforms === [] || ! app()->environment(config('services.error_alert.environments', []))) {
+            if (! ($settings['enabled'] ?? false) || $platforms === [] || ! app()->environment((array) ($settings['environments'] ?? []))) {
                 return;
             }
 
@@ -201,7 +203,7 @@ final class ExceptionHandler
             // Laravel appends "(Connection: …, SQL: …)" with bound values to DB errors; that never leaves the server.
             $message = (string) preg_replace('/\s*\(Connection: .*$/s', '', $exception->getMessage());
 
-            if (! $this->passesThrottle(md5($exception::class . ($trace['file'] ?? '') . ($trace['line'] ?? '') . $message))) {
+            if (! $this->passesThrottle($settings, md5($exception::class . ($trace['file'] ?? '') . ($trace['line'] ?? '') . $message))) {
                 return;
             }
 
@@ -219,24 +221,34 @@ final class ExceptionHandler
             ];
 
             // Static closure: serialises only the two arrays, not this handler.
-            dispatch(static fn () => app(self::class)->deliverAlert($alert, $platforms))->onQueue(config('services.error_alert.queue'));
+            dispatch(static fn () => app(self::class)->deliverAlert($alert, $platforms))->onQueue($settings['queue'] ?? 'default');
         } catch (Throwable $e) {
             rescue(static fn () => Log::warning('Error alert not queued', ['error' => $e->getMessage()]), report: false);
         }
     }
 
-    /** Checked before queueing, so an error storm never floods the queue: once per error per window, plus a global per-minute cap. */
-    private function passesThrottle(string $fingerprint): bool
+    /** APP_SETTINGS.error_alert; the env fallback in config/services.php when the DB is the thing that is down. */
+    private function alertSettings(): array
     {
         try {
-            if (! Cache::add("error-alert:{$fingerprint}", true, now()->addMinutes((int) config('services.error_alert.dedupe_minutes')))) {
+            return $this->systemConfig->setting('APP_SETTINGS', 'error_alert') ?? (array) config('services.error_alert');
+        } catch (Throwable) {
+            return (array) config('services.error_alert');
+        }
+    }
+
+    /** Checked before queueing, so an error storm never floods the queue: once per error per window, plus a global per-minute cap. */
+    private function passesThrottle(array $settings, string $fingerprint): bool
+    {
+        try {
+            if (! Cache::add("error-alert:{$fingerprint}", true, now()->addMinutes((int) ($settings['dedupe_minutes'] ?? 10)))) {
                 return false;
             }
 
             $minuteKey = 'error-alert:minute:' . now()->format('YmdHi');
             Cache::add($minuteKey, 0, now()->addMinutes(2));
 
-            return Cache::increment($minuteKey) <= (int) config('services.error_alert.max_per_minute');
+            return Cache::increment($minuteKey) <= (int) ($settings['max_per_minute'] ?? 20);
         } catch (Throwable) {
             // Cache down: alert anyway rather than stay silent.
             return true;
@@ -251,7 +263,7 @@ final class ExceptionHandler
 
     private function sendGoogleChat(array $alert): void
     {
-        $webhookUrl = (string) config('services.error_alert.platforms.google_chat.webhook_url');
+        $webhookUrl = (string) config('services.error_alert.google_chat_webhook');
 
         if ($webhookUrl === '') {
             throw new RuntimeException('ERROR_ALERT_GOOGLE_CHAT_WEBHOOK is not set.');
