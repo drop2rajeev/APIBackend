@@ -11,8 +11,10 @@ use App\Models\User;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Queue\CallQueuedClosure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\GoogleProvider;
@@ -178,6 +180,40 @@ final class AuthTest extends TestCase
         $this->travel(16)->minutes();
         $this->resetAuth()->withServerVariables(['REMOTE_ADDR' => '10.0.1.2'])
             ->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'password'])->assertOk();
+    }
+
+    public function test_forgot_password_does_the_same_request_work_whether_or_not_the_account_exists(): void
+    {
+        $user = User::factory()->create();
+        Queue::fake();
+
+        $known = $this->countQueries(fn () => $this->postJson('/api/v1/auth/forgot-password', ['email' => $user->email])->assertOk());
+        $unknown = $this->countQueries(fn () => $this->postJson('/api/v1/auth/forgot-password', ['email' => 'nobody@example.test'])->assertOk());
+
+        // No lookup, no token, no email in the request itself: only one queued job each.
+        $this->assertSame([0, 0], [$known, $unknown]);
+        Queue::assertPushed(CallQueuedClosure::class, 2);
+    }
+
+    public function test_register_with_a_taken_email_tells_the_owner_at_most_once_an_hour(): void
+    {
+        User::factory()->create(['email' => 'owner@example.test']);
+        $payload = ['name' => 'Someone', 'email' => 'owner@example.test', 'password' => 'secret-pass', 'password_confirmation' => 'secret-pass'];
+
+        foreach (range(1, 3) as $attempt) {
+            $this->withServerVariables(['REMOTE_ADDR' => "10.1.0.{$attempt}"])->postJson('/api/v1/auth/register', $payload)->assertCreated();
+        }
+
+        $this->assertSame(1, Notification::query()->where('event_name', 'register_existing_email')->count());
+    }
+
+    public function test_rate_limited_answer_keeps_retry_after(): void
+    {
+        foreach (range(1, 5) as $attempt) {
+            $this->postJson('/api/v1/auth/forgot-password', ['email' => "a{$attempt}@example.test"]);
+        }
+
+        $this->postJson('/api/v1/auth/forgot-password', ['email' => 'a6@example.test'])->assertStatus(429)->assertHeader('Retry-After');
     }
 
     public function test_every_response_carries_the_security_headers(): void

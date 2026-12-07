@@ -74,12 +74,13 @@ class ExceptionHandler
 
         // 5. Method Not Allowed (405)
         elseif ($exception instanceof MethodNotAllowedHttpException) {
-            return $this->respondError('Method Not Allowed', 405);
+            return $this->respondError('Method Not Allowed', 405)->withHeaders($exception->getHeaders());
         }
 
         // 6. Throttle / Rate limit (429) — before HttpException, which it extends, or this branch never runs
         elseif ($exception instanceof ThrottleRequestsException) {
-            return $this->respondError('Too Many Requests', 429);
+            // Its Retry-After / X-RateLimit-* headers tell the app when to try again.
+            return $this->respondError('Too Many Requests', 429)->withHeaders($exception->getHeaders());
         }
 
         // 7. HTTP Exceptions (404, 403, 500 etc.)
@@ -87,7 +88,7 @@ class ExceptionHandler
             return $this->respondError(
                 ($exception->getStatusCode() >= 500 ? $message : null) ?? ($exception->getMessage() ?: 'HTTP Error'),
                 (int) $exception->getStatusCode()
-            );
+            )->withHeaders($exception->getHeaders());
         }
 
         // 8. Database / Query Exception (500)

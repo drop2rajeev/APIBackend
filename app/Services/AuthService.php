@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Handlers\NotifyHandler;
 use App\Models\Admin;
 use App\Models\PersonalAccessToken;
 use App\Models\User;
@@ -41,7 +42,7 @@ final class AuthService extends BaseService
 
     private const DEVICE_FIELDS = ['device_id', 'device_type', 'device_name', 'push_token'];
 
-    /** Checked when no account matches, so a wrong login takes as long as a wrong password (no account probing by timing). */
+    /** Checked when no account matches, so a wrong login takes as long as a wrong password (no account probing by timing); see spendHashTime(). */
     private const DUMMY_HASH = '$2y$12$m624MqEBc860UvODqFyl1edVgFXfMIQnml6ijSvBAly813rcpcd6i';
 
     private const INVALID_CREDENTIALS = 'Invalid sign-in details.';
@@ -72,7 +73,7 @@ final class AuthService extends BaseService
         $person = $this->findUser($audience, $email);
 
         if ($person === null || $person->password === null) {
-            Hash::check($password, self::DUMMY_HASH);
+            $this->spendHashTime($password);
             RateLimiter::hit($failureKey, self::LOGIN_LOCK_SECONDS);
 
             throw new Exception(self::INVALID_CREDENTIALS, 401);
@@ -104,6 +105,12 @@ final class AuthService extends BaseService
         if ($existing !== null) {
             // Same bcrypt cost as the create below, so the answer time does not reveal the account either.
             Hash::make($data['password']);
+
+            // One notice per address an hour: repeated calls cannot flood the owner's inbox (the answer stays the same).
+            if (! RateLimiter::attempt('register-notice:'.sha1($existing->email), 1, static fn (): bool => true, 3600)) {
+                return;
+            }
+
             $this->notifyHandler->notifyEmail(
                 subject: 'Someone tried to register with your email',
                 to: $existing->email,
@@ -231,8 +238,16 @@ final class AuthService extends BaseService
         $person->tokens()->delete();
     }
 
-    /** Same answer whether an account matches or not; the link always goes to the email, one a minute per account. */
+    /** Same answer and the same request work (one queued job) whether an account matches or not; the lookup and token run on the worker. */
     public function sendResetLink(string $audience, string $email): void
+    {
+        // Encrypted: the jobs table must not hold who asked.
+        $sealed = Crypt::encrypt([$audience, $email]);
+        dispatch(static fn () => app(self::class)->deliverResetLink(...Crypt::decrypt($sealed)))->onQueue(NotifyHandler::QUEUE);
+    }
+
+    /** Runs on the worker; the link always goes to the email, one a minute per account. Public because the queued closure calls it. */
+    public function deliverResetLink(string $audience, string $email): void
     {
         $person = $this->findUser($audience, $email);
         $tokens = $this->passwordBroker($audience)->getRepository();
@@ -257,6 +272,7 @@ final class AuthService extends BaseService
             event: 'reset_password',
             secret: $token,
             person: $person,
+            queue: false,
         );
     }
 
@@ -393,6 +409,12 @@ final class AuthService extends BaseService
             'access' => $create($audience, self::ACCESS_MINUTES),
             'refresh' => $create($audience.'-refresh', $refreshMinutes),
         ];
+    }
+
+    /** One bcrypt of the configured cost, like a real password check; if BCRYPT_ROUNDS no longer matches DUMMY_HASH, a fresh hash costs the same. */
+    private function spendHashTime(string $password): void
+    {
+        Hash::needsRehash(self::DUMMY_HASH) ? Hash::make($password) : Hash::check($password, self::DUMMY_HASH);
     }
 
     private function audienceOf(Admin|User $person): string
