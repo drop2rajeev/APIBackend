@@ -4,6 +4,7 @@ use App\Exceptions\ExceptionHandler;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -109,7 +110,7 @@ if (! function_exists('uploadFile')) {
             $file instanceof UploadedFile => strtolower($file->getClientOriginalExtension()),
             default => strtolower($file->getExtension()),
         };
-        $extension = preg_match('/^(php\d?|phtml|phar|pht|phps|html?|xhtml|shtml|js|mjs|jsp|aspx?|cgi|pl|py|sh|htaccess|exe)$/', $extension) === 1 ? 'bin' : $extension;
+        $extension = preg_match('/^(php\d?|phtml|phar|pht|phps|html?|xhtml|shtml|svgz?|xml|js|mjs|jsp|aspx?|cgi|pl|py|sh|htaccess|exe)$/', $extension) === 1 ? 'bin' : $extension;
         $filename ??= Str::uuid().'.'.$extension;
 
         is_string($file)
@@ -375,7 +376,8 @@ if (! function_exists('geoIpDetails')) {
             throw new Exception('Enter Valid IP Address!', 422);
         }
 
-        $response = json_decode(@file_get_contents("http://ip-api.com/json/{$ip}"), false);
+        // 3-second cap: file_get_contents had none, so a slow lookup held the request for up to 60 s.
+        $response = rescue(static fn () => json_decode(Http::timeout(3)->get("http://ip-api.com/json/{$ip}")->body(), false), null, false);
 
         if (! $response || $response->status == 'fail') {
             throw new Exception('Enter Valid IP Address!', 422);

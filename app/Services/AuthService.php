@@ -10,9 +10,11 @@ use App\Models\User;
 use Exception;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
@@ -44,6 +46,13 @@ final class AuthService extends BaseService
 
     private const INVALID_CREDENTIALS = 'Invalid sign-in details.';
 
+    /** Wrong passwords per account (any IP) within LOGIN_LOCK_SECONDS before sign-in waits; Google / GitHub and forgot-password stay open, so a lock never shuts the owner out. */
+    private const MAX_FAILED_LOGINS = 10;
+
+    private const LOGIN_LOCK_SECONDS = 900;
+
+    private const SOCIAL_STATE_MINUTES = 10;
+
     /**
      * @return array{person: Admin|User, tokens: array}
      *
@@ -51,17 +60,31 @@ final class AuthService extends BaseService
      */
     public function login(string $audience, string $email, string $password, array $device): array
     {
+        // Counted for every email, with or without an account, so the lock itself never reveals one.
+        $failureKey = "login-failures:{$audience}:".sha1($email);
+
+        if (RateLimiter::tooManyAttempts($failureKey, self::MAX_FAILED_LOGINS)) {
+            $minutes = (int) ceil(RateLimiter::availableIn($failureKey) / 60);
+
+            throw new Exception("Too many wrong attempts. Try again in {$minutes} minutes, or reset your password.", 429);
+        }
+
         $person = $this->findUser($audience, $email);
 
         if ($person === null || $person->password === null) {
             Hash::check($password, self::DUMMY_HASH);
+            RateLimiter::hit($failureKey, self::LOGIN_LOCK_SECONDS);
 
             throw new Exception(self::INVALID_CREDENTIALS, 401);
         }
 
         if (! Hash::check($password, $person->password) || ! $this->maySignIn($person)) {
+            RateLimiter::hit($failureKey, self::LOGIN_LOCK_SECONDS);
+
             throw new Exception(self::INVALID_CREDENTIALS, 401);
         }
+
+        RateLimiter::clear($failureKey);
 
         // Only after the right password, so it never tells a stranger the account exists.
         if ($person->email_verified_at === null) {
@@ -73,24 +96,55 @@ final class AuthService extends BaseService
         return $this->startSession($person, $device);
     }
 
-    /** No tokens: the person signs in once the emailed link is opened. */
+    /** No tokens: the person signs in once the emailed link is opened. Same answer when the email already has an account: its owner is told instead. */
     public function register(array $data): void
     {
+        $existing = $this->findUser('user', $data['email']);
+
+        if ($existing !== null) {
+            // Same bcrypt cost as the create below, so the answer time does not reveal the account either.
+            Hash::make($data['password']);
+            $this->notifyHandler->notifyEmail(
+                subject: 'Someone tried to register with your email',
+                to: $existing->email,
+                body: '<p>Hello '.e($existing->name).',</p>'
+                    .'<p>Someone tried to create a new account with this email. You already have one: <a href="'.e($this->frontendUrl('user').'/login').'">sign in</a>, or reset your password if you forgot it.</p>'
+                    .'<p>If it was not you, ignore this email.</p>',
+                event: 'register_existing_email',
+                person: $existing,
+            );
+
+            return;
+        }
+
         DB::transaction(function () use ($data): void {
             $user = User::query()->create([
                 'name' => $data['name'],
                 'email' => $data['email'],
-                'phone' => $data['phone'] ?? null,
                 'password' => $data['password'],
             ]);
             $this->sendVerifyEmail($user);
         });
     }
 
-    /** @throws Exception 404 when the provider is switched off or not configured */
-    public function socialRedirectUrl(string $audience, string $provider): string
+    /**
+     * The frontend keeps the state (sessionStorage) and must find the same value on its callback page before posting the code: that check is what stops login CSRF.
+     *
+     * @return array{url: string, state: string}
+     *
+     * @throws Exception 404 when the provider is switched off or not configured
+     */
+    public function socialRedirect(string $audience, string $provider): array
     {
-        return $this->socialProvider($audience, $provider)->redirect()->getTargetUrl();
+        $state = Crypt::encryptString((string) json_encode([
+            'audience' => $audience,
+            'provider' => $provider,
+            'nonce' => Str::random(32),
+            'expires_at' => now()->addMinutes(self::SOCIAL_STATE_MINUTES)->getTimestamp(),
+        ]));
+        $url = $this->socialProvider($audience, $provider)->with(['state' => $state])->redirect()->getTargetUrl();
+
+        return ['url' => $url, 'state' => $state];
     }
 
     /**
@@ -100,9 +154,10 @@ final class AuthService extends BaseService
      *
      * @throws Exception 401 when the code fails or no account may be used
      */
-    public function socialLogin(string $audience, string $provider, array $device): array
+    public function socialLogin(string $audience, string $provider, string $state, array $device): array
     {
         $socialProvider = $this->socialProvider($audience, $provider);
+        $this->checkSocialState($audience, $provider, $state);
 
         try {
             $socialUser = $socialProvider->user();
@@ -134,9 +189,9 @@ final class AuthService extends BaseService
             throw new Exception('No account can sign in with this email.', 401);
         }
 
-        // The provider proved the email belongs to them.
+        // The provider proved the email; a password set before that came from whoever registered it, maybe not the owner.
         if ($person->email_verified_at === null) {
-            $person->forceFill(['email_verified_at' => now()])->save();
+            $person->forceFill(['email_verified_at' => now(), ...($person instanceof User ? ['password' => null] : [])])->save();
         }
 
         return $this->startSession($person, $device);
@@ -164,9 +219,16 @@ final class AuthService extends BaseService
         });
     }
 
+    /** This device only: the access and refresh token of the current sign-in. */
     public function logout(Admin|User $person, PersonalAccessToken $accessToken): void
     {
         $person->tokens()->where('name', $accessToken->name)->delete();
+    }
+
+    /** Every device of the person, this one included, in one DELETE. */
+    public function logoutAll(Admin|User $person): void
+    {
+        $person->tokens()->delete();
     }
 
     /** Same answer whether an account matches or not; the link always goes to the email, one a minute per account. */
@@ -368,6 +430,25 @@ final class AuthService extends BaseService
 
         return Socialite::buildProvider(self::SOCIAL_PROVIDERS[$provider], [...$config, 'redirect' => $redirectUrl])
             ->stateless();
+    }
+
+    /** @throws Exception 401 when the state is not one this API issued for this portal and provider in the last few minutes */
+    private function checkSocialState(string $audience, string $provider, string $state): void
+    {
+        try {
+            $issued = json_decode(Crypt::decryptString($state), true, flags: JSON_THROW_ON_ERROR);
+        } catch (Throwable) {
+            $issued = null;
+        }
+
+        $isValid = is_array($issued)
+            && ($issued['audience'] ?? null) === $audience
+            && ($issued['provider'] ?? null) === $provider
+            && ($issued['expires_at'] ?? 0) >= now()->getTimestamp();
+
+        if (! $isValid) {
+            throw new Exception('This sign-in has expired. Please start again.', 401);
+        }
     }
 
     private function passwordBroker(string $audience): PasswordBroker

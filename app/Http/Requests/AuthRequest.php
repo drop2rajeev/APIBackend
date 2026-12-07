@@ -31,6 +31,7 @@ final class AuthRequest extends FormRequest
             'register' => $this->registerRules(),
             'socialCallback' => [
                 'code' => ['required', 'string', 'max:2048'],
+                'state' => ['required', 'string', 'max:1024'],
                 ...$this->deviceRules(),
             ],
             'refresh' => [
@@ -42,7 +43,7 @@ final class AuthRequest extends FormRequest
             'resetPassword' => [
                 'email' => ['required', 'email:rfc', 'max:150'],
                 'token' => ['required', 'string', 'max:255'],
-                'password' => ['required', 'confirmed', Password::min(8)],
+                'password' => ['required', 'confirmed', 'max:72', Password::min(8)],
             ],
             default => [],
         };
@@ -56,25 +57,23 @@ final class AuthRequest extends FormRequest
         ]);
     }
 
-    /** Emails compare lowercase; a phone keeps only digits and a leading +. */
+    /** Emails compare lowercase. */
     protected function prepareForValidation(): void
     {
         $email = $this->input('email');
-        $phone = $this->input('phone');
 
-        $this->merge(array_filter([
-            'email' => is_string($email) ? Str::lower(trim($email)) : null,
-            'phone' => is_string($phone) ? (string) preg_replace('/[\s\-()]/', '', $phone) : null,
-        ], static fn ($value) => $value !== null));
+        if (is_string($email)) {
+            $this->merge(['email' => Str::lower(trim($email))]);
+        }
     }
 
     private function registerRules(): array
     {
         return [
             'name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email:rfc', 'max:150', 'unique:users,email'],
-            'phone' => ['nullable', 'regex:/^\+?\d{8,15}$/', 'unique:users,phone'],
-            'password' => ['required', 'confirmed', Password::min(8)],
+            // No unique rule: an error would tell anyone the email has an account (the service handles it).
+            'email' => ['required', 'email:rfc', 'max:150'],
+            'password' => ['required', 'confirmed', 'max:72', Password::min(8)],
         ];
     }
 

@@ -50,9 +50,7 @@ final class AuthController extends Controller
     public function socialRedirect(Request $request, string $provider): JsonResponse
     {
         try {
-            $url = $this->authService->socialRedirectUrl($this->audience($request), $provider);
-
-            return $this->respondSuccess(['url' => $url]);
+            return $this->respondSuccess($this->authService->socialRedirect($this->audience($request), $provider));
         } catch (Throwable $exception) {
             return $this->respondException($exception, 'Could not start the sign-in.');
         }
@@ -64,6 +62,7 @@ final class AuthController extends Controller
             $session = $this->authService->socialLogin(
                 $this->audience($request),
                 $provider,
+                $request->validated('state'),
                 $request->device(),
             );
 
@@ -95,6 +94,17 @@ final class AuthController extends Controller
             $this->authService->logout($this->authUser, $this->authUser->currentAccessToken());
 
             return $this->respondSuccess(message: 'Signed out');
+        } catch (Throwable $exception) {
+            return $this->respondException($exception, 'Could not sign out.');
+        }
+    }
+
+    public function logoutAll(): JsonResponse
+    {
+        try {
+            $this->authService->logoutAll($this->authUser);
+
+            return $this->respondSuccess(message: 'Signed out of every device');
         } catch (Throwable $exception) {
             return $this->respondException($exception, 'Could not sign out.');
         }

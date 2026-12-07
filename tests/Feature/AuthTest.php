@@ -10,6 +10,7 @@ use App\Models\PersonalAccessToken;
 use App\Models\User;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\URL;
@@ -103,6 +104,33 @@ final class AuthTest extends TestCase
         $this->resetAuth()->withToken($phone['access_token'])->getJson('/api/v1/auth/my-profile')->assertUnauthorized();
     }
 
+    public function test_logout_all_ends_every_device_of_that_person_only(): void
+    {
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        $login = fn (User $person, string $device) => $this->resetAuth()->postJson('/api/v1/auth/login', ['email' => $person->email, 'password' => 'password', 'device_id' => $device])->json('data');
+
+        $phone = $login($user, 'phone');
+        $laptop = $login($user, 'laptop');
+        $login($other, 'phone');
+
+        $this->resetAuth()->withToken($phone['access_token'])->postJson('/api/v1/auth/logout-all')->assertOk();
+
+        $this->resetAuth()->withToken($laptop['access_token'])->getJson('/api/v1/auth/my-profile')->assertUnauthorized();
+        $this->resetAuth()->withToken($laptop['refresh_token'])->postJson('/api/v1/auth/refresh')->assertUnauthorized();
+        $this->assertSame(0, $user->tokens()->count());
+        $this->assertSame(2, $other->tokens()->count());
+    }
+
+    public function test_register_ignores_a_phone_so_it_never_reveals_who_owns_one(): void
+    {
+        User::factory()->create(['phone' => '+919876543210']);
+
+        $this->postJson('/api/v1/auth/register', ['name' => 'New', 'email' => 'new@example.test', 'phone' => '+919876543210', 'password' => 'secret-pass', 'password_confirmation' => 'secret-pass'])->assertCreated();
+
+        $this->assertNull(User::query()->where('email', 'new@example.test')->value('phone'));
+    }
+
     public function test_register_gives_no_tokens_and_sends_the_verify_link(): void
     {
         $this->postJson('/api/v1/auth/register', ['name' => 'Rajeev Gupta', 'email' => 'Rajeev@Example.test', 'password' => 'secret-pass', 'password_confirmation' => 'secret-pass'])
@@ -112,6 +140,54 @@ final class AuthTest extends TestCase
         $this->assertSame('rajeev@example.test', User::query()->first()->email);
         $this->assertSame(2, Notification::query()->where('event_name', 'verify_email')->count());
         $this->assertSame(0, PersonalAccessToken::query()->count());
+    }
+
+    public function test_register_with_a_taken_email_answers_the_same_and_tells_the_owner(): void
+    {
+        $owner = User::factory()->create(['email' => 'owner@example.test', 'password' => 'owner-pass']);
+        $payload = ['name' => 'Someone', 'email' => 'Owner@Example.test', 'password' => 'secret-pass', 'password_confirmation' => 'secret-pass'];
+
+        $this->postJson('/api/v1/auth/register', $payload)->assertCreated();
+
+        $this->assertSame(1, User::query()->count());
+        $this->assertSame('register_existing_email', Notification::query()->sole()->event_name);
+        // The owner's password is untouched.
+        $this->postJson('/api/v1/auth/login', ['email' => $owner->email, 'password' => 'owner-pass'])->assertOk();
+    }
+
+    public function test_many_wrong_passwords_for_one_account_lock_it_from_any_ip_until_the_window_passes(): void
+    {
+        $user = User::factory()->create();
+
+        foreach (range(1, 10) as $attempt) {
+            $this->resetAuth()->withServerVariables(['REMOTE_ADDR' => "10.0.0.{$attempt}"])
+                ->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'wrong'])->assertStatus(401);
+        }
+
+        // Even the right password from a new IP waits, and the lock costs no query.
+        $this->assertSame(0, $this->countQueries(fn () => $this->resetAuth()->withServerVariables(['REMOTE_ADDR' => '10.0.1.1'])
+            ->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'password'])->assertStatus(429)));
+        // An email without an account locks the same way, so the lock reveals nothing.
+        foreach (range(1, 10) as $attempt) {
+            $this->resetAuth()->withServerVariables(['REMOTE_ADDR' => "10.0.2.{$attempt}"])
+                ->postJson('/api/v1/auth/login', ['email' => 'nobody@example.test', 'password' => 'wrong'])->assertStatus(401);
+        }
+        $this->resetAuth()->withServerVariables(['REMOTE_ADDR' => '10.0.3.1'])
+            ->postJson('/api/v1/auth/login', ['email' => 'nobody@example.test', 'password' => 'wrong'])->assertStatus(429);
+
+        $this->travel(16)->minutes();
+        $this->resetAuth()->withServerVariables(['REMOTE_ADDR' => '10.0.1.2'])
+            ->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'password'])->assertOk();
+    }
+
+    public function test_every_response_carries_the_security_headers(): void
+    {
+        $response = $this->postJson('/api/v1/auth/login', ['email' => 'nobody@example.test', 'password' => 'wrong']);
+
+        $response->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('X-Frame-Options', 'DENY')
+            ->assertHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")
+            ->assertHeader('Referrer-Policy', 'no-referrer');
     }
 
     public function test_unverified_user_or_admin_gets_no_tokens_only_a_new_link(): void
@@ -192,9 +268,37 @@ final class AuthTest extends TestCase
         config(['services.socialite.google' => ['enabled' => true, 'client_id' => 'id', 'client_secret' => 'secret']]);
         $this->fakeGoogleUser('new.person@example.test');
 
-        $this->postJson('/api/v1/auth/social/google/callback', ['code' => 'abc'])->assertOk()->assertJsonPath('data.person.email_verified', true);
-        $this->postJson('/api/v1/admin/auth/social/google/callback', ['code' => 'abc'])->assertStatus(401);
+        $this->postJson('/api/v1/auth/social/google/callback', ['code' => 'abc', 'state' => $this->socialState('user')])->assertOk()->assertJsonPath('data.person.email_verified', true);
+        $this->postJson('/api/v1/admin/auth/social/google/callback', ['code' => 'abc', 'state' => $this->socialState('admin')])->assertStatus(401);
         $this->assertSame(0, Admin::query()->count());
+    }
+
+    public function test_social_callback_needs_a_fresh_state_issued_for_its_own_portal(): void
+    {
+        config(['services.socialite.google' => ['enabled' => true, 'client_id' => 'id', 'client_secret' => 'secret']]);
+        $this->fakeGoogleUser('new.person@example.test');
+        $userState = $this->socialState('user');
+
+        $this->postJson('/api/v1/auth/social/google/callback', ['code' => 'abc'])->assertStatus(422);
+        $this->postJson('/api/v1/auth/social/google/callback', ['code' => 'abc', 'state' => 'forged'])->assertStatus(401);
+        $this->postJson('/api/v1/admin/auth/social/google/callback', ['code' => 'abc', 'state' => $userState])->assertStatus(401);
+
+        $this->travel(11)->minutes();
+        $this->postJson('/api/v1/auth/social/google/callback', ['code' => 'abc', 'state' => $userState])->assertStatus(401);
+        $this->assertSame(0, User::query()->count());
+    }
+
+    public function test_google_sign_in_drops_a_password_set_before_the_email_was_proven(): void
+    {
+        config(['services.socialite.google' => ['enabled' => true, 'client_id' => 'id', 'client_secret' => 'secret']]);
+        // Someone registered the owner's email with their own password and never verified it.
+        $user = User::factory()->unverified()->create(['email' => 'owner@example.test', 'password' => 'attacker-pass']);
+        $this->fakeGoogleUser('owner@example.test');
+
+        $this->postJson('/api/v1/auth/social/google/callback', ['code' => 'abc', 'state' => $this->socialState('user')])->assertOk();
+
+        $this->assertNull($user->fresh()->password);
+        $this->resetAuth()->postJson('/api/v1/auth/login', ['email' => 'owner@example.test', 'password' => 'attacker-pass'])->assertStatus(401);
     }
 
     public function test_switched_off_provider_is_not_available(): void
@@ -229,8 +333,18 @@ final class AuthTest extends TestCase
     {
         $provider = Mockery::mock(GoogleProvider::class);
         $provider->shouldReceive('stateless')->andReturnSelf();
+        $provider->shouldReceive('with')->andReturnSelf();
+        $provider->shouldReceive('redirect')->andReturn(new RedirectResponse('https://accounts.google.com/o/oauth2/auth'));
         $provider->shouldReceive('user')->andReturn((new SocialUser)->setRaw(['email_verified' => true])->map(['name' => 'New Person', 'email' => $email]));
         Socialite::shouldReceive('buildProvider')->andReturn($provider);
+    }
+
+    /** The state the redirect endpoint hands the frontend, as the frontend would keep it. */
+    private function socialState(string $audience): string
+    {
+        $prefix = $audience === 'admin' ? '/api/v1/admin' : '/api/v1';
+
+        return $this->getJson("{$prefix}/auth/social/google/redirect")->assertOk()->json('data.state');
     }
 
     /** A fresh guard and no leftover bearer header per request, as in production (the test client keeps both otherwise). */

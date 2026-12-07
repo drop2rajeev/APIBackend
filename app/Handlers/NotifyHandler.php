@@ -179,7 +179,8 @@ final class NotifyHandler
 
         if ($queue) {
             $sealed = Crypt::encrypt($message);
-            dispatch(static fn () => app(self::class)->deliver(Crypt::decrypt($sealed)))->onQueue(self::QUEUE);
+            // afterCommit: inside a transaction (register) the job must not run before its row and person exist.
+            dispatch(static fn () => app(self::class)->deliver(Crypt::decrypt($sealed)))->onQueue(self::QUEUE)->afterCommit();
         } else {
             $this->deliver($message);
         }

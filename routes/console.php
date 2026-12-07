@@ -4,6 +4,7 @@ use App\Models\Admin;
 use App\Services\AuthService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
@@ -49,3 +50,6 @@ Artisan::command('admin:verify {email}', function (string $email): int {
 
     return 0;
 })->purpose('Mark a super admin email as verified');
+
+// Every sign-in leaves two token rows; expired ones are dropped daily so the table stays small.
+Schedule::command('sanctum:prune-expired --hours=24')->daily();

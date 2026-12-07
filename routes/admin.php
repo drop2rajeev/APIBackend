@@ -19,8 +19,9 @@ Route::prefix('v1/admin')->name('v1.')->group(function (): void {
         Route::post('refresh', [V1\AuthController::class, 'refresh'])->middleware(['auth:sanctum', 'abilities:admin-refresh', 'throttle:10,1,admin-refresh'])->name('refresh');
 
         Route::middleware(['auth:sanctum', 'abilities:admin'])->group(function (): void {
-            Route::post('logout', [V1\AuthController::class, 'logout'])->name('logout');
             Route::get('my-profile', [V1\AuthController::class, 'myProfile'])->name('my-profile');
+            Route::post('logout', [V1\AuthController::class, 'logout'])->name('logout');
+            Route::post('logout-all', [V1\AuthController::class, 'logoutAll'])->name('logout-all');
         });
     });
 });
