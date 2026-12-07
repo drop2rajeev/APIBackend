@@ -125,11 +125,11 @@ return new class extends Migration
             $table->string('recipient', 191)->nullable()->comment('Email (lowercase) or phone; NULL for push (sent to the person\'s devices)');
             $table->string('title', 150)->nullable()->comment('Title / subject');
             $table->text('body')->comment('Message text; a secret (OTP) is masked');
-            $table->json('payload')->nullable()->comment('Data for the app: deep link, record ids');
+            $table->jsonb('payload')->nullable()->comment('Data for the app: deep link, record ids');
             $table->enum('status', ['queued', 'sent', 'failed'])->default('queued')->comment('queued -> sent / failed');
             $table->string('provider', 30)->nullable()->comment('Who delivered it: smtp, fcm, twilio, log');
             $table->string('provider_message_id', 100)->nullable()->comment('Message id returned by the provider');
-            $table->json('delivery_details')->nullable()->comment('Per-device push results / provider response summary');
+            $table->jsonb('delivery_details')->nullable()->comment('Per-device push results / provider response summary');
             $table->string('error_message')->nullable()->comment('Last failure reason');
             $table->unsignedTinyInteger('attempt_count')->default(0)->comment('Send attempts so far');
             $table->dateTime('sent_at')->nullable()->comment('When the provider accepted it');
@@ -137,14 +137,37 @@ return new class extends Migration
             $table->dateTime('created_at')->nullable()->index()->comment('When it was fired');
             $table->dateTime('updated_at')->nullable()->comment('When the row last changed');
             $audit($table);
+            // Each FK reuses the bell index that starts with its column, so it adds no index of its own.
             $table->index(['user_id', 'channel', 'read_at']);
             $table->index(['admin_id', 'read_at']);
+            $table->foreign('user_id')->references('user_id')->on('users')->restrictOnDelete();
+            $table->foreign('admin_id')->references('admin_id')->on('admins')->restrictOnDelete();
+        });
+
+        Schema::create('application_logs', function (Blueprint $table) use ($audit) {
+            $table->comment('Audit trail, insert-only: every super-admin write and sign-in attempt; rows older than services.audit_log.retention_days are deleted daily');
+            $table->id('application_log_id')->comment('Primary key; the list pages by it, newest first');
+            $table->unsignedBigInteger('admin_id')->nullable()->comment('admins.admin_id who did it; NULL for a sign-in attempt with an email no admin has');
+            $table->string('module_name', 30)->comment('Area: sign_in ... (ApplicationLog::ADMIN_MODULES)');
+            $table->string('action', 30)->comment('What happened: signed_in, failed, signed_out ...');
+            $table->unsignedBigInteger('record_id')->nullable()->comment('Primary key of the record it is about');
+            $table->jsonb('changed_values')->nullable()->comment('Old -> new values of changed fields, or the sign-in details (email typed, method, reason); never a password or token');
+            $table->string('ip_address', 45)->nullable()->comment('IP address the request came from');
+            $table->dateTime('created_at')->nullable()->comment('When it happened');
+            $table->dateTime('updated_at')->nullable()->comment('Same as created_at: rows are never changed');
+            $audit($table, 'admins.admin_id');
+            $table->index('created_at');
+            // Each filter index ends with the key the list sorts by: InnoDB adds it anyway, PostgreSQL needs it spelt out (and makes no FK index).
+            $table->index(['module_name', 'action', 'application_log_id']);
+            $table->index(['module_name', 'record_id', 'application_log_id']);
+            $table->index(['admin_id', 'application_log_id']);
+            $table->foreign('admin_id')->references('admin_id')->on('admins')->restrictOnDelete();
         });
     }
 
     public function down(): void
     {
-        foreach (['notifications', 'personal_access_tokens', 'users', 'password_reset_tokens', 'admins', 'failed_jobs', 'jobs', 'cache_locks', 'cache'] as $table) {
+        foreach (['application_logs', 'notifications', 'personal_access_tokens', 'users', 'password_reset_tokens', 'admins', 'failed_jobs', 'jobs', 'cache_locks', 'cache'] as $table) {
             Schema::dropIfExists($table);
         }
     }

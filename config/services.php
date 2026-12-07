@@ -50,6 +50,11 @@ return [
         ],
     ],
 
+    // Admin → Audit log (application_logs): rows older than this are deleted by the daily schedule.
+    'audit_log' => [
+        'retention_days' => (int) env('AUDIT_LOG_RETENTION_DAYS', 365),
+    ],
+
     // NotifyHandler: email goes through config/mail.php; SMS / WhatsApp / push provider is picked here (log = Laravel log only).
     'notification' => [
         'sms' => [

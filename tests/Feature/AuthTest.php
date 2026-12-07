@@ -34,6 +34,8 @@ final class AuthTest extends TestCase
     {
         parent::setUp();
         config(['services.notification.mail_test_to' => 'test-inbox@example.test']);
+        // A frozen clock keeps exact waits (Retry-After 30 / 269) from flaking when a second ticks mid-test; travel() still moves it.
+        $this->freezeTime();
     }
 
     public function test_user_signs_in_with_email_only(): void
@@ -253,8 +255,8 @@ final class AuthTest extends TestCase
         $queries = $this->countQueries(fn () => $login('browser-1'));
         $login('browser-2');
 
-        // The admin by email + one DELETE of the device's old pair + the two token INSERTs.
-        $this->assertSame(4, $queries);
+        // The admin by email + the audit-log INSERT + one DELETE of the device's old pair + the two token INSERTs.
+        $this->assertSame(5, $queries);
         $this->assertSame(['browser-1', 'browser-1', 'browser-2', 'browser-2'], $admin->tokens()->orderBy('device_id')->pluck('device_id')->all());
     }
 

@@ -71,7 +71,8 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    // One source for the whole project: PHP dates, and the DB session follows it (config/database.php).
+    'timezone' => env('APP_TIMEZONE', 'Asia/Kolkata'),
 
     /*
     |--------------------------------------------------------------------------

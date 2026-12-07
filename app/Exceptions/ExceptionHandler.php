@@ -229,7 +229,7 @@ class ExceptionHandler
                 try {
                     $alert = [
                         'title' => '🚨 '.Str::upper($environment).' Error',
-                        'time' => now('Asia/Kolkata')->format('d-m-Y H:i:s').' IST',
+                        'time' => now()->format('d-m-Y H:i:s T'),
                         'message' => Str::limit($message, 1500),
                         // As the staging debug response shows it, minus args (they may carry request data).
                         'trace' => array_diff_key($trace, ['args' => true]),

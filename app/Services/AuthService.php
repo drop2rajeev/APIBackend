@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Exceptions\ApiException;
 use App\Handlers\NotifyHandler;
 use App\Models\Admin;
+use App\Models\ApplicationLog;
 use App\Models\PersonalAccessToken;
 use App\Models\User;
 use Illuminate\Auth\Passwords\PasswordBroker;
@@ -72,7 +73,10 @@ final class AuthService extends BaseService
         // Counted for every email, with or without an account, so the lock itself never reveals one.
         $failureKey = $this->loginFailureKey($audience, $email);
 
+        $signIn = ['email' => $email, 'method' => 'password'];
+
         if (RateLimiter::tooManyAttempts("{$failureKey}:lock", 1)) {
+            $this->auditSignIn($audience, 'failed', null, [...$signIn, 'reason' => 'locked']);
             $this->throwLoginLocked(RateLimiter::availableIn("{$failureKey}:lock"));
         }
 
@@ -80,10 +84,12 @@ final class AuthService extends BaseService
 
         if ($person === null || $person->password === null) {
             $this->spendHashTime($password);
+            $this->auditSignIn($audience, 'failed', $person, [...$signIn, 'reason' => $person === null ? 'unknown_email' : 'no_password']);
             $this->failLogin($failureKey);
         }
 
         if (! Hash::check($password, $person->password) || ! $this->maySignIn($person)) {
+            $this->auditSignIn($audience, 'failed', $person, [...$signIn, 'reason' => $this->maySignIn($person) ? 'wrong_password' : 'inactive']);
             $this->failLogin($failureKey);
         }
 
@@ -91,11 +97,14 @@ final class AuthService extends BaseService
 
         // Only after the right password, so it never tells a stranger the account exists.
         if ($person->email_verified_at === null) {
+            $this->auditSignIn($audience, 'failed', $person, [...$signIn, 'reason' => 'email_not_verified']);
             $this->limitEmails('verify-email', $audience, $email, 'Please verify your email first. We have sent a link to it');
             $this->sendVerifyEmail($person);
 
             throw new ApiException('Please verify your email first. We have sent a link to it.', 403);
         }
+
+        $this->auditSignIn($audience, 'signed_in', $person, $signIn);
 
         return $this->startSession($person, $device);
     }
@@ -180,15 +189,20 @@ final class AuthService extends BaseService
         try {
             $socialUser = $socialProvider->user();
         } catch (Throwable) {
+            $this->auditSignIn($audience, 'failed', null, ['method' => $provider, 'reason' => 'provider_error']);
+
             throw new ApiException('Sign-in with '.ucfirst($provider).' failed. Please try again.', 401);
         }
 
         $email = Str::lower(trim((string) $socialUser->getEmail()));
+        $signIn = ['email' => $email, 'method' => $provider];
 
         // Google says whether it checked the email; GitHub only returns a verified primary email.
         $isGoogleUnverified = $provider === 'google' && ! ($socialUser->user['email_verified'] ?? false);
 
         if ($email === '' || $isGoogleUnverified) {
+            $this->auditSignIn($audience, 'failed', null, [...$signIn, 'reason' => 'no_verified_email']);
+
             throw new ApiException('Your '.ucfirst($provider).' account has no verified email.', 401);
         }
 
@@ -204,6 +218,8 @@ final class AuthService extends BaseService
         }
 
         if ($person === null || ! $this->maySignIn($person)) {
+            $this->auditSignIn($audience, 'failed', $person, [...$signIn, 'reason' => $person === null ? 'unknown_email' : 'inactive']);
+
             throw new ApiException('No account can sign in with this email.', 401);
         }
 
@@ -211,6 +227,8 @@ final class AuthService extends BaseService
         if ($person->email_verified_at === null) {
             $person->forceFill(['email_verified_at' => now(), ...($person instanceof User ? ['password' => null] : [])])->save();
         }
+
+        $this->auditSignIn($audience, 'signed_in', $person, $signIn);
 
         return $this->startSession($person, $device);
     }
@@ -249,12 +267,14 @@ final class AuthService extends BaseService
     public function logout(Admin|User $person, PersonalAccessToken $accessToken): void
     {
         $person->tokens()->where('name', $accessToken->name)->delete();
+        $this->auditSignIn($this->audienceOf($person), 'signed_out', $person);
     }
 
     /** Every device of the person, this one included, in one DELETE. */
     public function logoutAll(Admin|User $person): void
     {
         $person->tokens()->delete();
+        $this->auditSignIn($this->audienceOf($person), 'signed_out_everywhere', $person);
     }
 
     /** Same answer and the same request work (one queued job) whether an account matches or not; the lookup and token run on the worker. */
@@ -262,6 +282,8 @@ final class AuthService extends BaseService
     {
         // Counted per email whether or not an account matches, so the limit reveals nothing.
         $this->limitEmails('reset-password', $audience, $email, 'Please wait before asking for another reset link');
+        // No account lookup here (the worker does it), so the row holds only the email typed.
+        $this->auditSignIn($audience, 'reset_link_requested', null, ['email' => $email]);
 
         // Encrypted: the jobs table must not hold who asked.
         $sealed = Crypt::encrypt([$audience, $email]);
@@ -314,6 +336,7 @@ final class AuthService extends BaseService
                 $failureKey = $this->loginFailureKey($audience, $person->email);
                 RateLimiter::clear($failureKey);
                 RateLimiter::clear("{$failureKey}:lock");
+                $this->auditSignIn($audience, 'password_reset', $person);
             },
         );
 
@@ -334,6 +357,7 @@ final class AuthService extends BaseService
 
         if (! $person->hasVerifiedEmail()) {
             $person->markEmailAsVerified();
+            $this->auditSignIn($audience, 'email_verified', $person);
         }
     }
 
@@ -496,6 +520,14 @@ final class AuthService extends BaseService
         $seconds = max(1, $seconds);
 
         throw new ApiException('Too many wrong attempts. Sign-in is locked; try again in '.waitText($seconds).', or reset your password.', 429, ['Retry-After' => $seconds]);
+    }
+
+    /** Admin sign-in events go to the audit log; a user's sign-in writes nothing extra. */
+    private function auditSignIn(string $audience, string $action, Admin|User|null $person, array $values = []): void
+    {
+        if ($audience === 'admin') {
+            ApplicationLog::recordSignIn($action, $person instanceof Admin ? $person : null, $values);
+        }
     }
 
     private function loginFailureKey(string $audience, string $email): string

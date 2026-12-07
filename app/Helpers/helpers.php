@@ -377,11 +377,14 @@ if (! function_exists('geoIpDetails')) {
             throw new ApiException('Enter Valid IP Address!', 422);
         }
 
+        // Every free field; the default answer leaves out continent, district, currency, AS name, hostname and the mobile / proxy / hosting flags.
+        $fields = 'status,message,continent,country,countryCode,regionName,city,district,zip,lat,lon,timezone,offset,currency,isp,org,as,asname,reverse,mobile,proxy,hosting,query';
+
         // 3-second cap: file_get_contents had none, so a slow lookup held the request for up to 60 s.
-        $response = rescue(static fn () => json_decode(Http::timeout(3)->get("http://ip-api.com/json/{$ip}")->body(), false), null, false);
+        $response = rescue(static fn () => json_decode(Http::timeout(3)->get("http://ip-api.com/json/{$ip}", ['fields' => $fields])->body(), false), null, false);
 
         if (! $response || $response->status == 'fail') {
-            throw new ApiException('Enter Valid IP Address!', 422);
+            throw new ApiException('Could not look up this IP address. Try again later.', 422);
         }
 
         return $response;

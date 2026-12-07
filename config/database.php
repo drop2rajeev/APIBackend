@@ -58,6 +58,8 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
+            // Session time zone = APP_TIMEZONE as an offset (MySQL needs loaded zone tables for names); IST has no DST.
+            'timezone' => (new DateTime('now', new DateTimeZone(env('APP_TIMEZONE', 'Asia/Kolkata'))))->format('P'),
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
@@ -78,6 +80,8 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
+            // Session time zone = APP_TIMEZONE as an offset (MySQL needs loaded zone tables for names); IST has no DST.
+            'timezone' => (new DateTime('now', new DateTimeZone(env('APP_TIMEZONE', 'Asia/Kolkata'))))->format('P'),
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
@@ -95,6 +99,8 @@ return [
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
+            // Session time zone = APP_TIMEZONE by name (an offset string means the opposite sign in PostgreSQL).
+            'timezone' => env('APP_TIMEZONE', 'Asia/Kolkata'),
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
         ],

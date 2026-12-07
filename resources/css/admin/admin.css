@@ -1,0 +1,22 @@
+/* Admin panel styles the shared design.css lacks: the inline <style> blocks of Document/design/admin pages. */
+
+/* Audit log (audit-log.html) */
+.chg { font-size: 12.5px; word-break: break-word; }
+.chg .old { color: var(--bad); text-decoration: line-through; } .chg .new { color: var(--ok); }
+.ctx { font-size: 12px; color: var(--muted); }
+details summary { cursor: pointer; color: var(--brand-2); font-size: 12.5px; }
+[data-theme="light"] details summary { color: var(--brand); }
+.out { margin: 6px 0 0; padding: 10px 12px; border-radius: 9px; background: var(--bg-2); border: 1px solid var(--line); font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; }
+.toolbar.filters { align-items: flex-end; } .toolbar.filters .reset { margin-left: auto; }
+.toolbar .field label { font-size: 12px; } .toolbar .field :is(input, select) { min-width: 0; width: 150px; } .toolbar input[type=number] { width: 90px; }
+td.det { max-width: 330px; min-width: 240px; } td.det summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Record trail: a right-hand drawer built on the shared .modal-back. */
+#trail { place-items: stretch end; padding: 0; }
+#trail .modal { width: min(460px, 100%); max-height: none; height: 100%; border-radius: 0; border-width: 0 0 0 1px; }
+.tl { position: relative; padding-left: 22px; }
+.tl::before { content: ""; position: absolute; left: 6px; top: 4px; bottom: 4px; width: 2px; background: var(--line); }
+.tl .ev { position: relative; padding: 0 0 18px; }
+.tl .ev::before { content: ""; position: absolute; left: -21px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--panel-solid); border: 2px solid var(--brand); }
+
+/* IP details: a small centred modal. */
+#ip-details .modal { width: min(440px, 100%); }

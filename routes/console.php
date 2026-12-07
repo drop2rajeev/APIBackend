@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Admin;
+use App\Models\ApplicationLog;
 use App\Services\AuthService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -53,3 +54,6 @@ Artisan::command('admin:verify {email}', function (string $email): int {
 
 // Every sign-in leaves two token rows; expired ones are dropped daily so the table stays small.
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
+
+// Audit rows past services.audit_log.retention_days, in batches of one DELETE each.
+Schedule::call(static fn (): int => ApplicationLog::clearExpired())->name('audit-log:clear-expired')->daily();

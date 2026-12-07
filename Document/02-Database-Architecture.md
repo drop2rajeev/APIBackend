@@ -1,23 +1,25 @@
 # APIBackend — Database Architecture (MySQL 8 or PostgreSQL)
 
-> Updated: 2026-12-07 (one migration for the whole database; admin devices on API sign-ins; resets by code; clients account-only; clearer names) · One migration file: `database/migrations/0001_01_01_000000_create_database.php` — framework, then LEVEL 0 → 5, read top to bottom.
-> Section 4 is **generated from the live schema** (every column has a DB comment) — regenerate it after any schema change.
+> Updated: 2026-12-07 (10 tables built: framework, `admins`, `password_reset_tokens`, `users`, `personal_access_tokens`, `notifications`, `application_logs`; Sanctum tokens, broker resets; every other table is planned) · One migration file: `database/migrations/0001_01_01_000000_create_database.php` — framework, then LEVEL 0 → 5, read top to bottom.
+> Section 4 is **generated from the live schema** (every column has a DB comment) — regenerate it after any schema change. Section 4b holds the planned tables.
 
 ---
 
 ## 1. Rules
 
+Rules about tables not built yet (section 4b) are the design those tables will be built to.
+
 | Rule | Detail |
 |---|---|
-| One file, hierarchy order | The **whole database** (Laravel framework tables, Passport, application) is one migration, read top to bottom: Base · Framework, then LEVEL 0 → 5; a table always comes after the tables it points to. 45 tables. |
-| Not created | `password_reset_tokens` / admin reset tokens (every reset is a code via `OtpHandler`), `admin_devices` (a device = an API sign-in row in `oauth_access_tokens`), `oauth_auth_codes` / `oauth_device_codes` (only `/oauth/token` is served), `job_batches` (no batches). |
-| API only | Every portal — admin, client, employee, later customer — talks to the API; frontends (React admin; Vue.js client + employee, in this repo; the Blade admin is being deleted) hold no data of their own. `sessions` serves only the temporary Blade admin panel. |
+| One file, hierarchy order | The **whole database** (Laravel framework, Sanctum, application) is one migration, read top to bottom: Base · Framework, then LEVEL 0 → 5; a table always comes after the tables it points to. 10 tables built now; planned tables join the same file at their level as each module is built. |
+| Not created | Passport `oauth_*` (Sanctum bearer tokens only), `sessions` (no server sessions), `job_batches` (no batches), `admin_devices` (a device = a sign-in row in `personal_access_tokens`). Password resets do use `password_reset_tokens` (Laravel broker; admin rows keyed `admin:` + email). |
+| API only | Every portal — admin, client, employee, later customer — talks to the API; frontends (React admin; Vue.js client + employee, in this repo) hold no data of their own. |
 | Owner of each fact | Person facts (name, email, phone, birthday) only in `users` / `admins`; shop facts (name, logo, GSTIN, addresses, code) only in `businesses` and `business_addresses`; `clients` keeps account settings only (owner, currency, FY start, status, trial). |
 | Names | Every table, column, variable and method name says what it holds or does, without a comment: `code_hash` (not `code`), `product_batch_id`, `system_config_id`, `application_logs`, `cron_masters` + `cron_logs`. No prefixes like `z_` and no abbreviations (`quantity`, never `qty`) except well-known ones: `id`, `gstin`, `hsn_code`, `mrp`, `otp`. |
-| Database | Runs on **MySQL 8 and PostgreSQL**: portable Blueprint types only, JSON columns are `jsonb()`, no MySQL-only SQL. On pgsql `App\Database\CaseInsensitiveQueryBuilder` makes text `=`, `!=`, `IN`, `LIKE` case-insensitive. |
+| Database | Runs on **MySQL 8 and PostgreSQL**: portable Blueprint types only, JSON columns are `jsonb()`, no MySQL-only SQL. Emails are stored lowercase and looked up lowercase; `App\Database\CaseInsensitiveQueryBuilder` (case-insensitive text compares on pgsql) comes when a case-insensitive pgsql lookup needs it. |
 | Primary key | `{singular}_id`, e.g. `order_id`. |
 | Foreign key names | End with the key they point to: `user_id`, `owner_user_id`, `referrer_user_id`, `employee_user_id`, `customer_party_id`, `supplier_party_id`, `referred_by_party_id`, `vendor_party_id`. Only `created_by` / `updated_by` are exempt. |
-| Audit columns | **Every** application table (not the framework / Passport ones): `created_at`, `updated_at`, `created_by`, `updated_by`. Level-0 tables point to `admins.admin_id`, all others to `users.user_id`. `created_by` is NULL only where sign-up, the system (webhook) or an admin creates the row. |
+| Audit columns | **Every** application table (not the framework / Sanctum ones): `created_at`, `updated_at`, `created_by`, `updated_by`. `created_by` / `updated_by` are plain columns with **no FK** (never queried, people are never hard-deleted, each FK would cost MySQL an index): Level-0 tables hold an `admins.admin_id`, all others a `users.user_id`. NULL where sign-up, the system, a seeder or the console creates the row. |
 | Comments | Every table and every column has a DB comment explaining it; names are self-explanatory (`quantity`, `date_of_birth`, `reference_id`, `order_type` …). |
 | Dates | `DATETIME`, never `TIMESTAMP` (ends 2038-01-19). Timezone: one source, `config/app.php` → `Asia/Kolkata`; the DB session follows it. |
 | Money / quantity | `DECIMAL(12,2)` / `DECIMAL(12,3)`; rates `DECIMAL(5,2)`. |
@@ -37,7 +39,7 @@
 | Currency | `clients.currency_code` (default `INR` for every client); amounts carry no currency column of their own. |
 | Templates | Tax invoice, commercial invoice, credit note, every email and every SMS / push text live in `templates`: `client_id` NULL = platform default (super admin, with preview), a client row = its customised copy. Resolve: business choice (`businesses.settings.templates`) → client copy for type + event → platform `is_default`. Never hard-coded in PHP / Blade. |
 | Client credentials | A client's own SMS / email / push / gateway keys live in `client_integrations.credentials` (Laravel `encrypted` cast), masked in every response, never logged. Platform secrets stay in `.env`. Never deleted: switched off with `is_active` (payment links and history point to the row); new keys = edit the row. |
-| One-time codes | `otps` stores only `code_hash` (HMAC of recipient + type + code) and `verification_signature` (HMAC of recipient + type + the `verification_id` UUID returned at send, unique-indexed for a one-row lookup) — never the code or the id. Two-step actions: send → verify (`verified_at`, the code verifies only its own id) → act (`verification_used_at`, one atomic UPDATE, once, within 10 minutes). |
+| One-time codes | Parked (`OtpHandler` not built): `otps` stores only `code_hash` (HMAC of recipient + type + code) and `verification_signature` (HMAC of recipient + type + the `verification_id` UUID returned at send, unique-indexed for a one-row lookup) — never the code or the id. Two-step actions: send → verify (`verified_at`, the code verifies only its own id) → act (`verification_used_at`, one atomic UPDATE, once, within 10 minutes). |
 | Settings rows | `system_configs` has exactly the rows `SystemConfigSeeder` defines (APP_SETTINGS, LOGIN); the admin edits values, never adds or deletes a row — a new setting is a new section inside one of them, added in the seeder. |
 | Snapshots | Orders and purchases freeze party + own-business details (incl. addresses) in `party_info` / `business_info` JSON at confirm, like V3 `client_info`; order lines freeze name / HSN / unit. Documents print from snapshots, never from live rows. |
 | Delivery | `orders.delivery_method` pickup (default, `shipping_charge` 0) or delivery (needs a delivery address in `party_info`); the charge is prefilled from `businesses.settings.delivery` (`charge`, `free_above`) and editable per order. GST on it at the rate of the main item (composite supply), inside `tax_total`; it is not part of product margin (a courier bill is an expense). On a return it is refunded only if ticked. |
@@ -46,21 +48,30 @@
 | Idempotency | `orders.idempotency_key` and `payments.idempotency_key` (UUID from the app per bill / payment), unique per business: a retried confirm or offline sync returns the first row instead of a second bill or payment. |
 | Money integrity | DB CHECKs: `payments.amount > 0`, `orders.paid_amount` between 0 and `grand_total`, `credit_notes.used_amount` between 0 and `amount`. Payments are insert-only: a reversal is a new row with `reversed_payment_id`. A return line points to the sold line (`order_items.parent_order_item_id`); returned qty ≤ sold qty. One invoice per order per type (`invoices` unique (order_id, invoice_type), `status` issued / cancelled). One subscription period per gateway payment (unique `subscription_payment_id`, `gateway_payment_id`). |
 | Staff status | `business_users.status` invited → active → disabled, per business (`invite_expires_at`); disabling one business never touches `users.*`. |
-| Token binding | `oauth_access_tokens.bound_client_id` = the client an employee signed in to with a business code (NULL = owner mode); `ResolveTenant` never lets one token reach another client. |
+| Token binding | Planned with the employee module: `personal_access_tokens.bound_client_id` = the client an employee signed in to with a business code (NULL = owner mode); `ResolveTenant` (planned) never lets one token reach another client. |
 | Payment links | `payment_links.client_integration_id` names the gateway account; its webhook is verified with that integration's secret and matched only inside that client. |
 | Soft delete | Master data only (users, clients, businesses, warehouses, products, parties, expenses). Transactions are cancelled, never deleted. A deleted product frees its SKU; a deleted user's email stays taken. |
 | Model, not `DB::table()` | All queries go through Eloquent models. |
 
 ## 2. Hierarchy
 
+Built now (10 tables):
+
 ```
-BASE     sessions (temporary Blade admin) · cache · cache_locks · jobs · failed_jobs
-LEVEL 0  admins ─┬─ otps (every one-time code: sign-in, verify, password reset)
+BASE     cache · cache_locks · jobs · failed_jobs
+LEVEL 0  admins · password_reset_tokens (resets of users and admins; admin rows keyed admin: + email)
+LEVEL 1  users · personal_access_tokens (Sanctum sign-ins of users and admins: access + refresh pair sharing name, device, push token)
+LEVEL 5  notifications (─► users, admins) · application_logs (─► admins; super-admin writes + sign-ins)
+```
+
+Planned (section 4b), joining the built tables above:
+
+```
+LEVEL 0  admins ─┬─ otps (parked: one-time codes for sign-in, verify)
                  ├─ system_configs
                  ├─ cron_masters ─► cron_logs (one row per registered cron + every run, scheduled or manual)
                  └─ plans (tier + duration + price, bought per business)
-LEVEL 1  users ─┬─ oauth_access_tokens ─► oauth_refresh_tokens (one row per API sign-in + its device / push token; admins too, via an admins-provider app in oauth_clients)
-                └─ owns 1 ──► clients ─► templates (client copies; client_id NULL = platform defaults)
+LEVEL 1  users ─── owns 1 ──► clients ─► templates (client copies; client_id NULL = platform defaults)
 LEVEL 2  clients ─► client_integrations (own SMS / email / push / gateway keys, encrypted)
          clients ─► businesses ─┬─ subscriptions ◄── subscription_payments (full payment only)
                                 ├─ business_contracts (any number, optional)
@@ -76,10 +87,10 @@ LEVEL 4  businesses ─► parties (customer / supplier / referrer) ─► party
                        payments (part payments for orders / purchases / commissions; cash … gateway, credit_note)
                        commissions (0–1 per order, set by hand) · payment_links (client's gateway)
                        expenses (client-level or per business)
-LEVEL 5  application_logs · notifications
+LEVEL 5  application_logs
 ```
 
-A user can be a client owner (`clients.owner_user_id`, one account per user) **and** an employee of any business (`business_users`). Super admins are a separate table (`admins`): no public sign-up, reset or user API can ever reach an admin row; their API sign-ins use an app whose provider is `admins`.
+A user can be a client owner (`clients.owner_user_id`, one account per user) **and** an employee of any business (`business_users`). Super admins are a separate table (`admins`): no public sign-up, reset or user API can ever reach an admin row; their tokens are `App\Models\Admin` rows in `personal_access_tokens`, never accepted as a user token.
 
 ## 3. Payments
 - **Orders and purchases:** payment can be taken later, in full or in **any number of part payments** — each is a `payments` row (`reference_type` = order / purchase, `reference_id`); `paid_amount` and `payment_status` (unpaid → partial → paid) follow.
@@ -91,21 +102,7 @@ Generated from the live schema in migration order; every column's purpose is its
 
 ### Base · Framework (Laravel's own tables, no audit columns)
 
-#### 1. `sessions`
-Admin panel web sessions, one per browser sign-in; deleted on logout, expiry or admin deactivation
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `id` | varchar(255) |  |  | Session id |
-| `user_id` | bigint | yes |  | admins.admin_id signed in (Laravel names it user_id); NULL before sign-in |
-| `ip_address` | varchar(45) | yes |  | IP address of the browser |
-| `user_agent` | text | yes |  | Browser name and version |
-| `payload` | longtext |  |  | Encrypted session data |
-| `last_activity` | int |  |  | Unix time of the last request; idle after SESSION_LIFETIME minutes |
-
-Keys: index (last_activity) · index (user_id)
-
-#### 2. `cache`
+#### 1. `cache`
 Cache store when CACHE_STORE=database (Redis in production)
 
 | Column | Type | Null | Points to | Purpose |
@@ -114,9 +111,9 @@ Cache store when CACHE_STORE=database (Redis in production)
 | `value` | mediumtext |  |  | Serialised value |
 | `expiration` | bigint |  |  | Unix time it expires |
 
-Keys: index (expiration)
+Keys: primary (key) · index (expiration)
 
-#### 3. `cache_locks`
+#### 2. `cache_locks`
 Atomic locks of the database cache store
 
 | Column | Type | Null | Points to | Purpose |
@@ -125,15 +122,15 @@ Atomic locks of the database cache store
 | `owner` | varchar(255) |  |  | Random owner token of the holder |
 | `expiration` | bigint |  |  | Unix time the lock frees itself |
 
-Keys: index (expiration)
+Keys: primary (key) · index (expiration)
 
-#### 4. `jobs`
-Database queue: jobs waiting for a worker (Admin -> Queue jobs)
+#### 3. `jobs`
+Database queue: jobs waiting for a worker
 
 | Column | Type | Null | Points to | Purpose |
 |---|---|---|---|---|
 | `id` | bigint |  |  | Primary key |
-| `queue` | varchar(255) |  |  | Queue name: default, long ... |
+| `queue` | varchar(255) |  |  | Queue name: default, notifications, long ... |
 | `payload` | longtext |  |  | Serialised job |
 | `attempts` | smallint unsigned |  |  | Tries so far |
 | `reserved_at` | int unsigned | yes |  | Unix time a worker took it; NULL = waiting |
@@ -142,50 +139,167 @@ Database queue: jobs waiting for a worker (Admin -> Queue jobs)
 
 Keys: index (queue)
 
-#### 5. `failed_jobs`
-Jobs that failed every try; retried or deleted at Admin -> Queue jobs, pruned by housekeeping
+#### 4. `failed_jobs`
+Jobs that failed every try
 
 | Column | Type | Null | Points to | Purpose |
 |---|---|---|---|---|
 | `id` | bigint |  |  | Primary key |
 | `uuid` | varchar(255) |  |  | Job UUID |
-| `connection` | varchar(255) |  |  | Queue connection |
-| `queue` | varchar(255) |  |  | Queue name |
+| `connection` | text |  |  | Queue connection |
+| `queue` | text |  |  | Queue name |
 | `payload` | longtext |  |  | Serialised job |
 | `exception` | longtext |  |  | Exception with stack trace |
 | `failed_at` | datetime (default CURRENT_TIMESTAMP) |  |  | When it failed for the last time |
 
-Keys: index (connection, queue, failed_at) · index (failed_at) · unique (uuid)
+Keys: index (failed_at) · unique (uuid)
 
-### Level 0 · Super admin
+### Level 0 · Platform
 
-#### 6. `admins`
-Super admin logins for the /admin web panel (created only with php artisan admin:create)
+#### 5. `admins`
+Super admins of the admin panel; created only from the console (no registration)
 
 | Column | Type | Null | Points to | Purpose |
 |---|---|---|---|---|
 | `admin_id` | bigint |  |  | Primary key |
 | `name` | varchar(100) |  |  | Full name |
-| `email` | varchar(150) |  |  | Login ID; unique, always lowercase |
-| `phone` | varchar(20) | yes |  | Mobile number with country code, for SMS one-time codes |
+| `email` | varchar(150) |  |  | Sign-in email, always lowercase |
+| `phone` | varchar(16) | yes |  | Mobile with country code, digits and an optional +; contact only, never a sign-in |
+| `email_verified_at` | datetime | yes |  | When the email was verified |
 | `password` | varchar(255) |  |  | Hashed password |
-| `is_active` | tinyint(1) (default 1) |  |  | false = cannot log in |
-| `email_verified_at` | datetime | yes |  | When the email was verified (emailed link, or php artisan admin:verify); panel pages refuse access while NULL |
+| `is_active` | tinyint(1) (default 1) |  |  | false = cannot sign in |
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes | admins.admin_id | admins.admin_id who created the row; NULL for seeders / console |
-| `updated_by` | bigint | yes | admins.admin_id | admins.admin_id who last changed the row |
+| `created_by` | bigint | yes |  | admins.admin_id who created the row; NULL when created by the system (no FK) |
+| `updated_by` | bigint | yes |  | admins.admin_id who last changed the row (no FK) |
 
-Keys: unique (email)
+Keys: unique (email) · unique (phone)
 
-#### 7. `otps`
+#### 6. `password_reset_tokens`
+Pending password-reset links (Laravel password broker), one per person; admins are keyed "admin:" + email so both share this table
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `email` | varchar(255) |  |  | User email, or "admin:" + admin email |
+| `token` | varchar(255) |  |  | Hashed reset token |
+| `created_at` | datetime | yes |  | When the link was sent; it expires after auth.passwords.*.expire minutes |
+
+Keys: primary (email)
+
+### Level 1 · People and API sign-ins
+
+#### 7. `users`
+Every person who signs in to the client / employee portals
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `user_id` | bigint |  |  | Primary key |
+| `name` | varchar(100) |  |  | Full name |
+| `email` | varchar(150) |  |  | Sign-in email, always lowercase |
+| `phone` | varchar(16) | yes |  | Mobile with country code, digits and an optional +; contact only, never a sign-in |
+| `email_verified_at` | datetime | yes |  | When the email was verified; portal routes refuse access while NULL |
+| `password` | varchar(255) | yes |  | Hashed password; NULL for an account made by Google / GitHub sign-up until a password is set |
+| `date_of_birth` | date | yes |  | Date of birth |
+| `anniversary` | date | yes |  | Wedding anniversary |
+| `gender` | enum: male,female,other | yes |  | Gender |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint | yes |  | users.user_id who created the row; NULL when created by the system (no FK) |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row (no FK) |
+
+Keys: unique (email) · unique (phone)
+
+#### 8. `personal_access_tokens`
+Sanctum API sign-ins of users and admins, one row per token, with the device and its push token; there is no devices table
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `id` | bigint |  |  | Primary key |
+| `tokenable_type` | varchar(255) |  |  | Model that signed in: App\Models\User or App\Models\Admin |
+| `tokenable_id` | bigint |  |  | Primary key of that user / admin |
+| `name` | varchar(36) |  |  | Sign-in session id (UUID) shared by its access and refresh token |
+| `token` | varchar(64) |  |  | SHA-256 hash of the token |
+| `abilities` | text | yes |  | JSON list: ["admin"] / ["user"] = access token, ["admin-refresh"] / ["user-refresh"] = refresh token |
+| `device_id` | varchar(191) | yes |  | Id the app gives its device, so a new sign-in on it replaces the old one |
+| `device_type` | enum: android,ios,web | yes |  | Kind of device |
+| `device_name` | varchar(100) | yes |  | Phone / browser name, shown in signed-in devices |
+| `push_token` | varchar(255) | yes |  | FCM token of this device; push goes to the person's live sign-ins |
+| `last_used_at` | datetime | yes |  | Last request made with it |
+| `expires_at` | datetime | yes |  | Token stops working after this |
+| `created_at` | datetime | yes |  | When the person signed in |
+| `updated_at` | datetime | yes |  | When the row last changed |
+
+Keys: index (device_id) · index (expires_at) · index (name) · index (push_token) · index (tokenable_type, tokenable_id) · unique (token)
+
+### Level 5 · Logs
+
+#### 9. `notifications`
+Every notification on every channel: queued -> sent / failed; push rows are also the bell feed
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `notification_id` | bigint |  |  | Primary key |
+| `user_id` | bigint | yes | users.user_id | users.user_id it was sent to; NULL for an outside contact or an admin |
+| `admin_id` | bigint | yes | admins.admin_id | admins.admin_id it was sent to |
+| `channel` | enum: email,sms,whatsapp,push |  |  | Delivery channel |
+| `event_name` | varchar(50) |  |  | Why it was sent: admin_login_otp, low_stock ... |
+| `recipient` | varchar(191) | yes |  | Email (lowercase) or phone; NULL for push (sent to the person's devices) |
+| `title` | varchar(150) | yes |  | Title / subject |
+| `body` | text |  |  | Message text; a secret (OTP) is masked |
+| `payload` | json (jsonb on pgsql) | yes |  | Data for the app: deep link, record ids |
+| `status` | enum: queued,sent,failed (default queued) |  |  | queued -> sent / failed |
+| `provider` | varchar(30) | yes |  | Who delivered it: smtp, fcm, twilio, log |
+| `provider_message_id` | varchar(100) | yes |  | Message id returned by the provider |
+| `delivery_details` | json (jsonb on pgsql) | yes |  | Per-device push results / provider response summary |
+| `error_message` | varchar(255) | yes |  | Last failure reason |
+| `attempt_count` | tinyint unsigned (default 0) |  |  | Send attempts so far |
+| `sent_at` | datetime | yes |  | When the provider accepted it |
+| `read_at` | datetime | yes |  | When the person read it (push / bell only) |
+| `created_at` | datetime | yes |  | When it was fired |
+| `updated_at` | datetime | yes |  | When the row last changed |
+| `created_by` | bigint | yes |  | users.user_id who created the row; NULL when created by the system (no FK) |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row (no FK) |
+
+Keys: index (admin_id, read_at) · index (created_at) · index (user_id, channel, read_at) · FK user_id → users, admin_id → admins (restrict; each reuses the bell index it leads)
+
+#### 10. `application_logs`
+Audit trail, insert-only: every super-admin write and sign-in attempt; rows older than services.audit_log.retention_days are deleted daily
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `application_log_id` | bigint |  |  | Primary key; the list pages by it, newest first |
+| `admin_id` | bigint | yes | admins.admin_id | admins.admin_id who did it; NULL for a sign-in attempt with an email no admin has |
+| `module_name` | varchar(30) |  |  | Area: sign_in ... (ApplicationLog::ADMIN_MODULES) |
+| `action` | varchar(30) |  |  | What happened: signed_in, failed, signed_out ... |
+| `record_id` | bigint | yes |  | Primary key of the record it is about |
+| `changed_values` | json (jsonb on pgsql) | yes |  | Old -> new values of changed fields, or the sign-in details (email typed, method, reason); never a password or token |
+| `ip_address` | varchar(45) | yes |  | IP address the request came from |
+| `created_at` | datetime | yes |  | When it happened |
+| `updated_at` | datetime | yes |  | Same as created_at: rows are never changed |
+| `created_by` | bigint | yes |  | admins.admin_id who created the row; NULL when created by the system |
+| `updated_by` | bigint | yes |  | admins.admin_id who last changed the row |
+
+Keys: index (created_at) · index (module_name, action, application_log_id) · index (module_name, record_id, application_log_id) · index (admin_id, application_log_id) · FK admin_id → admins (restrict; reuses the admin index)
+
+## 4b. Planned tables (not built yet)
+
+The design each table will be built to, joining the single migration at its level when its module is built. Planned columns on built tables:
+
+- `users`: `referral_code` (unique, `UniqueCode`), `referrer_user_id` (→ users), `is_active`, `deleted_at`.
+- `personal_access_tokens`: `bound_client_id` (employee module, see "Token binding").
+- `notifications`: `client_id`, `business_id`, with index (client_id, created_at) · index (status, created_at).
+- `application_logs`: `client_id`, `business_id` (order timeline, client writes), with the keys of section 34.
+
+### Level 0 · Platform
+
+#### 1. `otps`
 One-time codes (sign-in, verification ...) made by OtpHandler; the code itself is never stored
 
 | Column | Type | Null | Points to | Purpose |
 |---|---|---|---|---|
 | `otp_id` | bigint |  |  | Primary key |
 | `recipient` | varchar(191) |  |  | Who the code is for: the email (lowercase) or phone the person types back |
-| `type` | varchar(30) |  |  | What it is for, one of OtpHandler::TYPES: admin_login, admin_reset_password, user_login, verify_email, verify_phone, reset_password, confirm_action |
+| `type` | varchar(30) |  |  | What it is for, one of OtpHandler::TYPES: admin_login, user_login, verify_email, verify_phone, confirm_action |
 | `code_hash` | char(64) |  |  | Hashed code: HMAC-SHA256 of recipient + type + code with the app key; the code (4-10 digits, default 6) is never stored |
 | `attempts` | tinyint unsigned (default 0) |  |  | Wrong codes entered against this row |
 | `expires_at` | datetime |  |  | Code stops working after this (5 minutes after it was made) |
@@ -201,7 +315,7 @@ One-time codes (sign-in, verification ...) made by OtpHandler; the code itself i
 
 Keys: index (created_at) · index (recipient, type, expires_at) · unique (verification_signature)
 
-#### 8. `system_configs`
+#### 2. `system_configs`
 Application settings, one row per group (APP_SETTINGS, LOGIN); rows come only from SystemConfigSeeder, the admin edits values, never adds or deletes; cached in Redis; never secrets
 
 | Column | Type | Null | Points to | Purpose |
@@ -212,12 +326,12 @@ Application settings, one row per group (APP_SETTINGS, LOGIN); rows come only fr
 | `description` | varchar(255) | yes |  | What the setting controls, shown to the admin |
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes | admins.admin_id | admins.admin_id who created the row; NULL for seeders / console |
-| `updated_by` | bigint | yes | admins.admin_id | admins.admin_id who last changed the row |
+| `created_by` | bigint | yes |  | admins.admin_id who created the row; NULL for seeders / console |
+| `updated_by` | bigint | yes |  | admins.admin_id who last changed the row |
 
 Keys: unique (config_key)
 
-#### 9. `cron_masters`
+#### 3. `cron_masters`
 Cron master: one row per registered cron (an Artisan command + when it runs) with cached run totals; every run is a cron_logs row (V3 sys_cron_master)
 
 | Column | Type | Null | Points to | Purpose |
@@ -240,13 +354,13 @@ Cron master: one row per registered cron (an Artisan command + when it runs) wit
 | `last_duration_ms` | int unsigned | yes |  | Duration of the last run in milliseconds |
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes | admins.admin_id | admins.admin_id who created the row; NULL for seeders / console |
-| `updated_by` | bigint | yes | admins.admin_id | admins.admin_id who last changed the row |
+| `created_by` | bigint | yes |  | admins.admin_id who created the row; NULL for seeders / console |
+| `updated_by` | bigint | yes |  | admins.admin_id who last changed the row |
 | `deleted_at` | datetime | yes |  | Soft delete: removed from the registry, history kept |
 
 Keys: index (is_active)
 
-#### 10. `cron_logs`
+#### 4. `cron_logs`
 Every command run, by the schedule or by hand from the admin panel, with output (V3 sys_cron_logs)
 
 | Column | Type | Null | Points to | Purpose |
@@ -265,12 +379,12 @@ Every command run, by the schedule or by hand from the admin panel, with output 
 | `error_text` | text | yes |  | Exception message when it failed |
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes | admins.admin_id | admins.admin_id who created the row; NULL for seeders / console |
-| `updated_by` | bigint | yes | admins.admin_id | admins.admin_id who last changed the row |
+| `created_by` | bigint | yes |  | admins.admin_id who created the row; NULL for seeders / console |
+| `updated_by` | bigint | yes |  | admins.admin_id who last changed the row |
 
 Keys: index (created_at) · index (cron_master_id, cron_log_id) · index (status, created_at)
 
-#### 11. `plans`
+#### 5. `plans`
 Subscription plans, bought per business; one row = tier + duration + price (INR)
 
 | Column | Type | Null | Points to | Purpose |
@@ -287,92 +401,14 @@ Subscription plans, bought per business; one row = tier + duration + price (INR)
 | `sort_order` | tinyint unsigned (default 0) |  |  | Display order on the pricing page |
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes | admins.admin_id | admins.admin_id who created the row; NULL for seeders / console |
-| `updated_by` | bigint | yes | admins.admin_id | admins.admin_id who last changed the row |
+| `created_by` | bigint | yes |  | admins.admin_id who created the row; NULL for seeders / console |
+| `updated_by` | bigint | yes |  | admins.admin_id who last changed the row |
 
 Keys: unique (plan_name, duration_months)
 
-### Level 1 · User → Client (and API sign-ins)
+### Level 1 · Client
 
-#### 12. `users`
-One login per person: owns a client account (clients.owner_user_id) and/or works in businesses (business_users)
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `user_id` | bigint |  |  | Primary key |
-| `name` | varchar(100) |  |  | Full name |
-| `email` | varchar(150) |  |  | Login ID; required, unique, always lowercase |
-| `phone` | varchar(20) | yes |  | Mobile number for contact, SMS and WhatsApp |
-| `date_of_birth` | date | yes |  | Birthday, for greetings and offers |
-| `gender` | enum: male,female,other | yes |  | Gender |
-| `anniversary_date` | date | yes |  | Anniversary, for greetings and offers |
-| `password` | varchar(255) |  |  | Hashed password; the plain password is never stored |
-| `referral_code` | varchar(10) |  |  | Auto-generated 10-character code this user shares to refer others |
-| `referrer_user_id` | bigint | yes | users.user_id | users.user_id whose referral code was used at sign-up |
-| `is_active` | tinyint(1) (default 1) |  |  | false = blocked from logging in |
-| `email_verified_at` | datetime | yes |  | When the email was verified; client/employee APIs refuse access while NULL |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes | users.user_id | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
-| `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
-
-Keys: unique (email) · unique (referral_code)
-
-#### 13. `oauth_clients`
-OAuth apps (Passport clients): the personal access client used by /api/v1/auth/login, plus apps managed at Admin -> Apps
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `id` | char(36) |  |  | Client id (UUID) |
-| `owner_type` | varchar(255) | yes |  | Model class owning the app (Passport); NULL = platform app |
-| `owner_id` | bigint | yes |  | Id of that owner |
-| `name` | varchar(255) |  |  | App name shown in Admin -> Apps |
-| `secret` | varchar(255) | yes |  | Hashed client secret; NULL for a public client |
-| `provider` | varchar(255) | yes |  | Who signs in through it: users (client / employee apps) or admins (admin app); a token works only on its own guard |
-| `redirect_uris` | text |  |  | JSON list of allowed redirect URIs |
-| `grant_types` | text |  |  | JSON list of grant types this client may use |
-| `revoked` | tinyint(1) |  |  | true = switched off |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-
-Keys: index (owner_type, owner_id)
-
-#### 14. `oauth_access_tokens`
-API sign-ins of users and admins (Passport access tokens), one per login per device, with that device and its push token; there is no separate devices table
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `id` | char(80) |  |  | Token id |
-| `user_id` | bigint | yes |  | Who signed in: users.user_id, or admins.admin_id when the issuing app's provider is admins |
-| `client_id` | char(36) |  |  | oauth_clients.id that issued it |
-| `bound_client_id` | bigint | yes |  | clients.client_id an employee signed in to with a business code; NULL = owner mode of the user's own client; one token never spans two clients |
-| `name` | varchar(255) | yes |  | Token name |
-| `scopes` | text | yes |  | JSON list of scopes |
-| `device_id` | varchar(191) | yes |  | Id the app gives its device, so a new login on it replaces the old one |
-| `device_type` | enum: android,ios,web | yes |  | Kind of device |
-| `device_name` | varchar(100) | yes |  | Phone / browser name, shown in Signed-in devices |
-| `push_token` | varchar(255) | yes |  | FCM token of this device; push goes to the live sign-ins of the person (user or admin) |
-| `revoked` | tinyint(1) |  |  | true = signed out |
-| `created_at` | datetime | yes |  | When the user signed in |
-| `updated_at` | datetime | yes |  | When the row last changed |
-| `expires_at` | datetime | yes |  | Access ends after this (15 minutes; renewed by refresh) |
-
-Keys: index (device_id) · index (user_id)
-
-#### 15. `oauth_refresh_tokens`
-Refresh tokens of API sign-ins; last SESSION_LIFETIME minutes idle, renewed on every refresh
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `id` | char(80) |  |  | Refresh token id |
-| `access_token_id` | char(80) |  |  | oauth_access_tokens.id it renews |
-| `revoked` | tinyint(1) |  |  | true = used or signed out |
-| `expires_at` | datetime | yes |  | Stops working after this |
-
-Keys: index (access_token_id)
-
-#### 16. `clients`
+#### 6. `clients`
 The paying account (tenant) of one user: account-level settings only; names, GST and addresses live on users and businesses
 
 | Column | Type | Null | Points to | Purpose |
@@ -385,13 +421,13 @@ The paying account (tenant) of one user: account-level settings only; names, GST
 | `trial_used` | tinyint(1) (default 0) |  |  | true once the one free trial has been given (first business) |
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes | users.user_id | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `created_by` | bigint | yes |  | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 | `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
 
 Keys: unique (owner_user_id)
 
-#### 17. `templates`
+#### 7. `templates`
 Document, email, SMS and push templates; client_id NULL = platform default set by the super admin
 
 | Column | Type | Null | Points to | Purpose |
@@ -409,14 +445,14 @@ Document, email, SMS and push templates; client_id NULL = platform default set b
 | `is_active` | tinyint(1) (default 1) |  |  | false = hidden from pickers, never used |
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes | users.user_id | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `created_by` | bigint | yes |  | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 
 Keys: index (template_type, event_key, client_id)
 
 ### Level 2 · Business
 
-#### 18. `businesses`
+#### 8. `businesses`
 A client's shops; each business has its own subscription
 
 | Column | Type | Null | Points to | Purpose |
@@ -437,12 +473,12 @@ A client's shops; each business has its own subscription
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 | `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
 
 Keys: unique (business_code)
 
-#### 19. `client_integrations`
+#### 9. `client_integrations`
 A client's own SMS / email / push / payment-gateway account; secrets encrypted, never logged or returned
 
 | Column | Type | Null | Points to | Purpose |
@@ -460,11 +496,11 @@ A client's own SMS / email / push / payment-gateway account; secrets encrypted, 
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 
 Keys: index (client_id, channel, is_active)
 
-#### 20. `subscription_payments`
+#### 10. `subscription_payments`
 Gateway payments for a business subscription; always paid in full
 
 | Column | Type | Null | Points to | Purpose |
@@ -482,12 +518,12 @@ Gateway payments for a business subscription; always paid in full
 | `gateway_response` | json | yes |  | Last verified gateway payload, kept as proof |
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes | users.user_id | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `created_by` | bigint | yes |  | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 
 Keys: unique (gateway, gateway_order_id) · unique (gateway_payment_id)
 
-#### 21. `subscriptions`
+#### 11. `subscriptions`
 Subscription periods of a business: trial, purchase, renewal
 
 | Column | Type | Null | Points to | Purpose |
@@ -503,12 +539,12 @@ Subscription periods of a business: trial, purchase, renewal
 | `amount_paid` | decimal(10,2) (default 0.00) |  |  | Amount paid for this period (plan prices can change later) |
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes | users.user_id | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `created_by` | bigint | yes |  | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 
 Keys: index (business_id, ends_at) · unique (subscription_payment_id)
 
-#### 22. `business_contracts`
+#### 12. `business_contracts`
 Optional signed contracts of a business; any number per business
 
 | Column | Type | Null | Points to | Purpose |
@@ -523,9 +559,9 @@ Optional signed contracts of a business; any number per business
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 
-#### 23. `business_addresses`
+#### 13. `business_addresses`
 Billing and delivery addresses of a business, each with its own contact email and phone
 
 | Column | Type | Null | Points to | Purpose |
@@ -546,11 +582,11 @@ Billing and delivery addresses of a business, each with its own contact email an
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 
 Keys: index (business_id, address_type)
 
-#### 24. `warehouses`
+#### 14. `warehouses`
 Stock locations (shop counter, godowns) of a business; "Main" is created with every business
 
 | Column | Type | Null | Points to | Purpose |
@@ -569,12 +605,12 @@ Stock locations (shop counter, godowns) of a business; "Main" is created with ev
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 | `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
 
 Keys: unique (business_id, name)
 
-#### 25. `departments`
+#### 15. `departments`
 Access sets of a client: which areas a person works in and at what level; Management, Accounts, Sales counter, Warehouse seeded
 
 | Column | Type | Null | Points to | Purpose |
@@ -586,12 +622,12 @@ Access sets of a client: which areas a person works in and at what level; Manage
 | `is_system` | tinyint(1) (default 0) |  |  | One of the four seeded departments: editable, never deleted |
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes | users.user_id | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `created_by` | bigint | yes |  | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 
 Keys: unique (client_id, name)
 
-#### 26. `business_users`
+#### 16. `business_users`
 People who work in a business; one user can work in many businesses, with access in each
 
 | Column | Type | Null | Points to | Purpose |
@@ -607,13 +643,13 @@ People who work in a business; one user can work in many businesses, with access
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 
 Keys: unique (business_id, user_id)
 
 ### Level 3 · Catalogue & stock
 
-#### 27. `categories`
+#### 17. `categories`
 Product categories of a business
 
 | Column | Type | Null | Points to | Purpose |
@@ -625,11 +661,11 @@ Product categories of a business
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 
 Keys: unique (business_id, name)
 
-#### 28. `products`
+#### 18. `products`
 Product catalogue of a business
 
 | Column | Type | Null | Points to | Purpose |
@@ -653,12 +689,12 @@ Product catalogue of a business
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 | `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
 
 Keys: index (business_id, name) · unique (business_id, barcode) · unique (business_id, sku)
 
-#### 29. `stocks`
+#### 19. `stocks`
 Stock of each product in each warehouse; one row per warehouse x product, created when the product is registered
 
 | Column | Type | Null | Points to | Purpose |
@@ -674,11 +710,11 @@ Stock of each product in each warehouse; one row per warehouse x product, create
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 
 Keys: index (business_id, is_low_stock) · unique (warehouse_id, product_id)
 
-#### 30. `product_batches`
+#### 20. `product_batches`
 Batches with expiry and exact cost, for products with track_batch = true; one batch can be split across warehouses
 
 | Column | Type | Null | Points to | Purpose |
@@ -696,11 +732,11 @@ Batches with expiry and exact cost, for products with track_batch = true; one ba
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 
 Keys: index (business_id, expiry_date) · unique (product_id, warehouse_id, batch_number)
 
-#### 31. `stock_movements`
+#### 21. `stock_movements`
 Ledger of every stock in / out per warehouse; rows are never edited
 
 | Column | Type | Null | Points to | Purpose |
@@ -721,13 +757,13 @@ Ledger of every stock in / out per warehouse; rows are never edited
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 
 Keys: index (business_id, product_id, created_at)
 
 ### Level 4 · Trade
 
-#### 32. `parties`
+#### 22. `parties`
 Customers, suppliers and referrers of a business in one table; one party can hold several roles
 
 | Column | Type | Null | Points to | Purpose |
@@ -747,12 +783,12 @@ Customers, suppliers and referrers of a business in one table; one party can hol
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 | `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
 
 Keys: index (business_id, name) · unique (business_id, phone)
 
-#### 33. `party_addresses`
+#### 23. `party_addresses`
 Billing / delivery addresses of a customer or supplier; one default per party
 
 | Column | Type | Null | Points to | Purpose |
@@ -775,11 +811,11 @@ Billing / delivery addresses of a customer or supplier; one default per party
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 
 Keys: index (party_id, is_default)
 
-#### 34. `purchases`
+#### 24. `purchases`
 Purchases from suppliers (procurement) and purchase returns
 
 | Column | Type | Null | Points to | Purpose |
@@ -810,13 +846,13 @@ Purchases from suppliers (procurement) and purchase returns
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 | `financial_year` | smallint unsigned | yes |  | Start year of the client financial year the number belongs to (2026 = 2026-27); fixed at numbering, never recomputed |
 | `sequence_no` | int unsigned | yes |  | Numeric part of the document number inside that financial year; next = max + 1 |
 
 Keys: index (business_id, purchase_date) · index (business_id, supplier_party_id) · unique (business_id, financial_year, sequence_no) · unique (business_id, purchase_no)
 
-#### 35. `purchase_items`
+#### 25. `purchase_items`
 Lines of a purchase
 
 | Column | Type | Null | Points to | Purpose |
@@ -835,9 +871,9 @@ Lines of a purchase
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 
-#### 36. `orders`
+#### 26. `orders`
 Sales (and quotations as draft) and sale returns; payment can be taken later, in full or in parts
 
 | Column | Type | Null | Points to | Purpose |
@@ -873,14 +909,14 @@ Sales (and quotations as draft) and sale returns; payment can be taken later, in
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 | `financial_year` | smallint unsigned | yes |  | Start year of the client financial year the number belongs to (2026 = 2026-27); fixed at numbering, never recomputed |
 | `sequence_no` | int unsigned | yes |  | Numeric part of the document number inside that financial year; next = max + 1 |
 | `idempotency_key` | varchar(36) | yes |  | UUID sent by the app per bill; a retried confirm (network drop, offline sync) finds the first order instead of creating a second |
 
 Keys: index (business_id, created_by) · index (business_id, customer_party_id) · index (business_id, order_date) · index (business_id, status) · index (client_id, order_date) · unique (business_id, financial_year, sequence_no) · unique (business_id, idempotency_key) · unique (business_id, order_no)
 
-#### 37. `order_items`
+#### 27. `order_items`
 Lines of an order
 
 | Column | Type | Null | Points to | Purpose |
@@ -904,9 +940,9 @@ Lines of an order
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 
-#### 38. `invoices`
+#### 28. `invoices`
 Tax and commercial (export) invoices of an order; details come from the order snapshot
 
 | Column | Type | Null | Points to | Purpose |
@@ -927,14 +963,14 @@ Tax and commercial (export) invoices of an order; details come from the order sn
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 | `status` | enum: issued,cancelled (default issued) |  |  | cancelled keeps its number (GST); a correction is a credit note, never an edit |
 | `financial_year` | smallint unsigned | yes |  | Start year of the client financial year the number belongs to (2026 = 2026-27); fixed at numbering, never recomputed |
 | `sequence_no` | int unsigned | yes |  | Numeric part of the document number inside that financial year; next = max + 1 |
 
 Keys: unique (business_id, invoice_type, financial_year, sequence_no) · unique (business_id, invoice_type, invoice_no) · unique (order_id, invoice_type)
 
-#### 39. `credit_notes`
+#### 29. `credit_notes`
 Store credit of a customer (sales return or goodwill); used up as a payment on later orders
 
 | Column | Type | Null | Points to | Purpose |
@@ -956,13 +992,13 @@ Store credit of a customer (sales return or goodwill); used up as a payment on l
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 | `financial_year` | smallint unsigned | yes |  | Start year of the client financial year the number belongs to (2026 = 2026-27); fixed at numbering, never recomputed |
 | `sequence_no` | int unsigned | yes |  | Numeric part of the document number inside that financial year; next = max + 1 |
 
 Keys: index (party_id, status) · unique (business_id, credit_note_no) · unique (business_id, financial_year, sequence_no)
 
-#### 40. `payments`
+#### 30. `payments`
 Money received from customers and paid to suppliers / referrers; several part payments per order or purchase allowed
 
 | Column | Type | Null | Points to | Purpose |
@@ -985,11 +1021,11 @@ Money received from customers and paid to suppliers / referrers; several part pa
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 
 Keys: index (business_id, party_id) · index (business_id, payment_date) · index (reference_type, reference_id) · unique (business_id, idempotency_key)
 
-#### 41. `commissions`
+#### 31. `commissions`
 Commission set by hand on an order (who + how much); internal, never printed; payable once the order is fully paid
 
 | Column | Type | Null | Points to | Purpose |
@@ -1008,11 +1044,11 @@ Commission set by hand on an order (who + how much); internal, never printed; pa
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 
 Keys: index (business_id, party_id, status) · unique (order_id)
 
-#### 42. `payment_links`
+#### 32. `payment_links`
 Payment links created on the client's own gateway (Razorpay / PhonePe); the paid webhook records a payment
 
 | Column | Type | Null | Points to | Purpose |
@@ -1033,11 +1069,11 @@ Payment links created on the client's own gateway (Razorpay / PhonePe); the paid
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 
 Keys: index (business_id, status) · unique (gateway, gateway_link_id)
 
-#### 43. `expenses`
+#### 33. `expenses`
 Client expenses, optionally tied to one business
 
 | Column | Type | Null | Points to | Purpose |
@@ -1057,14 +1093,14 @@ Client expenses, optionally tied to one business
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 | `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
 
 Keys: index (business_id, expense_date) · index (client_id, expense_date)
 
 ### Level 5 · Logs
 
-#### 44. `application_logs`
+#### 34. `application_logs`
 Application-level audit trail: every important change, by a user or an admin
 
 | Column | Type | Null | Points to | Purpose |
@@ -1080,41 +1116,10 @@ Application-level audit trail: every important change, by a user or an admin
 | `ip_address` | varchar(45) | yes |  | IP address the request came from |
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes | users.user_id | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
+| `created_by` | bigint | yes |  | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
+| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
 
 Keys: index (business_id, module_name, record_id) · index (client_id, created_at) · index (created_at) · index (module_name, record_id)
-
-#### 45. `notifications`
-Every fired notification on every channel, sent or failed; the client panel shows push only
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `notification_id` | bigint |  |  | Primary key |
-| `client_id` | bigint | yes |  | clients.client_id it concerns |
-| `business_id` | bigint | yes |  | businesses.business_id it concerns |
-| `user_id` | bigint | yes |  | users.user_id it was sent to; NULL for an outside contact or an admin |
-| `admin_id` | bigint | yes |  | admins.admin_id it was sent to (admin panel bell + push) |
-| `channel` | enum: email,push,whatsapp,sms |  |  | Delivery channel |
-| `event_name` | varchar(50) |  |  | Why it was sent: low_stock, order_confirmed, subscription_expiring ... |
-| `recipient` | varchar(191) | yes |  | Email (lowercase) or phone; NULL for push (sent to the user's devices) |
-| `title` | varchar(150) | yes |  | Title / subject |
-| `body` | text |  |  | Message text |
-| `payload` | json | yes |  | Data for the app: deep link, record IDs |
-| `status` | enum: queued,sent,failed (default queued) |  |  | queued -> sent / failed |
-| `provider` | varchar(30) | yes |  | Who delivered it: fcm, smtp, msg91, twilio, gupshup |
-| `provider_message_id` | varchar(100) | yes |  | Message ID returned by the provider |
-| `delivery_details` | json | yes |  | Per-device push results / provider response summary |
-| `error_message` | varchar(255) | yes |  | Last failure reason |
-| `attempt_count` | tinyint unsigned (default 0) |  |  | Number of send attempts |
-| `sent_at` | datetime | yes |  | When it was delivered to the provider |
-| `read_at` | datetime | yes |  | When the user read it (push only; the bell in the client panel) |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes | users.user_id | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
-| `updated_by` | bigint | yes | users.user_id | users.user_id who last changed the row |
-
-Keys: index (admin_id, read_at) · index (client_id, created_at) · index (created_at) · index (status, created_at) · index (user_id, channel, read_at)
 
 ## 5. What changes together (one `DB::transaction`)
 
@@ -1132,6 +1137,6 @@ Keys: index (admin_id, read_at) · index (client_id, created_at) · index (creat
 | Cancel / return order | return `orders` row (`return_status` requested → approved) → received: `stock_movements` (+) at original `unit_cost` for `is_restocked` lines, write-off for the rest → commission `cancelled` / reduced (if already paid, owed back via `balance_amount`) → refunded: cash / bank `payments` (`paid`), or `credit_notes` (`source = return`), or exchange: new sale with `parent_order_id` = return, the return value applied as payment, difference collected or refunded |
 | Move stock between warehouses | `stock_movements` `transfer_out` + `transfer_in` → both `stocks.quantity`; product total unchanged |
 | Issue invoice | next `invoice_no` (per business per FY, locked) → `invoices` → PDF from the order snapshots → `file_path` |
-| New client / subscription paid | `Client` created or `SubscriptionPayment` turns `paid` (model hooks) → one `notifications` row per active verified admin (`admin_id`, channel push) → queued job pushes to `admin_devices` via FCM, records status; invalid tokens deleted |
+| New client / subscription paid | `Client` created or `SubscriptionPayment` turns `paid` (model hooks) → one `notifications` row per active verified admin (`admin_id`, channel push) → queued job pushes to that admin's `personal_access_tokens.push_token` devices via FCM, records status; invalid push tokens cleared |
 | Cron fires / admin runs a command | `cron_logs` row (running / queued) → output, duration, status → `cron_masters` totals (`total_runs`, success / failed, average, last run); a one-time cron switches itself off |
 | Any important change | `application_logs` row (user via `created_by`, or `admin_id`) |

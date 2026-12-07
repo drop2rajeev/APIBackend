@@ -25,4 +25,11 @@ Route::prefix('v1/admin')->name('v1.')->group(function (): void {
             Route::post('logout-all', [V1\AuthController::class, 'logoutAll'])->name('logout-all');
         });
     });
+
+    Route::middleware(['auth:sanctum', 'abilities:admin'])->group(function (): void {
+        // Security → Audit log: read-only; rows are written by ApplicationLog::record() / recordSignIn().
+        Route::get('audit-logs', [V1\AuditLogController::class, 'index'])->name('audit-logs.index');
+        Route::get('audit-logs/filters', [V1\AuditLogController::class, 'filters'])->name('audit-logs.filters');
+        Route::get('audit-logs/ip/{ip}', [V1\AuditLogController::class, 'ipDetails'])->where('ip', '[0-9A-Fa-f:.]+')->name('audit-logs.ip');
+    });
 });

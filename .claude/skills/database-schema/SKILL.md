@@ -30,15 +30,17 @@ Source of truth: `Document/02-Database-Architecture.md`. Update that document in
 |---|---|
 | PK | `{singular}_id` BIGINT UNSIGNED AUTO_INCREMENT (`$table->id('product_id')`) |
 | Tenant | `client_id` + `business_id` FKs on every business-level table |
-| Audit | `created_by` FK users, NOT NULL, on user-created rows |
+| Audit | `created_by` / `updated_by` plain columns (the file's `$audit` closure), **no FK**: never queried, users / admins are never hard-deleted, and each FK would cost MySQL an index |
 | Dates | `datetimes()` / `softDeletesDatetime()` / `dateTime()` — **never** `timestamps()` / `timestamp()` (TIMESTAMP ends 2038-01-19) |
 | Money | `decimal(12,2)`; rates `decimal(5,2)`; FX `decimal(12,6)` |
 | Quantity | `decimal(12,3)` |
 | Fixed lists | `enum(...)` + matching PHP backed enum in `app/Enums` |
 | Soft delete | only master data (users, clients, businesses, products, parties) |
 | Transactions | never deleted — `status = cancelled` |
-| FKs | declared, `restrictOnDelete()` |
-| Indexes | lead with `business_id`; unique document numbers per `business_id` |
+| FKs | declared, `restrictOnDelete()`; every FK column leads some index (PostgreSQL does not index FKs itself, MySQL does) — reuse a composite that starts with it instead of adding a single-column one |
+| Tenant FK | business-level tables: composite FK `(client_id, business_id)` → `businesses (client_id, business_id)` (unique there), so "this business belongs to this client" is enforced by the DB; where `business_id` is nullable keep two plain FKs |
+| Indexes | lead with `business_id`; match the list screen's filters + sort (`(business_id, status, order_date)`, `(business_id, payment_status)` for dues, `(business_id, order_type, return_status)` for returns); never an index that is a prefix of another; unique document numbers per `business_id` |
+| Big lists | cursor or simple pagination, never `count(*)` per page |
 | Snapshots | orders/purchases freeze party + own-business details (incl. addresses) in `party_info` / `business_info` JSON at confirm (V3 `client_info`); documents print from them, never live rows |
 | Emails | never stored with a capital letter: lowercased on the way in — the FormRequest's `prepareForValidation()` (`AuthRequest`), the console commands and social sign-in — and looked up lowercase. No model trait and no DB CHECK yet. |
 | Addresses | client, warehouse and party: address columns in their own table; business: `business_addresses` (billing / delivery, each with contact email + phone) |

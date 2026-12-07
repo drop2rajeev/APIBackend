@@ -2,17 +2,22 @@ import { useCallback, useEffect, useState } from 'react';
 
 // Only the design.js icons this app uses (plus eye-off), drawn with the design's svg.i style.
 const ICONS = {
+    activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
     alert: '<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
     check: '<path d="M20 6L9 17l-5-5"/>',
     clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
     eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>',
     eyeOff: '<path d="M17.9 17.9A10.8 10.8 0 0 1 12 20C5 20 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 8 11 8a19.9 19.9 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/>',
+    filter: '<path d="M22 3H2l8 9.5V19l4 2v-8.5z"/>',
+    home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
     lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
     logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
     mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/>',
+    menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
     moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
     shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    x: '<path d="M18 6L6 18M6 6l12 12"/>',
 };
 
 export function Icon({ name }) {
@@ -26,6 +31,22 @@ export function Alert({ type = 'bad', children }) {
             <div className="grow">{children}</div>
         </div>
     ) : null;
+}
+
+/** The design's .modal-back dialog: closes on Esc or a click on the backdrop. */
+export function Modal({ id, onClose, children }) {
+    useEffect(() => {
+        const closeOnEscape = (event) => event.key === 'Escape' && onClose();
+        document.addEventListener('keydown', closeOnEscape);
+
+        return () => document.removeEventListener('keydown', closeOnEscape);
+    }, [onClose]);
+
+    return (
+        <div className="modal-back" id={id} onClick={(event) => event.target === event.currentTarget && onClose()}>
+            <div className="modal" role="dialog" aria-modal="true">{children}</div>
+        </div>
+    );
 }
 
 export function PasswordInput(props) {
