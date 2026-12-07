@@ -45,7 +45,7 @@ class ExceptionHandler
     public function handle(Throwable $exception, Request $request, ?string $message = null)
     {
         // Only handle API requests or JSON expected
-        if (! $request->is(config('app.api_prefix').'/*') && ! $request->expectsJson()) {
+        if (! $request->is('api/*') && ! $request->expectsJson()) {
             return null;
         }
 
