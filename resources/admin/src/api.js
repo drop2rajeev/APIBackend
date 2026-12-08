@@ -6,6 +6,8 @@ const DEVICE_KEY = 'device_id';
 const listeners = new Set();
 let session = readSession();
 let refreshing = null;
+// GETs in flight by path + token: a second caller (StrictMode's dev re-run, two components) shares the first request.
+const pendingGets = new Map();
 
 export class ApiError extends Error {
     constructor(message, status, errors = null, retryAfter = 0) {
@@ -72,8 +74,20 @@ export function device() {
     return { device_id: deviceId(), device_type: 'web', device_name: `${browser} on ${os}` };
 }
 
-/** One request without session handling; a path is relative to API_BASE, a full URL is used as-is. */
-export async function api(path, { method = 'GET', body, token } = {}) {
+/** One request without session handling; a path is relative to API_BASE, a full URL is used as-is; one network call per GET at a time. */
+export function api(path, options = {}) {
+    if ((options.method ?? 'GET') !== 'GET') {
+        return send(path, options);
+    }
+    const key = `${options.token ?? ''} ${path}`;
+    if (!pendingGets.has(key)) {
+        pendingGets.set(key, send(path, options).finally(() => pendingGets.delete(key)));
+    }
+
+    return pendingGets.get(key);
+}
+
+async function send(path, { method = 'GET', body, token } = {}) {
     const headers = { Accept: 'application/json' };
     if (body !== undefined) {
         headers['Content-Type'] = 'application/json';
