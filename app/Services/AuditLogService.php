@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Cache;
 /**
  * @author  Rajeev Gupta
  *
- * @purpose Admin → Audit log: the filtered list (newest first, cursor pages) and its filter options.
+ * @purpose Shared reader of application_logs (admin Audit log today, the client order timeline later): the filtered list (newest first, cursor pages) and its filter options.
  */
 final class AuditLogService extends BaseService
 {
@@ -70,7 +70,7 @@ final class AuditLogService extends BaseService
         return [
             'modules' => $options(array_map(static fn (array $module): string => $module['label'], ApplicationLog::ADMIN_MODULES)),
             'actions' => array_map(static fn (array $module): array => $options($module['actions']), ApplicationLog::ADMIN_MODULES),
-            'admins' => Admin::query()->orderBy('name')->get(['admin_id', 'name', 'email'])->toArray(),
+            'admins' => Admin::query()->whereKeyNot(Admin::AUTOMATED_SYSTEM_ID)->orderBy('name')->get(['admin_id', 'name', 'email'])->toArray(),
         ];
     }
 

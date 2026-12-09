@@ -101,7 +101,7 @@ Only the columns a shop needs today. Anything optional goes into a `settings` / 
 ### Plans (decided: tiers × durations, all customisable by super admin, INR only)
 - **Tiers** (`plans`): Base, Silver, Platinum … each with `max_users`, `max_warehouses` and a `features` JSON (plans are bought per business, so there is no business limit) for any other limit. Super admin can add, rename, disable tiers and change limits.
 - **One simple `plans` table:** each row = tier + duration (1, 3, 6, 12, 24, 48 months) + price + strike price, with `max_users`, `max_warehouses`, `features`. Bought **per business**.
-- **Free trial**: 1 month on sign-up, once per client; `SUBSCRIPTION` config sets `trial_days` and which tier's limits apply (`trial_plan_id`).
+- **Free trial**: once per client, on its first business; it is the one `plans.is_trial` row (seeded 30 days), whose days (7 / 15 / 30 / 365 / any) and limits the super admin sets in Plans & prices (off = no trial). A change applies to new trials only (decided 2026-12-09).
 
 ### Flow
 1. **Sign-up** → `users` row (email verified first) + one `clients` row. The **first business** gets the 1-month trial `subscriptions` row; `businesses.subscription_ends_at` is updated for a fast check.
@@ -170,14 +170,15 @@ app/
 ├── Helpers/RedisHelper.php     # redis_remember / redis_forget / generate_redis_key (port from V3)
 ├── Http/
 │   ├── Controllers/Controller.php            # uses ApiResponses
-│   ├── Controllers/API/AuthController.php
-│   ├── Controllers/API/V1/Admin/{Module}Controller.php
-│   ├── Controllers/API/V1/Client/{Module}Controller.php
+│   ├── Controllers/API/V1/AuthController.php          # shared by every portal (root)
+│   ├── Controllers/API/V1/Admin/{Module}Controller.php # admin panel only
+│   ├── Controllers/API/V1/Client/{Module}Controller.php # client portal only
 │   ├── Middleware/ (Authenticate, ResolveTenant, EnsureSubscriptionActive, SecurityHeaders)
-│   ├── Requests/{Module}Request.php
+│   ├── Requests/{Admin|Client}/{Module}Request.php     # root only when shared (AuthRequest)
 │   └── Resources/{Module}/…Resource.php
 ├── Models/{Area}/…
-├── Services/BaseService.php + {Module}Service.php
+├── Services/BaseService.php + shared {Module}Service.php (AuthService, PlanService, AuditLogService)
+├── Services/{Admin|Client}/{Module}Service.php     # one portal only
 ├── Services/Payment/Gateways/{Gateway}Gateway.php
 ├── Traits/ApiResponses.php, BelongsToTenant.php
 routes/api.php → admin.php, client.php, webhooks.php
@@ -239,7 +240,7 @@ Target: a normal business request = **1–2 DB queries** (the module's own query
 | 6 | Referral | `users.referral_code` (auto) + `users.referrer_user_id`; shop commission = % of the order amount, payable when the order is fully paid |
 | 7 | Costing | Weighted-average cost, exact cost for batch products |
 | 8 | Expenses | Client expenses, optionally per business; type stock / salary / business / other |
-| 9 | Client accounts | One client account per user (`clients.owner_user_id` unique) — stops repeated free trials |
+| 9 | Client accounts | One client account per user (`clients.user_id` unique) — stops repeated free trials |
 | 10 | GST pricing | Per business `settings.prices_include_tax` (retail default: prices include GST) |
 | 11 | Negative stock | Per business `settings.allow_negative_stock`, default off (a sale above stock is refused) |
 | 12 | Document numbers | No sequences table: per business per Indian financial year, next = highest in that FY + 1 under a lock (e.g. `INV/2026-27/0001`) |
@@ -265,7 +266,7 @@ Target: a normal business request = **1–2 DB queries** (the module's own query
 | 35 | Sign-in ID | Sign-in with email only (employees: business code + email); no username; phone unique, not verified, never a sign-in; emails always lowercase |
 | 36 | Client referral | Every user gets a system-generated 10-char `referral_code` (UniqueCode trait: random, no 0/O/1/I/L, never reused or changed); a new client types it or it is auto-filled from `signup?ref=CODE`; only `users.referrer_user_id` is recorded (once, never rewritten); valid / not-found only, the referrer's name is never shown; **no commission or reward** — a referral programme is a later, separate feature |
 | 37 | Branding | Client: business name + logo (`businesses.logo_path`); copyright always the SaaS company's, from `APP_SETTINGS.brand` (admin → System config → Brand), shown in every app footer, email and document, never editable by a client |
-| 30 | Business code | System-generated on create (6 chars, no 0/O/1/I/L), never typed, edited or reused; not a secret — the password is |
+| 30 | Business code | System-generated on create (10 chars, no 0/O/1/I/L), never typed, edited or reused; not a secret — the password is |
 | 31 | Order audit | Every order action → `application_logs` (module order), insert-only, shown as the order timeline |
 | 32 | Security / speed / cost | §7 "Security review", "Speed & cost budgets", "Easy for non-technical owners" are build rules: a change that breaks one is not merged |
 
@@ -276,7 +277,7 @@ Schema audited and approved 2026-12-02 (fixes: one client per user, one commissi
 1a. **Page designs** — done 2026-12-07 (`Document/design/`, client + admin, light / dark, URL state); review, then build from them.
 2. **Super admin** — admin **API** (`/api/v1/admin`, Passport app with provider `admins`); the Blade + Bootstrap panel at `/admin` is a temporary frontend until the React admin (session guard `admin`, separate `admins` table, created with `php artisan admin:create`): system config, apps (OAuth clients), maintenance, plans & prices, clients, cache control. Login/logout done 2026-12-02; system config, cron jobs, queue jobs done 2026-12-02; apps (OAuth) + maintenance done 2026-12-07. Next: plans & prices, templates (defaults + preview), clients, subscriptions, cache control.
 3. **Client portal** (REST, `/api/v1/client`, verified email required) — sign-up + trial, businesses, employees, catalogue, stock, purchases, sales, invoices, expenses, commissions.
-4. **Employee portal** (REST, `/api/v1/employee`, verified email required) — the client's businesses an employee is assigned to, with their department's access.
+4. **Employee portal** (REST, `/api/v1/employee`, verified email required) — the client's businesses an employee is assigned to, with their department's access. Built only after the whole client portal is done (decided 2026-12-09); employee sign-in (business code + email + password) comes with it.
 
 Still open: what a user earns for a referral sign-up.
 
@@ -308,7 +309,7 @@ Still open: what a user earns for a referral sign-up.
 
 ### Recommended SaaS flow (market standard, kept simple)
 1. **Sign up** (name, email, mobile, password, optional referral code) → verify email by code or link; nothing else works before that.
-2. **Onboarding wizard** (`?step=`): business details → plan. The **first business gets a 30-day free trial, no card** (once per client). Every further business needs a paid plan before it opens.
+2. **Onboarding wizard** (`?step=`): business details → plan. The **first business gets the free trial (length set by the super admin, 30 days by default), no card** (once per client). Every further business needs a paid plan before it opens.
 3. **Plans per business**: tier (Base / Silver / Platinum) × duration (1–48 months), longer = cheaper per month (strike price shows the saving). Renewal starts at `max(now, current end)`, so early renewal loses nothing.
 4. **Upgrade** mid-period: pay the new plan now; the unused value of the old one is added as extra days (no refunds, no proration maths for the client to read). Downgrade takes effect at renewal.
 5. **Reminders** 7 / 3 / 1 days before expiry (email + SMS + bell, from templates). **Expired → read-only** (see data, no new orders) with a Renew button; data is never deleted for non-payment.
@@ -347,7 +348,7 @@ Fixed roles are too rigid for a shop (an accountant is neither a manager nor a c
 
 | | Owner | Partner | Employee |
 |---|---|---|---|
-| Who | `clients.owner_user_id` | `business_users.role = partner`, per business | `role = employee` + `department_id` (+ `permissions`) |
+| Who | `clients.user_id` | `business_users.role = partner`, per business | `role = employee` + `department_id` (+ `permissions`) |
 | Areas | all | all in their businesses | from the department |
 | Money data | ✓ | ✓ | only if money is on |
 | Invite / remove employees, edit departments | ✓ | ✓ (cannot give more than they have) | only with Staff = edit |

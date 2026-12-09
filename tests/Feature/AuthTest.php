@@ -159,7 +159,7 @@ final class AuthTest extends TestCase
             ->assertCreated()->assertJsonMissingPath('data.access_token');
         $this->postJson('/api/v1/auth/register', ['name' => 'Rajeev Gupta', 'email' => 'other@example.test', 'password' => 'secret-pass', 'password_confirmation' => 'secret-pass'])->assertCreated();
 
-        $this->assertSame('rajeev@example.test', User::query()->first()->email);
+        $this->assertSame('rajeev@example.test', User::query()->whereKeyNot(User::AUTOMATED_SYSTEM_ID)->first()->email);
         $this->assertSame(2, Notification::query()->where('event_name', 'verify_email')->count());
         $this->assertSame(0, PersonalAccessToken::query()->count());
     }
@@ -171,7 +171,7 @@ final class AuthTest extends TestCase
 
         $this->postJson('/api/v1/auth/register', $payload)->assertCreated();
 
-        $this->assertSame(1, User::query()->count());
+        $this->assertSame(1, User::query()->whereKeyNot(User::AUTOMATED_SYSTEM_ID)->count());
         $this->assertSame('register_existing_email', Notification::query()->sole()->event_name);
         // The owner's password is untouched.
         $this->postJson('/api/v1/auth/login', ['email' => $owner->email, 'password' => 'owner-pass'])->assertOk();
@@ -412,7 +412,7 @@ final class AuthTest extends TestCase
         $this->artisan('admin:create', ['email' => 'Boss@Example.test', 'name' => 'Boss'])
             ->expectsQuestion('Password (min 8 characters)', 'secret-pass')->assertSuccessful();
 
-        $admin = Admin::query()->sole();
+        $admin = Admin::query()->whereKeyNot(Admin::AUTOMATED_SYSTEM_ID)->sole();
         $this->assertNull($admin->email_verified_at);
         $this->assertSame('verify_email', Notification::query()->sole()->event_name);
 
@@ -455,7 +455,7 @@ final class AuthTest extends TestCase
 
         $this->postJson('/api/v1/auth/social/google/callback', ['code' => 'abc', 'state' => $this->socialState('user')])->assertOk()->assertJsonPath('data.person.email_verified', true);
         $this->postJson('/api/v1/admin/auth/social/google/callback', ['code' => 'abc', 'state' => $this->socialState('admin')])->assertStatus(401);
-        $this->assertSame(0, Admin::query()->count());
+        $this->assertSame(0, Admin::query()->whereKeyNot(Admin::AUTOMATED_SYSTEM_ID)->count());
     }
 
     public function test_social_callback_needs_a_fresh_state_issued_for_its_own_portal(): void
@@ -470,7 +470,7 @@ final class AuthTest extends TestCase
 
         $this->travel(11)->minutes();
         $this->postJson('/api/v1/auth/social/google/callback', ['code' => 'abc', 'state' => $userState])->assertStatus(401);
-        $this->assertSame(0, User::query()->count());
+        $this->assertSame(0, User::query()->whereKeyNot(User::AUTOMATED_SYSTEM_ID)->count());
     }
 
     public function test_a_social_state_signs_in_only_once(): void

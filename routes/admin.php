@@ -28,8 +28,15 @@ Route::prefix('v1/admin')->name('v1.')->group(function (): void {
 
     Route::middleware(['auth:sanctum', 'abilities:admin'])->group(function (): void {
         // Security → Audit log: read-only; rows are written by ApplicationLog::record() / recordSignIn().
-        Route::get('audit-logs', [V1\AuditLogController::class, 'index'])->name('audit-logs.index');
-        Route::get('audit-logs/filters', [V1\AuditLogController::class, 'filters'])->name('audit-logs.filters');
-        Route::get('audit-logs/ip/{ip}', [V1\AuditLogController::class, 'ipDetails'])->where('ip', '[0-9A-Fa-f:.]+')->name('audit-logs.ip');
+        Route::get('audit-logs', [V1\Admin\AuditLogController::class, 'index'])->name('audit-logs.index');
+        Route::get('audit-logs/filters', [V1\Admin\AuditLogController::class, 'filters'])->name('audit-logs.filters');
+        // Plans & prices: paid plans + the one free trial; every write is audited.
+        Route::get('plans', [V1\Admin\PlanController::class, 'index'])->name('plans.index');
+        Route::post('plans', [V1\Admin\PlanController::class, 'store'])->name('plans.store');
+        Route::put('plans/{plan}', [V1\Admin\PlanController::class, 'update'])->whereNumber('plan')->name('plans.update');
+        Route::patch('plans/{plan}/status', [V1\Admin\PlanController::class, 'changeSaleStatus'])->whereNumber('plan')->name('plans.status');
+        Route::delete('plans/{plan}', [V1\Admin\PlanController::class, 'destroy'])->whereNumber('plan')->name('plans.destroy');
+
+        Route::get('audit-logs/ip/{ip}', [V1\Admin\AuditLogController::class, 'ipDetails'])->where('ip', '[0-9A-Fa-f:.]+')->name('audit-logs.ip');
     });
 });

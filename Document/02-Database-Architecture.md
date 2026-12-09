@@ -1,6 +1,6 @@
 # APIBackend — Database Architecture (MySQL 8 or PostgreSQL)
 
-> Updated: 2026-12-07 (10 tables built: framework, `admins`, `password_reset_tokens`, `users`, `personal_access_tokens`, `notifications`, `application_logs`; Sanctum tokens, broker resets; every other table is planned) · One migration file: `database/migrations/0001_01_01_000000_create_database.php` — framework, then LEVEL 0 → 5, read top to bottom.
+> Updated: 2026-12-09 (18 tables built: framework, `admins`, `currencies`, `countries`, `plans`, `password_reset_tokens`, `users`, `personal_access_tokens`, `clients`, `businesses`, `business_addresses`, `warehouses`, `subscriptions`, `notifications`, `application_logs`; default data from `ApplicationDataSeeder`; every other table is planned in section 4b).
 > Section 4 is **generated from the live schema** (every column has a DB comment) — regenerate it after any schema change. Section 4b holds the planned tables.
 
 ---
@@ -18,20 +18,20 @@ Rules about tables not built yet (section 4b) are the design those tables will b
 | Names | Every table, column, variable and method name says what it holds or does, without a comment: `code_hash` (not `code`), `product_batch_id`, `system_config_id`, `application_logs`, `cron_masters` + `cron_logs`. No prefixes like `z_` and no abbreviations (`quantity`, never `qty`) except well-known ones: `id`, `gstin`, `hsn_code`, `mrp`, `otp`. |
 | Database | Runs on **MySQL 8 and PostgreSQL**: portable Blueprint types only, JSON columns are `jsonb()`, no MySQL-only SQL. Emails are stored lowercase and looked up lowercase; `App\Database\CaseInsensitiveQueryBuilder` (case-insensitive text compares on pgsql) comes when a case-insensitive pgsql lookup needs it. |
 | Primary key | `{singular}_id`, e.g. `order_id`. |
-| Foreign key names | End with the key they point to: `user_id`, `owner_user_id`, `referrer_user_id`, `employee_user_id`, `customer_party_id`, `supplier_party_id`, `referred_by_party_id`, `vendor_party_id`. Only `created_by` / `updated_by` are exempt. |
-| Audit columns | **Every** application table (not the framework / Sanctum ones): `created_at`, `updated_at`, `created_by`, `updated_by`. `created_by` / `updated_by` are plain columns with **no FK** (never queried, people are never hard-deleted, each FK would cost MySQL an index): Level-0 tables hold an `admins.admin_id`, all others a `users.user_id`. NULL where sign-up, the system, a seeder or the console creates the row. |
+| Foreign key names | End with the key they point to: `user_id`, `referrer_user_id`, `employee_user_id`, `customer_party_id`, `supplier_party_id`, `referred_by_party_id`, `vendor_party_id`. Only `created_by` / `updated_by` are exempt. |
+| Audit columns | **Every** application table (not the framework / Sanctum ones): `created_at`, `updated_at`, `created_by`, `updated_by`. `created_by` / `updated_by` are plain columns with **no FK** (never queried, people are never hard-deleted, each FK would cost MySQL an index): Level-0 tables hold an `admins.admin_id`, all others a `users.user_id`. NOT NULL, default 1 = the System account (id 1 in `admins` and `users`, seeded first by `ApplicationDataSeeder::defaultAdminAndUser()`, never able to sign in) for sign-up, jobs, seeders and the console; the `RecordsAuthor` trait fills the signed-in admin / user. |
 | Comments | Every table and every column has a DB comment explaining it; names are self-explanatory (`quantity`, `date_of_birth`, `reference_id`, `order_type` …). |
 | Dates | `DATETIME`, never `TIMESTAMP` (ends 2038-01-19). Timezone: one source, `config/app.php` → `Asia/Kolkata`; the DB session follows it. |
 | Money / quantity | `DECIMAL(12,2)` / `DECIMAL(12,3)`; rates `DECIMAL(5,2)`. |
 | Emails | Never stored with a capital letter: lowercased on the way in (FormRequest `prepareForValidation()`, console commands, social sign-in) and looked up lowercase. No model trait and no DB CHECK yet. |
 | Branding | A client shows its own `businesses.name` + `businesses.logo_path` (PNG / JPG / WebP ≤ 1 MB, re-encoded to 256 px WebP, random name, no SVG). The copyright line is always the platform company's: `APP_SETTINGS.brand` (product_name, company_name, website, support_email) set by the super admin, built by `SystemConfig::copyright()`, added by the renderer outside every editable template — no client can change or hide it. |
-| Codes | `users.referral_code` (10) and `businesses.business_code` (6) come from the `UniqueCode` trait: random over `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, unique incl. soft-deleted rows, generated on create, any later change throws. `users.referrer_user_id` is set once at sign-up (typed code or `?ref=` link) and never rewritten; nothing is earned for it. |
+| Codes | `users.referral_code` (10) and `businesses.business_code` (10) come from the `UniqueCode` trait: random over `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, unique incl. soft-deleted rows, generated on create, any later change throws. `users.referrer_user_id` is set once at sign-up (typed code or `?ref=` link) and never rewritten; nothing is earned for it. |
 | Sign-in ID | Email only; no username, and `phone` is unique contact data, never verified or used to sign in. Emails are verified before any client / employee route works. |
 | Addresses | Clients and warehouses keep their address in their own columns; a business has `business_addresses` and a customer / supplier has `party_addresses` (any number, billing / delivery flags, one default). |
 | Customer lookup | `parties` unique (business_id, phone): the mobile number typed in the client top bar finds exactly one customer. `products` unique (business_id, barcode): one scan finds one product. |
 | Returns / exchange / refund | A return is an order (`order_type = return`, `parent_order_id` = the sale) with `return_status` requested → approved → received → refunded / rejected and `refund_method` cash / bank (money-out `payments`), credit_note (`credit_notes`) or exchange (a new sale whose `parent_order_id` is the return uses its value). Supplier returns mirror it on `purchases`. |
 | Profit | Booked profit = `subtotal − discount − cost_total − commission_total`; **realised** profit = booked × collected ÷ `grand_total`, net of refunds. Cost, purchase rates, stock value, margin, profit, commission, vendor money and expenses go to the owner, that business's partners and employees whose access has **money** on (e.g. Accounts); every other response never contains them (plan §7 "Access"). |
-| Employee sign-in | Business code + email + password: `businesses.business_code` picks the client, so a person working for two clients never sees both in one session. The code is **system-generated** on create (6 random chars, no 0/O/1/I/L), never typed, edited or reused. Owners sign in with email + password. |
+| Employee sign-in | Business code + email + password: `businesses.business_code` picks the client, so a person working for two clients never sees both in one session. The code is **system-generated** on create (10 random chars, no 0/O/1/I/L), never typed, edited or reused. Owners sign in with email + password. |
 | Access | Owner = whole account. `business_users.role` partner = owner-level for that business (not billing, partners, deleting, keys); employee = their `departments.permissions` (areas × none / view / edit / approve + `money`) plus personal `business_users.permissions`. Four departments seeded per client at sign-up (Management, Accounts, Sales counter, Warehouse); the owner edits or adds. Checked by the API on every request, never by the UI alone. |
 | Order audit | Every order action (created, held, resumed, line / price / discount change, confirmed, payment, link sent, return step, cancelled, commission set, invoice printed / sent) is a `application_logs` row (`module_name = order`, `business_id`, `record_id` = order id, old → new values); insert-only, shown as the order timeline; commission rows only to money viewers. |
 | Referral vs commission | Referral is only recorded: `parties.referred_by_party_id` (like `users.referrer_user_id`), nothing is earned automatically. Commission is set by hand on an order (who + fixed ₹ or % of amount / profit) → one `commissions` row; internal, never printed. |
@@ -90,7 +90,7 @@ LEVEL 4  businesses ─► parties (customer / supplier / referrer) ─► party
 LEVEL 5  application_logs
 ```
 
-A user can be a client owner (`clients.owner_user_id`, one account per user) **and** an employee of any business (`business_users`). Super admins are a separate table (`admins`): no public sign-up, reset or user API can ever reach an admin row; their tokens are `App\Models\Admin` rows in `personal_access_tokens`, never accepted as a user token.
+A user can be a client owner (`clients.user_id`, one account per user) **and** an employee of any business (`business_users`). Super admins are a separate table (`admins`): no public sign-up, reset or user API can ever reach an admin row; their tokens are `App\Models\Admin` rows in `personal_access_tokens`, never accepted as a user token.
 
 ## 3. Payments
 - **Orders and purchases:** payment can be taken later, in full or in **any number of part payments** — each is a `payments` row (`reference_type` = order / purchase, `reference_id`); `paid_amount` and `payment_status` (unpaid → partial → paid) follow.
@@ -170,12 +170,70 @@ Super admins of the admin panel; created only from the console (no registration)
 | `is_active` | tinyint(1) (default 1) |  |  | false = cannot sign in |
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes |  | admins.admin_id who created the row; NULL when created by the system (no FK) |
-| `updated_by` | bigint | yes |  | admins.admin_id who last changed the row (no FK) |
+| `created_by` | bigint (default 1) |  |  | admins.admin_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | admins.admin_id who last changed the row; 1 = the System account (no FK) |
 
 Keys: unique (email) · unique (phone)
 
-#### 6. `password_reset_tokens`
+#### 6. `currencies`
+Currencies a client can work in; master data, read from the cache
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `currency_id` | bigint |  |  | Primary key |
+| `currency_code` | char(3) |  |  | ISO 4217 code, e.g. INR |
+| `name` | varchar(50) |  |  | Currency name, e.g. Indian Rupee |
+| `symbol` | varchar(5) |  |  | Symbol shown next to amounts, e.g. ₹ |
+| `is_active` | tinyint(1) (default 1) |  |  | false = cannot be chosen for a new client |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | admins.admin_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | admins.admin_id who last changed the row; 1 = the System account (no FK) |
+
+Keys: unique (currency_code)
+
+#### 7. `countries`
+Countries for addresses; master data, read from the cache
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `country_id` | bigint |  |  | Primary key |
+| `country_code` | char(2) |  |  | ISO 3166-1 alpha-2 code, e.g. IN |
+| `name` | varchar(100) |  |  | Country name, e.g. India |
+| `phone_code` | varchar(5) |  |  | International dialling code, e.g. +91 |
+| `is_active` | tinyint(1) (default 1) |  |  | false = cannot be chosen for a new address |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | admins.admin_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | admins.admin_id who last changed the row; 1 = the System account (no FK) |
+
+Keys: unique (country_code)
+
+#### 8. `plans`
+Plans & prices, bought per business: one row = tier + duration + price (INR); exactly one row is the free trial (is_trial)
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `plan_id` | bigint |  |  | Primary key |
+| `plan_name` | varchar(50) |  |  | Tier name: Base, Silver, Platinum, Free trial |
+| `duration_count` | smallint unsigned |  |  | Validity: months for a paid plan (1, 3, 6, 12, 24, 48), days for the trial (7, 15, 30, 365 ...) |
+| `duration_unit` | enum: day,month |  |  | Unit of duration_count: day (trial) or month (paid plans) |
+| `price` | decimal(12,2) |  |  | Price in INR; 0 for the trial |
+| `strike_price` | decimal(12,2) | yes |  | Crossed-out original price shown next to the price |
+| `max_users` | smallint unsigned | yes |  | Staff allowed in the business; NULL = unlimited |
+| `max_warehouses` | smallint unsigned | yes |  | Warehouses allowed in the business; NULL = unlimited |
+| `features` | json (jsonb on pgsql) | yes |  | Any other limit / switch, e.g. {"sms_per_month": 500} |
+| `is_trial` | tinyint(1) (default 0) |  |  | true = the one free-trial plan (seeded, never deleted or duplicated); its days apply to new trials only |
+| `is_active` | tinyint(1) (default 1) |  |  | false = not sold; the trial row off = no free trial |
+| `sort_order` | tinyint unsigned (default 0) |  |  | Display order on the pricing page |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `deleted_at` | datetime | yes |  | Soft delete by the admin: hidden from the panel and buyers, kept for the subscriptions that bought it |
+| `created_by` | bigint (default 1) |  |  | admins.admin_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | admins.admin_id who last changed the row; 1 = the System account (no FK) |
+
+Keys: index (is_active, sort_order) · unique (plan_name, duration_count, duration_unit)
+#### 9. `password_reset_tokens`
 Pending password-reset links (Laravel password broker), one per person; admins are keyed "admin:" + email so both share this table
 
 | Column | Type | Null | Points to | Purpose |
@@ -188,7 +246,7 @@ Keys: primary (email)
 
 ### Level 1 · People and API sign-ins
 
-#### 7. `users`
+#### 10. `users`
 Every person who signs in to the client / employee portals
 
 | Column | Type | Null | Points to | Purpose |
@@ -204,12 +262,12 @@ Every person who signs in to the client / employee portals
 | `gender` | enum: male,female,other | yes |  | Gender |
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes |  | users.user_id who created the row; NULL when created by the system (no FK) |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row (no FK) |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 
 Keys: unique (email) · unique (phone)
 
-#### 8. `personal_access_tokens`
+#### 11. `personal_access_tokens`
 Sanctum API sign-ins of users and admins, one row per token, with the device and its push token; there is no devices table
 
 | Column | Type | Null | Points to | Purpose |
@@ -231,9 +289,136 @@ Sanctum API sign-ins of users and admins, one row per token, with the device and
 
 Keys: index (device_id) · index (expires_at) · index (name) · index (push_token) · index (tokenable_type, tokenable_id) · unique (token)
 
+### Level 1 · Client
+
+#### 12. `clients`
+The paying account (tenant) of one owner: account settings only; names, GST and addresses live on users and businesses
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `client_id` | bigint |  |  | Primary key |
+| `user_id` | bigint |  | users.user_id | users.user_id of the owner; unique, so one account per person (stops repeated free trials) |
+| `currency_id` | bigint |  | currencies.currency_id | currencies.currency_id every amount of this client is in; INR today |
+| `fy_start_month` | tinyint unsigned (default 4) |  |  | Month the financial year starts (1-12, on the 1st); 4 = 1 April - 31 March; locked after the first numbered document |
+| `status` | enum: active,suspended (default active) |  |  | suspended = blocked by the super admin |
+| `trial_used` | tinyint(1) (default 0) |  |  | true once the one free trial has been given (first business) |
+| `meta` | json (jsonb on pgsql) |  |  | Snapshot data read without joins: {"currency": {currency_id, currency_code, name, symbol}}; rewritten with currency_id; room for later keys |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+| `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
+
+Keys: unique (user_id) · FK currency_id → currencies (restrict) · FK user_id → users (restrict)
+
+### Level 2 · Business
+
+#### 13. `businesses`
+A client's shops; each business has its own subscription
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `business_id` | bigint |  |  | Primary key |
+| `client_id` | bigint |  | clients.client_id | clients.client_id owning the business |
+| `user_id` | bigint |  | users.user_id | users.user_id of the owner (same as clients.user_id), kept for direct joins |
+| `name` | varchar(150) |  |  | Business / shop name |
+| `business_type` | varchar(30) |  |  | Kind of business: pharmacy, general, electrical, furniture, cafe, other; drives defaults |
+| `business_code` | varchar(10) |  |  | System-generated on create (UniqueCode trait), never typed, changed or reused: 10 random chars without 0/O/1/I/L; staff sign in with it |
+| `logo_path` | varchar(255) | yes |  | Business logo (PNG / JPG / WebP, max 1 MB, stored as WebP under a random name); NULL = initials |
+| `email` | varchar(150) | yes |  | Business email, always lowercase; prefilled from the owner's users.email, editable |
+| `phone` | varchar(16) | yes |  | Business phone; prefilled from the owner's users.phone (NULL when none), editable |
+| `gstin` | varchar(15) | yes |  | GST number, printed on tax invoices |
+| `subscription_ends_at` | datetime | yes |  | End of the current subscription period, copied from subscriptions for a fast check; NULL = no plan yet |
+| `settings` | json (jsonb on pgsql) | yes |  | Business options (invoice footer, delivery charge ...), filled by later modules |
+| `is_active` | tinyint(1) (default 1) |  |  | false = business switched off |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+| `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
+
+Keys: unique (business_code) · unique (client_id, business_id) · FK client_id → clients (restrict) · FK user_id → users (restrict)
+
+#### 14. `business_addresses`
+Billing and delivery address of a business, one row per business; delivery_* stay NULL while is_delivery_same_as_billing
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `business_address_id` | bigint |  |  | Primary key |
+| `client_id` | bigint |  | businesses.client_id | clients.client_id |
+| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
+| `billing_email` | varchar(150) | yes |  | Billing contact email, always lowercase; copied from businesses.email, editable with the address |
+| `billing_phone` | varchar(16) | yes |  | Billing contact phone; copied from businesses.phone, editable with the address |
+| `billing_address_line1` | varchar(191) |  |  | Billing address: building, street |
+| `billing_address_line2` | varchar(191) | yes |  | Billing address: area, landmark |
+| `billing_city` | varchar(100) |  |  | Billing city |
+| `billing_state_code` | char(2) | yes |  | Billing GST state code: same state = CGST + SGST, other state = IGST |
+| `billing_pincode` | varchar(10) | yes |  | Billing PIN code |
+| `billing_country_id` | bigint |  | countries.country_id | countries.country_id of the billing address |
+| `is_delivery_same_as_billing` | tinyint(1) (default 1) |  |  | true = deliveries go to the billing address and the delivery_* columns stay NULL |
+| `delivery_email` | varchar(150) | yes |  | Delivery contact email, always lowercase |
+| `delivery_phone` | varchar(16) | yes |  | Delivery contact phone |
+| `delivery_address_line1` | varchar(191) | yes |  | Delivery address: building, street |
+| `delivery_address_line2` | varchar(191) | yes |  | Delivery address: area, landmark |
+| `delivery_city` | varchar(100) | yes |  | Delivery city |
+| `delivery_state_code` | char(2) | yes |  | Delivery GST state code |
+| `delivery_pincode` | varchar(10) | yes |  | Delivery PIN code |
+| `delivery_country_id` | bigint | yes | countries.country_id | countries.country_id of the delivery address |
+| `meta` | json (jsonb on pgsql) | yes |  | Names read without joins: {"billing_country_name": "India", "delivery_country_name": "India"} |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+
+Keys: unique (client_id, business_id) · FK (client_id, business_id) → businesses (restrict) · FK billing_country_id → countries (restrict) · FK delivery_country_id → countries (restrict)
+
+#### 15. `warehouses`
+Stock locations (shop counter, godowns) of a business; "Main" is created with every business
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `warehouse_id` | bigint |  |  | Primary key |
+| `client_id` | bigint |  | businesses.client_id | clients.client_id |
+| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
+| `name` | varchar(100) |  |  | Warehouse name, e.g. Main, Godown Sector 5 |
+| `address_line1` | varchar(191) | yes |  | Building, street |
+| `address_line2` | varchar(191) | yes |  | Area, landmark |
+| `city` | varchar(100) | yes |  | City |
+| `state_code` | char(2) | yes |  | GST state code |
+| `pincode` | varchar(10) | yes |  | PIN code |
+| `country_id` | bigint | yes | countries.country_id | countries.country_id |
+| `meta` | json (jsonb on pgsql) | yes |  | Names read without joins: {"country_name": "India"} |
+| `is_default` | tinyint(1) (default 0) |  |  | Default warehouse used when none is chosen |
+| `is_active` | tinyint(1) (default 1) |  |  | false = warehouse switched off |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+
+Keys: index (client_id, business_id, is_active) · FK (client_id, business_id) → businesses (restrict) · FK country_id → countries (restrict)
+
+#### 16. `subscriptions`
+Subscription periods of a business (trial, purchase, renewal); insert-only
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `subscription_id` | bigint |  |  | Primary key |
+| `client_id` | bigint |  | businesses.client_id | clients.client_id |
+| `business_id` | bigint |  | businesses.business_id | businesses.business_id subscribed |
+| `plan_id` | bigint |  | plans.plan_id | plans.plan_id bought (or the trial plan) |
+| `subscription_status` | enum: trial,active,expired,cancelled |  |  | trial / active / expired / cancelled |
+| `starts_at` | datetime |  |  | Period start; a renewal starts at the previous ends_at, so no paid days are lost |
+| `ends_at` | datetime |  |  | Period end |
+| `meta` | json (jsonb on pgsql) |  |  | Plan as bought, kept if the plan changes later: {"plan": {plan_name, duration_count, duration_unit, price, strike_price, max_users, max_warehouses, features}} |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+
+Keys: index (client_id, business_id, ends_at) · FK (client_id, business_id) → businesses (restrict) · FK plan_id → plans (restrict)
 ### Level 5 · Logs
 
-#### 9. `notifications`
+#### 17. `notifications`
 Every notification on every channel: queued -> sent / failed; push rows are also the bell feed
 
 | Column | Type | Null | Points to | Purpose |
@@ -257,12 +442,12 @@ Every notification on every channel: queued -> sent / failed; push rows are also
 | `read_at` | datetime | yes |  | When the person read it (push / bell only) |
 | `created_at` | datetime | yes |  | When it was fired |
 | `updated_at` | datetime | yes |  | When the row last changed |
-| `created_by` | bigint | yes |  | users.user_id who created the row; NULL when created by the system (no FK) |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row (no FK) |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 
 Keys: index (admin_id, read_at) · index (created_at) · index (user_id, channel, read_at) · FK user_id → users, admin_id → admins (restrict; each reuses the bell index it leads)
 
-#### 10. `application_logs`
+#### 18. `application_logs`
 Audit trail, insert-only: every super-admin write and sign-in attempt; rows older than services.audit_log.retention_days are deleted daily
 
 | Column | Type | Null | Points to | Purpose |
@@ -276,8 +461,8 @@ Audit trail, insert-only: every super-admin write and sign-in attempt; rows olde
 | `ip_address` | varchar(45) | yes |  | IP address the request came from |
 | `created_at` | datetime | yes |  | When it happened |
 | `updated_at` | datetime | yes |  | Same as created_at: rows are never changed |
-| `created_by` | bigint | yes |  | admins.admin_id who created the row; NULL when created by the system |
-| `updated_by` | bigint | yes |  | admins.admin_id who last changed the row |
+| `created_by` | bigint (default 1) |  |  | admins.admin_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | admins.admin_id who last changed the row; 1 = the System account (no FK) |
 
 Keys: index (created_at) · index (module_name, action, application_log_id) · index (module_name, record_id, application_log_id) · index (admin_id, application_log_id) · FK admin_id → admins (restrict; reuses the admin index)
 
@@ -288,7 +473,7 @@ The design each table will be built to, joining the single migration at its leve
 - `users`: `referral_code` (unique, `UniqueCode`), `referrer_user_id` (→ users), `is_active`, `deleted_at`.
 - `personal_access_tokens`: `bound_client_id` (employee module, see "Token binding").
 - `notifications`: `client_id`, `business_id`, with index (client_id, created_at) · index (status, created_at).
-- `application_logs`: `client_id`, `business_id` (order timeline, client writes), with the keys of section 34.
+- `application_logs`: `client_id`, `business_id` (order timeline, client writes), with the keys of its planned entry below.
 
 ### Level 0 · Platform
 
@@ -326,8 +511,8 @@ Application settings, one row per group (APP_SETTINGS, LOGIN); rows come only fr
 | `description` | varchar(255) | yes |  | What the setting controls, shown to the admin |
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes |  | admins.admin_id who created the row; NULL for seeders / console |
-| `updated_by` | bigint | yes |  | admins.admin_id who last changed the row |
+| `created_by` | bigint (default 1) |  |  | admins.admin_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | admins.admin_id who last changed the row; 1 = the System account (no FK) |
 
 Keys: unique (config_key)
 
@@ -354,8 +539,8 @@ Cron master: one row per registered cron (an Artisan command + when it runs) wit
 | `last_duration_ms` | int unsigned | yes |  | Duration of the last run in milliseconds |
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes |  | admins.admin_id who created the row; NULL for seeders / console |
-| `updated_by` | bigint | yes |  | admins.admin_id who last changed the row |
+| `created_by` | bigint (default 1) |  |  | admins.admin_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | admins.admin_id who last changed the row; 1 = the System account (no FK) |
 | `deleted_at` | datetime | yes |  | Soft delete: removed from the registry, history kept |
 
 Keys: index (is_active)
@@ -379,55 +564,14 @@ Every command run, by the schedule or by hand from the admin panel, with output 
 | `error_text` | text | yes |  | Exception message when it failed |
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes |  | admins.admin_id who created the row; NULL for seeders / console |
-| `updated_by` | bigint | yes |  | admins.admin_id who last changed the row |
+| `created_by` | bigint (default 1) |  |  | admins.admin_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | admins.admin_id who last changed the row; 1 = the System account (no FK) |
 
 Keys: index (created_at) · index (cron_master_id, cron_log_id) · index (status, created_at)
 
-#### 5. `plans`
-Subscription plans, bought per business; one row = tier + duration + price (INR)
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `plan_id` | bigint |  |  | Primary key |
-| `plan_name` | varchar(50) |  |  | Tier name, e.g. Base, Silver, Platinum |
-| `duration_months` | tinyint unsigned |  |  | Validity in months: 1, 3, 6, 12, 24 or 48 |
-| `price` | decimal(10,2) |  |  | Price in INR |
-| `strike_price` | decimal(10,2) | yes |  | Crossed-out original price shown next to the price |
-| `max_users` | smallint unsigned | yes |  | Employees allowed in the business; NULL = unlimited |
-| `max_warehouses` | smallint unsigned | yes |  | Warehouses allowed in the business; NULL = unlimited |
-| `features` | json | yes |  | Any other limit / switch as JSON, e.g. {"sms_per_month": 500} |
-| `is_active` | tinyint(1) (default 1) |  |  | false = hidden from sale |
-| `sort_order` | tinyint unsigned (default 0) |  |  | Display order on the pricing page |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes |  | admins.admin_id who created the row; NULL for seeders / console |
-| `updated_by` | bigint | yes |  | admins.admin_id who last changed the row |
-
-Keys: unique (plan_name, duration_months)
-
 ### Level 1 · Client
 
-#### 6. `clients`
-The paying account (tenant) of one user: account-level settings only; names, GST and addresses live on users and businesses
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `client_id` | bigint |  |  | Primary key |
-| `owner_user_id` | bigint |  | users.user_id | users.user_id owning this account; unique, so one account per user (stops repeated free trials) |
-| `currency_code` | char(3) (default INR) |  |  | ISO currency of every amount of this client; INR for all clients today |
-| `fy_start_month` | tinyint unsigned (default 4) |  |  | Month the financial year starts (1-12, always on the 1st); 4 = 1 April - 31 March; changeable only before the first numbered document |
-| `status` | enum: active,suspended (default active) |  |  | suspended = blocked by the super admin |
-| `trial_used` | tinyint(1) (default 0) |  |  | true once the one free trial has been given (first business) |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes |  | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
-| `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
-
-Keys: unique (owner_user_id)
-
-#### 7. `templates`
+#### 5. `templates`
 Document, email, SMS and push templates; client_id NULL = platform default set by the super admin
 
 | Column | Type | Null | Points to | Purpose |
@@ -445,40 +589,14 @@ Document, email, SMS and push templates; client_id NULL = platform default set b
 | `is_active` | tinyint(1) (default 1) |  |  | false = hidden from pickers, never used |
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes |  | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 
 Keys: index (template_type, event_key, client_id)
 
 ### Level 2 · Business
 
-#### 8. `businesses`
-A client's shops; each business has its own subscription
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `business_id` | bigint |  |  | Primary key |
-| `client_id` | bigint |  | clients.client_id | clients.client_id owning the business |
-| `name` | varchar(150) |  |  | Business / shop name |
-| `logo_path` | varchar(255) | yes |  | Business logo (PNG / JPG / WebP, max 1 MB, re-encoded to 256 px WebP, random file name); shown in the app header, on invoices and in emails; NULL = initials |
-| `business_code` | varchar(10) |  |  | System-generated on create, never typed or changed, never reused: 6 random chars without 0/O/1/I/L (e.g. SHM7K2); employees sign in with it + email + password |
-| `business_type` | varchar(30) |  |  | Kind of business (pharmacy, general, electrical, furniture, cafe, other); drives defaults |
-| `email` | varchar(150) | yes |  | Default business email, always lowercase |
-| `phone` | varchar(20) | yes |  | Default business phone |
-| `gstin` | varchar(15) | yes |  | Business GST number, printed on tax invoices |
-| `started_on` | date | yes |  | When the business started |
-| `subscription_ends_at` | datetime | yes |  | End of the current subscription period; copied from subscriptions for a fast check |
-| `settings` | json | yes |  | JSON options: prices_include_tax, allow_negative_stock, invoice footer, delivery {charge, free_above} ... |
-| `is_active` | tinyint(1) (default 1) |  |  | false = business switched off |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
-| `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
-
-Keys: unique (business_code)
-
-#### 9. `client_integrations`
+#### 6. `client_integrations`
 A client's own SMS / email / push / payment-gateway account; secrets encrypted, never logged or returned
 
 | Column | Type | Null | Points to | Purpose |
@@ -496,11 +614,11 @@ A client's own SMS / email / push / payment-gateway account; secrets encrypted, 
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 
 Keys: index (client_id, channel, is_active)
 
-#### 10. `subscription_payments`
+#### 7. `subscription_payments`
 Gateway payments for a business subscription; always paid in full
 
 | Column | Type | Null | Points to | Purpose |
@@ -518,33 +636,12 @@ Gateway payments for a business subscription; always paid in full
 | `gateway_response` | json | yes |  | Last verified gateway payload, kept as proof |
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes |  | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 
 Keys: unique (gateway, gateway_order_id) · unique (gateway_payment_id)
 
-#### 11. `subscriptions`
-Subscription periods of a business: trial, purchase, renewal
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `subscription_id` | bigint |  |  | Primary key |
-| `client_id` | bigint |  | clients.client_id | clients.client_id |
-| `business_id` | bigint |  | businesses.business_id | businesses.business_id subscribed |
-| `plan_id` | bigint |  | plans.plan_id | plans.plan_id whose limits apply (the trial uses the plan set in the SUBSCRIPTION config) |
-| `subscription_payment_id` | bigint | yes | subscription_payments.subscription_payment_id | subscription_payments.subscription_payment_id that paid it; NULL for the free trial |
-| `subscription_status` | enum: trial,active,expired,cancelled |  |  | trial / active / expired / cancelled |
-| `starts_at` | datetime |  |  | Period start; a renewal starts at the previous ends_at, so no paid days are lost |
-| `ends_at` | datetime |  |  | Period end |
-| `amount_paid` | decimal(10,2) (default 0.00) |  |  | Amount paid for this period (plan prices can change later) |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes |  | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
-
-Keys: index (business_id, ends_at) · unique (subscription_payment_id)
-
-#### 12. `business_contracts`
+#### 8. `business_contracts`
 Optional signed contracts of a business; any number per business
 
 | Column | Type | Null | Points to | Purpose |
@@ -559,58 +656,9 @@ Optional signed contracts of a business; any number per business
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 
-#### 13. `business_addresses`
-Billing and delivery addresses of a business, each with its own contact email and phone
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `business_address_id` | bigint |  |  | Primary key |
-| `client_id` | bigint |  | clients.client_id | clients.client_id |
-| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
-| `address_type` | enum: billing,delivery |  |  | billing or delivery address |
-| `contact_email` | varchar(150) | yes |  | Email for this address, always lowercase; falls back to businesses.email |
-| `contact_phone` | varchar(20) | yes |  | Phone for this address; falls back to businesses.phone |
-| `address_line1` | varchar(191) |  |  | Building, street |
-| `address_line2` | varchar(191) | yes |  | Area, landmark |
-| `city` | varchar(100) |  |  | City |
-| `state_code` | char(2) | yes |  | GST state code: same state = CGST+SGST, other state = IGST |
-| `pincode` | varchar(10) | yes |  | PIN code |
-| `country_code` | char(2) (default IN) |  |  | ISO country code |
-| `is_default` | tinyint(1) (default 0) |  |  | Default address of its type |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
-
-Keys: index (business_id, address_type)
-
-#### 14. `warehouses`
-Stock locations (shop counter, godowns) of a business; "Main" is created with every business
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `warehouse_id` | bigint |  |  | Primary key |
-| `client_id` | bigint |  | clients.client_id | clients.client_id |
-| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
-| `name` | varchar(100) |  |  | Warehouse name, e.g. Shop counter, Godown Sector 5 |
-| `address_line1` | varchar(191) | yes |  | Building, street |
-| `address_line2` | varchar(191) | yes |  | Area, landmark |
-| `city` | varchar(100) | yes |  | City |
-| `state_code` | char(2) | yes |  | GST state code |
-| `pincode` | varchar(10) | yes |  | PIN code |
-| `is_default` | tinyint(1) (default 0) |  |  | Default warehouse used when none is chosen |
-| `is_active` | tinyint(1) (default 1) |  |  | false = warehouse switched off |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
-| `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
-
-Keys: unique (business_id, name)
-
-#### 15. `departments`
+#### 9. `departments`
 Access sets of a client: which areas a person works in and at what level; Management, Accounts, Sales counter, Warehouse seeded
 
 | Column | Type | Null | Points to | Purpose |
@@ -622,12 +670,12 @@ Access sets of a client: which areas a person works in and at what level; Manage
 | `is_system` | tinyint(1) (default 0) |  |  | One of the four seeded departments: editable, never deleted |
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes |  | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 
 Keys: unique (client_id, name)
 
-#### 16. `business_users`
+#### 10. `business_users`
 People who work in a business; one user can work in many businesses, with access in each
 
 | Column | Type | Null | Points to | Purpose |
@@ -643,13 +691,13 @@ People who work in a business; one user can work in many businesses, with access
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 
 Keys: unique (business_id, user_id)
 
 ### Level 3 · Catalogue & stock
 
-#### 17. `categories`
+#### 11. `categories`
 Product categories of a business
 
 | Column | Type | Null | Points to | Purpose |
@@ -661,11 +709,11 @@ Product categories of a business
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 
 Keys: unique (business_id, name)
 
-#### 18. `products`
+#### 12. `products`
 Product catalogue of a business
 
 | Column | Type | Null | Points to | Purpose |
@@ -689,12 +737,12 @@ Product catalogue of a business
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 | `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
 
 Keys: index (business_id, name) · unique (business_id, barcode) · unique (business_id, sku)
 
-#### 19. `stocks`
+#### 13. `stocks`
 Stock of each product in each warehouse; one row per warehouse x product, created when the product is registered
 
 | Column | Type | Null | Points to | Purpose |
@@ -710,11 +758,11 @@ Stock of each product in each warehouse; one row per warehouse x product, create
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 
 Keys: index (business_id, is_low_stock) · unique (warehouse_id, product_id)
 
-#### 20. `product_batches`
+#### 14. `product_batches`
 Batches with expiry and exact cost, for products with track_batch = true; one batch can be split across warehouses
 
 | Column | Type | Null | Points to | Purpose |
@@ -732,11 +780,11 @@ Batches with expiry and exact cost, for products with track_batch = true; one ba
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 
 Keys: index (business_id, expiry_date) · unique (product_id, warehouse_id, batch_number)
 
-#### 21. `stock_movements`
+#### 15. `stock_movements`
 Ledger of every stock in / out per warehouse; rows are never edited
 
 | Column | Type | Null | Points to | Purpose |
@@ -757,13 +805,13 @@ Ledger of every stock in / out per warehouse; rows are never edited
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 
 Keys: index (business_id, product_id, created_at)
 
 ### Level 4 · Trade
 
-#### 22. `parties`
+#### 16. `parties`
 Customers, suppliers and referrers of a business in one table; one party can hold several roles
 
 | Column | Type | Null | Points to | Purpose |
@@ -783,12 +831,12 @@ Customers, suppliers and referrers of a business in one table; one party can hol
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 | `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
 
 Keys: index (business_id, name) · unique (business_id, phone)
 
-#### 23. `party_addresses`
+#### 17. `party_addresses`
 Billing / delivery addresses of a customer or supplier; one default per party
 
 | Column | Type | Null | Points to | Purpose |
@@ -811,11 +859,11 @@ Billing / delivery addresses of a customer or supplier; one default per party
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 
 Keys: index (party_id, is_default)
 
-#### 24. `purchases`
+#### 18. `purchases`
 Purchases from suppliers (procurement) and purchase returns
 
 | Column | Type | Null | Points to | Purpose |
@@ -846,13 +894,13 @@ Purchases from suppliers (procurement) and purchase returns
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 | `financial_year` | smallint unsigned | yes |  | Start year of the client financial year the number belongs to (2026 = 2026-27); fixed at numbering, never recomputed |
 | `sequence_no` | int unsigned | yes |  | Numeric part of the document number inside that financial year; next = max + 1 |
 
 Keys: index (business_id, purchase_date) · index (business_id, supplier_party_id) · unique (business_id, financial_year, sequence_no) · unique (business_id, purchase_no)
 
-#### 25. `purchase_items`
+#### 19. `purchase_items`
 Lines of a purchase
 
 | Column | Type | Null | Points to | Purpose |
@@ -871,9 +919,9 @@ Lines of a purchase
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 
-#### 26. `orders`
+#### 20. `orders`
 Sales (and quotations as draft) and sale returns; payment can be taken later, in full or in parts
 
 | Column | Type | Null | Points to | Purpose |
@@ -909,14 +957,14 @@ Sales (and quotations as draft) and sale returns; payment can be taken later, in
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 | `financial_year` | smallint unsigned | yes |  | Start year of the client financial year the number belongs to (2026 = 2026-27); fixed at numbering, never recomputed |
 | `sequence_no` | int unsigned | yes |  | Numeric part of the document number inside that financial year; next = max + 1 |
 | `idempotency_key` | varchar(36) | yes |  | UUID sent by the app per bill; a retried confirm (network drop, offline sync) finds the first order instead of creating a second |
 
 Keys: index (business_id, created_by) · index (business_id, customer_party_id) · index (business_id, order_date) · index (business_id, status) · index (client_id, order_date) · unique (business_id, financial_year, sequence_no) · unique (business_id, idempotency_key) · unique (business_id, order_no)
 
-#### 27. `order_items`
+#### 21. `order_items`
 Lines of an order
 
 | Column | Type | Null | Points to | Purpose |
@@ -940,9 +988,9 @@ Lines of an order
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 
-#### 28. `invoices`
+#### 22. `invoices`
 Tax and commercial (export) invoices of an order; details come from the order snapshot
 
 | Column | Type | Null | Points to | Purpose |
@@ -963,14 +1011,14 @@ Tax and commercial (export) invoices of an order; details come from the order sn
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 | `status` | enum: issued,cancelled (default issued) |  |  | cancelled keeps its number (GST); a correction is a credit note, never an edit |
 | `financial_year` | smallint unsigned | yes |  | Start year of the client financial year the number belongs to (2026 = 2026-27); fixed at numbering, never recomputed |
 | `sequence_no` | int unsigned | yes |  | Numeric part of the document number inside that financial year; next = max + 1 |
 
 Keys: unique (business_id, invoice_type, financial_year, sequence_no) · unique (business_id, invoice_type, invoice_no) · unique (order_id, invoice_type)
 
-#### 29. `credit_notes`
+#### 23. `credit_notes`
 Store credit of a customer (sales return or goodwill); used up as a payment on later orders
 
 | Column | Type | Null | Points to | Purpose |
@@ -992,13 +1040,13 @@ Store credit of a customer (sales return or goodwill); used up as a payment on l
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 | `financial_year` | smallint unsigned | yes |  | Start year of the client financial year the number belongs to (2026 = 2026-27); fixed at numbering, never recomputed |
 | `sequence_no` | int unsigned | yes |  | Numeric part of the document number inside that financial year; next = max + 1 |
 
 Keys: index (party_id, status) · unique (business_id, credit_note_no) · unique (business_id, financial_year, sequence_no)
 
-#### 30. `payments`
+#### 24. `payments`
 Money received from customers and paid to suppliers / referrers; several part payments per order or purchase allowed
 
 | Column | Type | Null | Points to | Purpose |
@@ -1021,11 +1069,11 @@ Money received from customers and paid to suppliers / referrers; several part pa
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 
 Keys: index (business_id, party_id) · index (business_id, payment_date) · index (reference_type, reference_id) · unique (business_id, idempotency_key)
 
-#### 31. `commissions`
+#### 25. `commissions`
 Commission set by hand on an order (who + how much); internal, never printed; payable once the order is fully paid
 
 | Column | Type | Null | Points to | Purpose |
@@ -1044,11 +1092,11 @@ Commission set by hand on an order (who + how much); internal, never printed; pa
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 
 Keys: index (business_id, party_id, status) · unique (order_id)
 
-#### 32. `payment_links`
+#### 26. `payment_links`
 Payment links created on the client's own gateway (Razorpay / PhonePe); the paid webhook records a payment
 
 | Column | Type | Null | Points to | Purpose |
@@ -1069,11 +1117,11 @@ Payment links created on the client's own gateway (Razorpay / PhonePe); the paid
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 
 Keys: index (business_id, status) · unique (gateway, gateway_link_id)
 
-#### 33. `expenses`
+#### 27. `expenses`
 Client expenses, optionally tied to one business
 
 | Column | Type | Null | Points to | Purpose |
@@ -1093,14 +1141,14 @@ Client expenses, optionally tied to one business
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
 | `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 | `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
 
 Keys: index (business_id, expense_date) · index (client_id, expense_date)
 
 ### Level 5 · Logs
 
-#### 34. `application_logs`
+#### 28. `application_logs`
 Application-level audit trail: every important change, by a user or an admin
 
 | Column | Type | Null | Points to | Purpose |
@@ -1116,8 +1164,8 @@ Application-level audit trail: every important change, by a user or an admin
 | `ip_address` | varchar(45) | yes |  | IP address the request came from |
 | `created_at` | datetime | yes |  | When the row was created |
 | `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint | yes |  | users.user_id who created the row; NULL when created by sign-up, the system or an admin |
-| `updated_by` | bigint | yes |  | users.user_id who last changed the row |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 
 Keys: index (business_id, module_name, record_id) · index (client_id, created_at) · index (created_at) · index (module_name, record_id)
 

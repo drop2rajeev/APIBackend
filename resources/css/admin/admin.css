@@ -20,3 +20,13 @@ td.det { max-width: 330px; min-width: 240px; } td.det summary { overflow: hidden
 
 /* IP details: a small centred modal. */
 #ip-details .modal { width: min(440px, 100%); }
+
+/* Plans & prices (plans.html) */
+.matrix td { vertical-align: top; }
+.price-cell { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; min-width: 170px; }
+.price-cell .strike { text-decoration: line-through; color: var(--faint); font-size: 12.5px; }
+.price-cell.off > div:first-child { opacity: .45; }
+.price-actions { display: flex; align-items: center; gap: 4px; }
+input.switch { width: 38px; }
+#plan-edit .modal { width: min(640px, 100%); }
+#plan-delete .modal { width: min(440px, 100%); }

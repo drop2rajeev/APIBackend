@@ -9,10 +9,10 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Who created / last changed the row; NULL for sign-up, the system, a seeder or the console.
+        // Who created / last changed the row; 1 = the System account (ApplicationDataSeeder::defaultAdminAndUser()) for sign-up, jobs, seeders and the console.
         $audit = static function (Blueprint $table, string $who = 'users.user_id'): void {
-            $table->unsignedBigInteger('created_by')->nullable()->comment("{$who} who created the row; NULL when created by the system");
-            $table->unsignedBigInteger('updated_by')->nullable()->comment("{$who} who last changed the row");
+            $table->unsignedBigInteger('created_by')->default(1)->comment("{$who} who created the row; 1 = the System account (no FK)");
+            $table->unsignedBigInteger('updated_by')->default(1)->comment("{$who} who last changed the row; 1 = the System account (no FK)");
         };
 
         // ── Framework ──────────────────────────────────────────────────────────
@@ -69,6 +69,53 @@ return new class extends Migration
             $audit($table, 'admins.admin_id');
         });
 
+        Schema::create('currencies', function (Blueprint $table) use ($audit) {
+            $table->comment('Currencies a client can work in; master data, read from the cache');
+            $table->id('currency_id')->comment('Primary key');
+            $table->char('currency_code', 3)->unique()->comment('ISO 4217 code, e.g. INR');
+            $table->string('name', 50)->comment('Currency name, e.g. Indian Rupee');
+            $table->string('symbol', 5)->comment('Symbol shown next to amounts, e.g. ₹');
+            $table->boolean('is_active')->default(true)->comment('false = cannot be chosen for a new client');
+            $table->dateTime('created_at')->nullable()->comment('When the row was created');
+            $table->dateTime('updated_at')->nullable()->comment('When the row was last changed');
+            $audit($table, 'admins.admin_id');
+        });
+
+        Schema::create('countries', function (Blueprint $table) use ($audit) {
+            $table->comment('Countries for addresses; master data, read from the cache');
+            $table->id('country_id')->comment('Primary key');
+            $table->char('country_code', 2)->unique()->comment('ISO 3166-1 alpha-2 code, e.g. IN');
+            $table->string('name', 100)->comment('Country name, e.g. India');
+            $table->string('phone_code', 5)->comment('International dialling code, e.g. +91');
+            $table->boolean('is_active')->default(true)->comment('false = cannot be chosen for a new address');
+            $table->dateTime('created_at')->nullable()->comment('When the row was created');
+            $table->dateTime('updated_at')->nullable()->comment('When the row was last changed');
+            $audit($table, 'admins.admin_id');
+        });
+
+        Schema::create('plans', function (Blueprint $table) use ($audit) {
+            $table->comment('Plans & prices, bought per business: one row = tier + duration + price (INR); exactly one row is the free trial (is_trial)');
+            $table->id('plan_id')->comment('Primary key');
+            $table->string('plan_name', 50)->comment('Tier name: Base, Silver, Platinum, Free trial');
+            $table->unsignedSmallInteger('duration_count')->comment('Validity: months for a paid plan (1, 3, 6, 12, 24, 48), days for the trial (7, 15, 30, 365 ...)');
+            $table->enum('duration_unit', ['day', 'month'])->comment('Unit of duration_count: day (trial) or month (paid plans)');
+            $table->decimal('price', 12, 2)->comment('Price in INR; 0 for the trial');
+            $table->decimal('strike_price', 12, 2)->nullable()->comment('Crossed-out original price shown next to the price');
+            $table->unsignedSmallInteger('max_users')->nullable()->comment('Staff allowed in the business; NULL = unlimited');
+            $table->unsignedSmallInteger('max_warehouses')->nullable()->comment('Warehouses allowed in the business; NULL = unlimited');
+            $table->jsonb('features')->nullable()->comment('Any other limit / switch, e.g. {"sms_per_month": 500}');
+            $table->boolean('is_trial')->default(false)->comment('true = the one free-trial plan (seeded, never deleted or duplicated); its days apply to new trials only');
+            $table->boolean('is_active')->default(true)->comment('false = not sold; the trial row off = no free trial');
+            $table->unsignedTinyInteger('sort_order')->default(0)->comment('Display order on the pricing page');
+            $table->dateTime('created_at')->nullable()->comment('When the row was created');
+            $table->dateTime('updated_at')->nullable()->comment('When the row was last changed');
+            $table->softDeletesDatetime()->comment('Soft delete by the admin: hidden from the panel and buyers, kept for the subscriptions that bought it');
+            $audit($table, 'admins.admin_id');
+            // Includes deleted rows: adding a deleted tier + duration again restores that row.
+            $table->unique(['plan_name', 'duration_count', 'duration_unit']);
+            $table->index(['is_active', 'sort_order']);
+        });
+
         Schema::create('password_reset_tokens', function (Blueprint $table) {
             $table->comment('Pending password-reset links (Laravel password broker), one per person; admins are keyed "admin:" + email so both share this table');
             $table->string('email')->primary()->comment('User email, or "admin:" + admin email');
@@ -111,6 +158,126 @@ return new class extends Migration
             $table->dateTime('created_at')->nullable()->comment('When the person signed in');
             $table->dateTime('updated_at')->nullable()->comment('When the row last changed');
             $table->index(['tokenable_type', 'tokenable_id']);
+        });
+
+        // ── LEVEL 1 · Client ───────────────────────────────────────────────────
+
+        Schema::create('clients', function (Blueprint $table) use ($audit) {
+            $table->comment('The paying account (tenant) of one owner: account settings only; names, GST and addresses live on users and businesses');
+            $table->id('client_id')->comment('Primary key');
+            $table->unsignedBigInteger('user_id')->unique()->comment('users.user_id of the owner; unique, so one account per person (stops repeated free trials)');
+            $table->unsignedBigInteger('currency_id')->index()->comment('currencies.currency_id every amount of this client is in; INR today');
+            $table->unsignedTinyInteger('fy_start_month')->default(4)->comment('Month the financial year starts (1-12, on the 1st); 4 = 1 April - 31 March; locked after the first numbered document');
+            $table->enum('status', ['active', 'suspended'])->default('active')->comment('suspended = blocked by the super admin');
+            $table->boolean('trial_used')->default(false)->comment('true once the one free trial has been given (first business)');
+            $table->jsonb('meta')->comment('Snapshot data read without joins: {"currency": {currency_id, currency_code, name, symbol}}; rewritten with currency_id; room for later keys');
+            $table->dateTime('created_at')->nullable()->comment('When the row was created');
+            $table->dateTime('updated_at')->nullable()->comment('When the row was last changed');
+            $audit($table);
+            $table->softDeletesDatetime()->comment('Soft delete: hidden, kept for history');
+            $table->foreign('user_id')->references('user_id')->on('users')->restrictOnDelete();
+            $table->foreign('currency_id')->references('currency_id')->on('currencies')->restrictOnDelete();
+        });
+
+        // ── LEVEL 2 · Business ─────────────────────────────────────────────────
+
+        Schema::create('businesses', function (Blueprint $table) use ($audit) {
+            $table->comment('A client\'s shops; each business has its own subscription');
+            $table->id('business_id')->comment('Primary key');
+            $table->unsignedBigInteger('client_id')->comment('clients.client_id owning the business');
+            $table->unsignedBigInteger('user_id')->index()->comment('users.user_id of the owner (same as clients.user_id), kept for direct joins');
+            $table->string('name', 150)->comment('Business / shop name');
+            $table->string('business_type', 30)->comment('Kind of business: pharmacy, general, electrical, furniture, cafe, other; drives defaults');
+            $table->string('business_code', 10)->unique()->comment('System-generated on create (UniqueCode trait), never typed, changed or reused: 10 random chars without 0/O/1/I/L; staff sign in with it');
+            $table->string('logo_path')->nullable()->comment('Business logo (PNG / JPG / WebP, max 1 MB, stored as WebP under a random name); NULL = initials');
+            $table->string('email', 150)->nullable()->comment('Business email, always lowercase; prefilled from the owner\'s users.email, editable');
+            $table->string('phone', 16)->nullable()->comment('Business phone; prefilled from the owner\'s users.phone (NULL when none), editable');
+            $table->string('gstin', 15)->nullable()->comment('GST number, printed on tax invoices');
+            $table->dateTime('subscription_ends_at')->nullable()->comment('End of the current subscription period, copied from subscriptions for a fast check; NULL = no plan yet');
+            $table->jsonb('settings')->nullable()->comment('Business options (invoice footer, delivery charge ...), filled by later modules');
+            $table->boolean('is_active')->default(true)->comment('false = business switched off');
+            $table->dateTime('created_at')->nullable()->comment('When the row was created');
+            $table->dateTime('updated_at')->nullable()->comment('When the row was last changed');
+            $audit($table);
+            $table->softDeletesDatetime()->comment('Soft delete: hidden, kept for history');
+            // Target of every business-level table's (client_id, business_id) FK; also serves "businesses of this client".
+            $table->unique(['client_id', 'business_id']);
+            $table->foreign('client_id')->references('client_id')->on('clients')->restrictOnDelete();
+            $table->foreign('user_id')->references('user_id')->on('users')->restrictOnDelete();
+        });
+
+        Schema::create('business_addresses', function (Blueprint $table) use ($audit) {
+            $table->comment('Billing and delivery address of a business, one row per business; delivery_* stay NULL while is_delivery_same_as_billing');
+            $table->id('business_address_id')->comment('Primary key');
+            $table->unsignedBigInteger('client_id')->comment('clients.client_id');
+            $table->unsignedBigInteger('business_id')->comment('businesses.business_id');
+            $table->string('billing_email', 150)->nullable()->comment('Billing contact email, always lowercase; copied from businesses.email, editable with the address');
+            $table->string('billing_phone', 16)->nullable()->comment('Billing contact phone; copied from businesses.phone, editable with the address');
+            $table->string('billing_address_line1', 191)->comment('Billing address: building, street');
+            $table->string('billing_address_line2', 191)->nullable()->comment('Billing address: area, landmark');
+            $table->string('billing_city', 100)->comment('Billing city');
+            $table->char('billing_state_code', 2)->nullable()->comment('Billing GST state code: same state = CGST + SGST, other state = IGST');
+            $table->string('billing_pincode', 10)->nullable()->comment('Billing PIN code');
+            $table->unsignedBigInteger('billing_country_id')->index()->comment('countries.country_id of the billing address');
+            $table->boolean('is_delivery_same_as_billing')->default(true)->comment('true = deliveries go to the billing address and the delivery_* columns stay NULL');
+            $table->string('delivery_email', 150)->nullable()->comment('Delivery contact email, always lowercase');
+            $table->string('delivery_phone', 16)->nullable()->comment('Delivery contact phone');
+            $table->string('delivery_address_line1', 191)->nullable()->comment('Delivery address: building, street');
+            $table->string('delivery_address_line2', 191)->nullable()->comment('Delivery address: area, landmark');
+            $table->string('delivery_city', 100)->nullable()->comment('Delivery city');
+            $table->char('delivery_state_code', 2)->nullable()->comment('Delivery GST state code');
+            $table->string('delivery_pincode', 10)->nullable()->comment('Delivery PIN code');
+            $table->unsignedBigInteger('delivery_country_id')->nullable()->index()->comment('countries.country_id of the delivery address');
+            $table->jsonb('meta')->nullable()->comment('Names read without joins: {"billing_country_name": "India", "delivery_country_name": "India"}');
+            $table->dateTime('created_at')->nullable()->comment('When the row was created');
+            $table->dateTime('updated_at')->nullable()->comment('When the row was last changed');
+            $audit($table);
+            // One row per business; also the index of the tenant FK.
+            $table->unique(['client_id', 'business_id']);
+            $table->foreign(['client_id', 'business_id'])->references(['client_id', 'business_id'])->on('businesses')->restrictOnDelete();
+            $table->foreign('billing_country_id')->references('country_id')->on('countries')->restrictOnDelete();
+            $table->foreign('delivery_country_id')->references('country_id')->on('countries')->restrictOnDelete();
+        });
+
+        Schema::create('warehouses', function (Blueprint $table) use ($audit) {
+            $table->comment('Stock locations (shop counter, godowns) of a business; "Main" is created with every business');
+            $table->id('warehouse_id')->comment('Primary key');
+            $table->unsignedBigInteger('client_id')->comment('clients.client_id');
+            $table->unsignedBigInteger('business_id')->comment('businesses.business_id');
+            $table->string('name', 100)->comment('Warehouse name, e.g. Main, Godown Sector 5');
+            $table->string('address_line1', 191)->nullable()->comment('Building, street');
+            $table->string('address_line2', 191)->nullable()->comment('Area, landmark');
+            $table->string('city', 100)->nullable()->comment('City');
+            $table->char('state_code', 2)->nullable()->comment('GST state code');
+            $table->string('pincode', 10)->nullable()->comment('PIN code');
+            $table->unsignedBigInteger('country_id')->nullable()->index()->comment('countries.country_id');
+            $table->jsonb('meta')->nullable()->comment('Names read without joins: {"country_name": "India"}');
+            $table->boolean('is_default')->default(false)->comment('Default warehouse used when none is chosen');
+            $table->boolean('is_active')->default(true)->comment('false = warehouse switched off');
+            $table->dateTime('created_at')->nullable()->comment('When the row was created');
+            $table->dateTime('updated_at')->nullable()->comment('When the row was last changed');
+            $audit($table);
+            $table->index(['client_id', 'business_id', 'is_active']);
+            $table->foreign(['client_id', 'business_id'])->references(['client_id', 'business_id'])->on('businesses')->restrictOnDelete();
+            $table->foreign('country_id')->references('country_id')->on('countries')->restrictOnDelete();
+        });
+
+        Schema::create('subscriptions', function (Blueprint $table) use ($audit) {
+            $table->comment('Subscription periods of a business (trial, purchase, renewal); insert-only');
+            $table->id('subscription_id')->comment('Primary key');
+            $table->unsignedBigInteger('client_id')->comment('clients.client_id');
+            $table->unsignedBigInteger('business_id')->comment('businesses.business_id subscribed');
+            $table->unsignedBigInteger('plan_id')->index()->comment('plans.plan_id bought (or the trial plan)');
+            $table->enum('subscription_status', ['trial', 'active', 'expired', 'cancelled'])->comment('trial / active / expired / cancelled');
+            $table->dateTime('starts_at')->comment('Period start; a renewal starts at the previous ends_at, so no paid days are lost');
+            $table->dateTime('ends_at')->comment('Period end');
+            $table->jsonb('meta')->comment('Plan as bought, kept if the plan changes later: {"plan": {plan_name, duration_count, duration_unit, price, strike_price, max_users, max_warehouses, features}}');
+            $table->dateTime('created_at')->nullable()->comment('When the row was created');
+            $table->dateTime('updated_at')->nullable()->comment('When the row was last changed');
+            $audit($table);
+            $table->index(['client_id', 'business_id', 'ends_at']);
+            $table->foreign(['client_id', 'business_id'])->references(['client_id', 'business_id'])->on('businesses')->restrictOnDelete();
+            $table->foreign('plan_id')->references('plan_id')->on('plans')->restrictOnDelete();
         });
 
         // ── LEVEL 5 · Logs ─────────────────────────────────────────────────────
@@ -167,7 +334,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        foreach (['application_logs', 'notifications', 'personal_access_tokens', 'users', 'password_reset_tokens', 'admins', 'failed_jobs', 'jobs', 'cache_locks', 'cache'] as $table) {
+        foreach (['application_logs', 'notifications', 'subscriptions', 'warehouses', 'business_addresses', 'businesses', 'clients', 'personal_access_tokens', 'users', 'password_reset_tokens', 'plans', 'countries', 'currencies', 'admins', 'failed_jobs', 'jobs', 'cache_locks', 'cache'] as $table) {
             Schema::dropIfExists($table);
         }
     }

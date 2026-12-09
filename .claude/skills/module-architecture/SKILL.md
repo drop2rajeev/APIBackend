@@ -11,10 +11,10 @@ Full plan: `Document/01-Project-Plan.md`. Schema: `Document/02-Database-Architec
 | Layer | Class | Location |
 |---|---|---|
 | Route | entries in `routes/admin.php` / `routes/client.php` / `routes/webhooks.php` | included by `routes/api.php` |
-| Request | `{Module}Request` (one per module) | `app/Http/Requests/` |
+| Request | `{Module}Request` (one per module) | `app/Http/Requests/{Admin|Client|Employee}/`; root only when shared |
 | Filter request (lists only) | `{Module}FilterRequest` | `app/Http/Requests/Filters/` |
-| Controller | `{Module}Controller` | `app/Http/Controllers/API/V1/{Admin|Client}/` |
-| Service | `{Module}Service extends BaseService` | `app/Services/` |
+| Controller | `{Module}Controller` | `app/Http/Controllers/API/V1/{Admin|Client|Employee}/`; root only when shared (`AuthController`) |
+| Service | `{Module}Service extends BaseService` | `app/Services/{Admin|Client|Employee}/` when one portal uses it; `app/Services/` root when more than one does (`AuthService`, `PlanService`, `AuditLogService`), imported by each portal's controller / service |
 | Resource | `{Module}Resource` (+ `{Child}Resource`) | `app/Http/Resources/{Module}/` |
 
 **No repository layer:** the module's Service queries every table the module owns (through its Models; `$this->applyFilters($builder, [...])` from `BaseService` for WHERE lists, keys written in code, never from the request). A query reused across modules becomes a small static method or scope on its Model.
@@ -30,7 +30,7 @@ Full plan: `Document/01-Project-Plan.md`. Schema: `Document/02-Database-Architec
 ## Tenancy
 - Tenant tables carry `client_id`, `business_id`, `created_by`.
 - Tenant models use the `BelongsToTenant` trait: global scope from `TenantContext` + auto-fill of `client_id`, `business_id`, `created_by` on create. The scope fails closed: no tenant context → exception.
-- `ResolveTenant`: the client is the token's bound client (`personal_access_tokens.bound_client_id`; NULL = owner mode of the user's own client); `X-Business-Id` must be a business of that client the person works in, else 403. Owner (`clients.owner_user_id`) = all businesses of their client; partner / employee = rows in `business_users` (`role = partner | employee`). One user can be both.
+- `ResolveTenant`: the client is the token's bound client (`personal_access_tokens.bound_client_id`; NULL = owner mode of the user's own client); `X-Business-Id` must be a business of that client the person works in, else 403. Owner (`clients.user_id`) = all businesses of their client; partner / employee = rows in `business_users` (`role = partner | employee`). One user can be both.
 - Access: no fixed manager / staff roles and no role middleware. Check `can(area, level)` / `canSeeMoney()` from the access map (owner, partner, or `departments.permissions` + personal `business_users.permissions`), cached per user per client in `user:{id}:client:{client_id}:access`; any departments / business_users / business change bumps the client's version key, dropping it.
 - Queued jobs carry `client_id`, business ids and `canSeeMoney` and restore the tenant context themselves.
 - Every portal is an API (admin included); the Blade admin panel is a temporary consumer. Portals = route files: `routes/admin.php` (temporary Blade panel, session guard `admin`, `/admin/*`; admin APIs go under `/api/v1/admin`), `routes/client.php` (`/api/v1/client/*`), `routes/employee.php` (`/api/v1/employee/*`), shared login in `routes/api.php` (`/api/v1/auth/*`). Client + employee groups carry `auth:api` + `verified`.

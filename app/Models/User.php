@@ -22,6 +22,9 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory;
 
+    /** The Automated System account, inserted first by ApplicationDataSeeder::defaultAdminAndUser() as row 1; every created_by / updated_by defaults to it. */
+    public const AUTOMATED_SYSTEM_ID = 1;
+
     protected $primaryKey = 'user_id';
 
     protected $guarded = ['user_id'];

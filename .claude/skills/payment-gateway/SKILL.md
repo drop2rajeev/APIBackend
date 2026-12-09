@@ -28,7 +28,7 @@ One class per gateway in `app/Services/Payment/Gateways/` (`RazorpayGateway`, `P
 
 ## Trial & expiry
 - Subscriptions are **per business**. `plans` is one simple table: each row = tier + `duration_months` + `price` (+ `strike_price`, `max_users`, `max_warehouses`, `features`), INR only. A payment buys a `plan_id` for a `business_id`, always in full (no part payments).
-- The client's **first business** gets the trial subscription (`subscription_status = trial`, `subscription_payment_id` NULL) for `SUBSCRIPTION.trial_days` on `SUBSCRIPTION.trial_plan_id`; `clients.trial_used = true`, so no second trial (and `clients.owner_user_id` is unique, so no second client account).
+- The client's **first business** gets the trial subscription (`subscription_status = trial`) for the days of the one `plans.is_trial` row (set by the super admin in Plans & prices; off = no trial), its limits and a plan snapshot in `subscriptions.meta`; `clients.trial_used = true`, so no second trial (and `clients.user_id` is unique, so no second client account).
 - `EnsureSubscriptionActive` reads Redis only; expired → employees refused for that business, owner read-only with the renew page.
 - Daily job: mark expired rows, send reminders at the days in `SUBSCRIPTION.reminder_days`.
 - Plan limits (`max_users`, `max_warehouses`, NULL = unlimited) are checked per business when adding an employee / warehouse.

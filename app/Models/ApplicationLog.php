@@ -28,6 +28,16 @@ class ApplicationLog extends Model
                 'email_verified' => 'Email verified',
             ],
         ],
+        'plans' => [
+            'label' => 'Plans & prices',
+            'actions' => [
+                'created' => 'Created',
+                'updated' => 'Updated',
+                'enabled' => 'Enabled',
+                'disabled' => 'Disabled',
+                'deleted' => 'Deleted',
+            ],
+        ],
     ];
 
     /** Keys never stored, at any depth, whatever a caller passes; matched on the snake_case lowercase key. */
@@ -78,7 +88,7 @@ class ApplicationLog extends Model
             'record_id' => $recordId,
             'changed_values' => $values === [] ? null : self::withoutSecrets($values),
             'ip_address' => request()->ip(),
-            'created_by' => $admin?->admin_id,
+            'created_by' => $admin?->admin_id ?? Admin::AUTOMATED_SYSTEM_ID,
         ]);
     }
 

@@ -18,6 +18,9 @@ class Admin extends Authenticatable
 {
     use HasApiTokens;
 
+    /** The Automated System account, inserted first by ApplicationDataSeeder::defaultAdminAndUser() as row 1; every created_by / updated_by defaults to it. */
+    public const AUTOMATED_SYSTEM_ID = 1;
+
     protected $primaryKey = 'admin_id';
 
     protected $guarded = ['admin_id'];

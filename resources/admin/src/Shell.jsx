@@ -6,6 +6,7 @@ import { Alert, Icon, Modal, ThemeToggle } from './components.jsx';
 // Only pages that exist; a new page adds its link here.
 const NAV = [
     ['', [['/', 'Home', 'home']]],
+    ['Customers', [['/plans', 'Plans & prices', 'tag']]],
     ['Security', [['/audit-log', 'Audit log', 'activity']]],
 ];
 

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\API\V1;
+namespace App\Http\Controllers\API\V1\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\AuditLogRequest;
+use App\Http\Requests\Admin\AuditLogRequest;
 use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Throwable;

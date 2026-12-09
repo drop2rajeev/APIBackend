@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\Admin;
 
 use App\Models\ApplicationLog;
 use Illuminate\Foundation\Http\FormRequest;
@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 /**
  * @author  Rajeev Gupta
  *
- * @purpose Filters of Admin → Audit log; areas and actions only from ApplicationLog::ADMIN_MODULES.
+ * @purpose Admin panel → Audit log filters; areas and actions only from ApplicationLog::ADMIN_MODULES.
  */
 final class AuditLogRequest extends FormRequest
 {
