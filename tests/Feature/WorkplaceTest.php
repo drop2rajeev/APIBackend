@@ -344,6 +344,59 @@ final class WorkplaceTest extends TestCase
         $this->assertSame(4, $withOne);
     }
 
+    public function test_products_edit_manages_categories_and_products_view_only_reads_them(): void
+    {
+        $token = $this->ownerToken();
+        $url = "/api/v1/client/businesses/{$this->businessId}/categories";
+
+        $this->asToken($token)->postJson($url, ['name' => '  Surgical   items '])
+            ->assertCreated()
+            ->assertJsonPath('data.0.name', 'Surgical items');
+        $this->asToken($token)->postJson($url, ['name' => 'Medicines'])->assertCreated()->assertJsonCount(2, 'data');
+        $this->asToken($token)->postJson($url, ['name' => 'medicines'])->assertUnprocessable()->assertJsonValidationErrors('name');
+
+        $categoryId = $this->asToken($token)->getJson($url)->assertOk()->json('data.0.category_id');
+        $this->asToken($token)->patchJson("{$url}/{$categoryId}", ['name' => 'Medicines & OTC'])
+            ->assertOk()
+            ->assertJsonPath('data.0.name', 'Medicines & OTC');
+
+        // Sales counter holds Products = view: reads the list, changes nothing.
+        $nehaToken = $this->signIn($this->neha)['access_token'];
+        $this->asToken($nehaToken)->getJson($url)->assertOk()->assertJsonCount(2, 'data');
+        $this->asToken($nehaToken)->postJson($url, ['name' => 'Tea'])->assertForbidden();
+        $this->asToken($nehaToken)->deleteJson("{$url}/{$categoryId}")->assertForbidden();
+
+        // A category of another business answers 404, like a missing one.
+        $otherBusinessId = $this->createBusiness($token, 'Sharma Electricals');
+        $this->asToken($token)->deleteJson("/api/v1/client/businesses/{$otherBusinessId}/categories/{$categoryId}")->assertNotFound();
+
+        $this->asToken($token)->deleteJson("{$url}/{$categoryId}")->assertOk()->assertJsonCount(1, 'data');
+    }
+
+    public function test_the_category_list_costs_the_same_queries_whatever_its_length(): void
+    {
+        $token = $this->ownerToken();
+        $url = "/api/v1/client/businesses/{$this->businessId}/categories";
+        $countQueries = function () use ($token, $url): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->asToken($token)->getJson($url)->assertOk();
+            $count = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return $count;
+        };
+
+        $this->asToken($token)->postJson($url, ['name' => 'Medicines'])->assertCreated();
+        $withOne = $countQueries();
+        $this->asToken($token)->postJson($url, ['name' => 'Surgical'])->assertCreated();
+        $this->asToken($token)->postJson($url, ['name' => 'Tea'])->assertCreated();
+
+        // Token + user, then the categories.
+        $this->assertSame($withOne, $countQueries());
+        $this->assertSame(3, $withOne);
+    }
+
     private function updateNeha(array $personal): void
     {
         $employeeId = Employee::query()->where('user_id', $this->neha->user_id)->value('employee_id');

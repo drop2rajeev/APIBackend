@@ -5,10 +5,12 @@ import { authApi } from '../api.js';
 import AppAlert from '../components/AppAlert.vue';
 import AppIcon from '../components/AppIcon.vue';
 import HistoryList from '../components/HistoryList.vue';
+import IntegrationsPanel from '../components/IntegrationsPanel.vue';
 
 const TABS = [
     ['profile', 'Profile'],
     ['company', 'Company'],
+    ['integrations', 'Integrations'],
 ];
 
 const MONTHS = Array.from({ length: 12 }, (_, index) => {
@@ -232,5 +234,10 @@ function saveCompany() {
         <div v-if="settings.company && canSeeHistory" class="mt" style="max-width: 760px">
             <HistoryList path="/v1/client/settings/company/history" />
         </div>
+    </template>
+
+    <template v-else-if="settings && tab === 'integrations'">
+        <IntegrationsPanel v-if="canChangeCompany" />
+        <div v-else class="alert info"><AppIcon name="lock" /><div class="grow">Only the account owner connects payment and message accounts.</div></div>
     </template>
 </template>

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Traits;
 
 use App\Handlers\NotifyHandler;
+use App\Handlers\PaymentGatewayHandler;
 use App\Handlers\PermissionHandler;
+use App\Handlers\TemplateHandler;
 use App\Models\Admin;
 use App\Models\User;
 
@@ -28,5 +30,13 @@ trait UsesHandlers
 
     public NotifyHandler $notifyHandler {
         get => app(NotifyHandler::class);
+    }
+
+    public TemplateHandler $templateHandler {
+        get => app(TemplateHandler::class);
+    }
+
+    public PaymentGatewayHandler $paymentGatewayHandler {
+        get => app(PaymentGatewayHandler::class);
     }
 }

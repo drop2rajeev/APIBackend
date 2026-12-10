@@ -26,6 +26,7 @@ class AppServiceProvider extends ServiceProvider
         'auth-social' => 20,
         'auth-page' => 60,
         'auth-verify' => 6,
+        'webhooks' => 120,
     ];
 
     /** Refreshes a minute per sign-in, so devices sharing one network never block each other. */

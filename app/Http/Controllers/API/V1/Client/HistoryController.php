@@ -13,7 +13,7 @@ use Throwable;
 /**
  * @author  Rajeev Gupta
  *
- * @purpose Client portal → the History tab of each module (routes/client.php, workplace:partner): business, staff, departments, company settings.
+ * @purpose Client portal → the History tab of each module (routes/client.php, workplace:partner): business, staff, departments, company settings, products, customers / vendors, purchases.
  */
 final class HistoryController extends Controller
 {
@@ -27,6 +27,31 @@ final class HistoryController extends Controller
     public function staff(HistoryRequest $request, int $business): JsonResponse
     {
         return $this->history($request, 'staff', ['business_id' => $business]);
+    }
+
+    public function product(HistoryRequest $request, int $business, int $product): JsonResponse
+    {
+        return $this->history($request, 'products', ['business_id' => $business, 'product_id' => $product]);
+    }
+
+    public function party(HistoryRequest $request, int $business, int $party): JsonResponse
+    {
+        return $this->history($request, 'parties', ['business_id' => $business, 'party_id' => $party]);
+    }
+
+    public function purchase(HistoryRequest $request, int $business, int $purchase): JsonResponse
+    {
+        return $this->history($request, 'purchases', ['business_id' => $business, 'purchase_id' => $purchase]);
+    }
+
+    public function order(HistoryRequest $request, int $business, int $order): JsonResponse
+    {
+        return $this->history($request, 'orders', ['business_id' => $business, 'order_id' => $order]);
+    }
+
+    public function expense(HistoryRequest $request, int $business, int $expense): JsonResponse
+    {
+        return $this->history($request, 'expenses', ['business_id' => $business, 'expense_id' => $expense]);
     }
 
     public function departments(HistoryRequest $request): JsonResponse

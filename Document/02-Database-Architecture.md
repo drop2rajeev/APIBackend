@@ -1,6 +1,6 @@
 # APIBackend — Database Architecture (MySQL 8 or PostgreSQL)
 
-> Updated: 2026-12-09 (24 tables built: framework, `admins`, `currencies`, `countries`, `plans`, `password_reset_tokens`, `users`, `personal_access_tokens`, `clients`, `departments`, `businesses`, `business_addresses`, `warehouses`, `employees`, `subscriptions`, `notifications`, `z_application_logs`, `z_client_logs`, `z_business_logs`, `z_department_logs`, `z_employee_logs`; default data from `ApplicationDataSeeder`; every other table is planned in section 4b).
+> Updated: 2026-12-10 (48 tables built: framework, `admins`, `currencies`, `countries`, `plans`, `password_reset_tokens`, `users`, `personal_access_tokens`, `clients`, `departments`, `businesses`, `business_addresses`, `warehouses`, `employees`, `subscriptions`, `categories`, `products`, `stocks`, `product_batches`, `stock_movements`, `parties`, `party_addresses`, `purchases`, `purchase_items`, `templates`, `orders`, `order_items`, `invoices`, `credit_notes`, `payments`, `commissions`, `expenses`, `client_integrations`, `payment_links`, `notifications`, `z_application_logs`, `z_client_logs`, `z_business_logs`, `z_department_logs`, `z_employee_logs`, `z_product_logs`, `z_party_logs`, `z_purchase_logs`, `z_order_logs`; default data from `ApplicationDataSeeder`; every other table is planned in section 4b).
 > Section 4 is **generated from the live schema** (every column has a DB comment) — regenerate it after any schema change. Section 4b holds the planned tables.
 
 ---
@@ -60,8 +60,10 @@ Built now (10 tables):
 BASE     cache · cache_locks · jobs · failed_jobs
 LEVEL 0  admins · password_reset_tokens (resets of users and admins; admin rows keyed admin: + email)
 LEVEL 1  users · personal_access_tokens (Sanctum sign-ins of users and admins: access + refresh pair sharing name, device, push token)
+LEVEL 3  categories ─► products ─► stocks (per warehouse) · product_batches · stock_movements (ledger, never edited)
+LEVEL 4  parties (customers, vendors, referrers) ─► party_addresses · purchases ─► purchase_items · orders ─► order_items (returns = orders) ─► invoices · credit_notes · payments (insert-only, reversals) · commissions · expenses · payment_links
 LEVEL 5  notifications (─► users, admins) · z_application_logs (─► admins; super-admin writes + sign-ins)
-         z_client_logs · z_business_logs · z_department_logs · z_employee_logs (one per client module, read by its History tab)
+         z_client_logs · z_business_logs · z_department_logs · z_employee_logs · z_product_logs · z_party_logs · z_purchase_logs · z_order_logs (one per client module, read by its History tab)
 ```
 
 Planned (section 4b), joining the built tables above:
@@ -329,9 +331,34 @@ Access sets of a client: which areas a person works in and at what level; Manage
 
 Keys: unique (client_id, name) — includes deleted rows: adding a deleted name again restores that row; unique (client_id, department_id) — target of employees' tenant FK
 
+#### 14. `templates`
+Document, email, SMS and push templates; client_id NULL = platform default set by the super admin
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `template_id` | bigint |  |  | Primary key |
+| `client_id` | bigint | yes | clients.client_id | clients.client_id owning a customised copy; NULL = platform template |
+| `parent_template_id` | bigint | yes | templates.template_id | templates.template_id of the platform template this copy started from |
+| `template_type` | enum: tax_invoice,commercial_invoice,credit_note,email,sms,push |  |  | What it renders |
+| `event_key` | varchar(50) |  |  | Event it serves (order_confirmed, payment_link, otp ...); "document" for invoice / credit-note designs |
+| `name` | varchar(100) |  |  | Name shown in pickers, e.g. Classic GST invoice |
+| `subject` | varchar(200) | yes |  | Email subject / push title; placeholders allowed |
+| `body` | mediumtext |  |  | HTML (documents, email) or plain text (SMS, push) with {{placeholders}} |
+| `dlt_template_id` | varchar(30) | yes |  | India DLT template id an SMS text is registered under |
+| `is_default` | tinyint(1) (default 0) |  |  | Platform template used when a client has no choice / copy of this type + event |
+| `is_active` | tinyint(1) (default 1) |  |  | false = hidden from pickers, never used |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+
+Keys: index (template_type, event_key, client_id)
+
+Built: platform defaults seeded from `resources/templates/*.html` (`tax_invoice`, `credit_note`, event `document`); `TemplateHandler::resolve()` picks the client's active copy, else the platform default, and `render()` fills `{{name}}`, `{{#list}}…{{/list}}`, `{{^name}}…{{/name}}` with every value HTML-escaped (never Blade). Not built yet: the super-admin editor with preview, client copies, email / SMS / push templates. FK → clients, templates (restrict).
+
 ### Level 2 · Business
 
-#### 14. `businesses`
+#### 15. `businesses`
 A client's shops; each business has its own subscription
 
 | Column | Type | Null | Points to | Purpose |
@@ -357,7 +384,7 @@ A client's shops; each business has its own subscription
 
 Keys: unique (business_code) · unique (client_id, business_id) · FK client_id → clients (restrict) · FK user_id → users (restrict)
 
-#### 15. `business_addresses`
+#### 16. `business_addresses`
 Billing and delivery address of a business, one row per business; delivery_* stay NULL while is_delivery_same_as_billing
 
 | Column | Type | Null | Points to | Purpose |
@@ -390,7 +417,31 @@ Billing and delivery address of a business, one row per business; delivery_* sta
 
 Keys: unique (client_id, business_id) · FK (client_id, business_id) → businesses (restrict) · FK billing_country_id → countries (restrict) · FK delivery_country_id → countries (restrict)
 
-#### 16. `warehouses`
+#### 17. `client_integrations`
+A client's own SMS / email / push / payment-gateway account; secrets encrypted, never logged or returned
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `client_integration_id` | bigint |  |  | Primary key |
+| `client_id` | bigint |  | clients.client_id | clients.client_id |
+| `business_id` | bigint | yes | businesses.business_id | businesses.business_id when only one business uses it (e.g. its own bank account); NULL = all businesses |
+| `channel` | enum: sms,email,push,payment |  |  | What it is used for |
+| `provider` | varchar(30) |  |  | msg91, twilio, gupshup, smtp, ses, fcm, razorpay, phonepe |
+| `credentials` | text |  |  | Encrypted JSON (Laravel encrypted cast) of keys / secrets; masked in every response |
+| `settings` | json | yes |  | Non-secret options: sender id, from name / address, mode sandbox / live |
+| `is_active` | tinyint(1) (default 0) |  |  | true = used instead of the platform default for this channel |
+| `last_tested_at` | datetime | yes |  | When "Send test" last ran |
+| `last_test_error` | varchar(255) | yes |  | NULL = last test passed |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+
+Keys: index (client_id, channel, is_active) · FKs → clients, businesses (restrict)
+
+Built: payment channel, provider razorpay only (`ClientIntegration::PROVIDERS`). Owner only (Settings → Integrations). `credentials` = `encrypted:array` cast (APP_KEY): key_id, key_secret, webhook_secret; every answer gives them masked (`rzp_…1234`), a blank field keeps the saved value. Save = test call to Razorpay (`last_tested_at`, `last_test_error`); switching on needs a passing test, one active per channel; `settings.mode` = live / test from the key id. Logged in `z_client_logs` (masked key id only). The webhook URL `/webhooks/razorpay/{client_integration_id}` is shown to paste into Razorpay. Not yet: SMS / email / push providers.
+
+#### 18. `warehouses`
 Stock locations (shop counter, godowns) of a business; "Main" is created with every business
 
 | Column | Type | Null | Points to | Purpose |
@@ -416,7 +467,7 @@ Stock locations (shop counter, godowns) of a business; "Main" is created with ev
 
 Keys: index (client_id, business_id, is_active) · FK (client_id, business_id) → businesses (restrict) · FK country_id → countries (restrict)
 
-#### 17. `employees`
+#### 19. `employees`
 People who work in a business; one user can work in many businesses, with access in each
 
 | Column | Type | Null | Points to | Purpose |
@@ -439,7 +490,7 @@ People who work in a business; one user can work in many businesses, with access
 
 Keys: unique (business_id, email), unique (business_id, user_id) — both include deleted rows: inviting a removed email again restores that row; index email; index (client_id, business_id, status); index user_id; FK (client_id, business_id) → businesses, (client_id, department_id) → departments
 
-#### 18. `subscriptions`
+#### 20. `subscriptions`
 Subscription periods of a business (trial, purchase, renewal); insert-only
 
 | Column | Type | Null | Points to | Purpose |
@@ -458,9 +509,497 @@ Subscription periods of a business (trial, purchase, renewal); insert-only
 | `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
 
 Keys: index (client_id, business_id, ends_at) · FK (client_id, business_id) → businesses (restrict) · FK plan_id → plans (restrict)
+
+### Level 3 · Catalogue & stock
+
+#### 21. `categories`
+Product categories of a business
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `category_id` | bigint |  |  | Primary key |
+| `client_id` | bigint |  | clients.client_id | clients.client_id |
+| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
+| `name` | varchar(100) |  |  | Category name, unique within the business |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+
+Keys: unique (business_id, name) · FK (client_id, business_id) → businesses (restrict)
+
+Hard-deleted (master list, no history); once `products` is built, a category still holding products cannot be deleted ("Move its products first").
+
+#### 22. `products`
+Product catalogue of a business
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `product_id` | bigint |  |  | Primary key |
+| `client_id` | bigint |  | clients.client_id | clients.client_id |
+| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
+| `category_id` | bigint | yes | categories.category_id | categories.category_id; NULL = uncategorised (a deleted product lets go of it) |
+| `name` | varchar(150) |  |  | Product name |
+| `sku` | varchar(50) | yes |  | The business's own product code, unique within the business; cleared on delete so it can be reused |
+| `barcode` | varchar(50) | yes |  | Barcode scanned at billing / receiving: the maker's EAN / UPC, or one generated here (EAN-13 starting 2, from product_id); cleared on delete so it can be reused |
+| `hsn_code` | varchar(10) | yes |  | GST HSN code printed on invoices |
+| `unit` | varchar(10) |  |  | Unit of measure: pcs, kg, ltr, strip, box ... |
+| `cost_price` | decimal(12,2) (default 0.00) |  |  | Real cost: weighted average of the cost of stock received (opening stock, purchase receipts) |
+| `sale_price` | decimal(12,2) (default 0.00) |  |  | Selling price |
+| `mrp` | decimal(12,2) | yes |  | Maximum retail price |
+| `tax_rate` | decimal(5,2) (default 0.00) |  |  | GST percent (0, 0.25, 3, 5, 12, 18, 28, 40) |
+| `total_stock_quantity` | decimal(12,3) (default 0.000) |  |  | Stock across all warehouses (sum of stocks.quantity), kept in sync in the same transaction |
+| `track_batch` | tinyint(1) (default 0) |  |  | true = batch number and expiry tracked (medicines) |
+| `is_active` | tinyint(1) (default 1) |  |  | false = hidden from billing |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+| `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
+
+Keys: index (business_id, name) · unique (business_id, barcode) · unique (business_id, sku) · FK (client_id, business_id) → businesses · FK category_id → categories (restrict)
+
+Prices include GST; margin = (price without GST − cost) ÷ price without GST. `cost_price` and `total_stock_quantity` change only through `StockService::addMovement()`, under a lock on the product row. Deleting needs no stock left.
+
+#### 23. `stocks`
+Stock of each product in each warehouse; one row per warehouse x product, created when the product is registered
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `stock_id` | bigint |  |  | Primary key |
+| `client_id` | bigint |  | clients.client_id | clients.client_id |
+| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
+| `warehouse_id` | bigint |  | warehouses.warehouse_id | warehouses.warehouse_id |
+| `product_id` | bigint |  | products.product_id | products.product_id |
+| `quantity` | decimal(12,3) (default 0.000) |  |  | Quantity on hand in this warehouse |
+| `low_stock_quantity` | decimal(12,3) (default 0.000) |  |  | Warning level for this warehouse |
+| `is_low_stock` | tinyint(1) | yes |  | Calculated by the database: quantity <= low_stock_quantity |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+
+Keys: index (business_id, is_low_stock) · unique (warehouse_id, product_id) · FKs → businesses, warehouses, products (restrict)
+
+`is_low_stock` is a stored generated column (`quantity <= low_stock_quantity`), so the low-stock list is one indexed read.
+
+#### 24. `product_batches`
+Batches with expiry and exact cost, for products with track_batch = true; one batch can be split across warehouses
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `product_batch_id` | bigint |  |  | Primary key |
+| `client_id` | bigint |  | clients.client_id | clients.client_id |
+| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
+| `warehouse_id` | bigint |  | warehouses.warehouse_id | warehouses.warehouse_id holding this part of the batch |
+| `product_id` | bigint |  | products.product_id | products.product_id |
+| `batch_number` | varchar(50) |  |  | Batch number printed on the pack |
+| `expiry_date` | date | yes |  | Expiry date, for the expiring-soon warning |
+| `quantity` | decimal(12,3) (default 0.000) |  |  | Quantity of this batch in this warehouse |
+| `unit_cost` | decimal(12,2) (default 0.00) |  |  | Exact landed cost of one unit of this batch |
+| `mrp` | decimal(12,2) | yes |  | MRP of this batch (can differ between batches) |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+
+Keys: index (business_id, expiry_date) · unique (product_id, warehouse_id, batch_number) · FKs → businesses, warehouses, products (restrict)
+
+Stock coming into an existing batch averages its `unit_cost`; a movement out names the batch and is costed at it.
+
+#### 25. `stock_movements`
+Ledger of every stock in / out per warehouse; rows are never edited
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `stock_movement_id` | bigint |  |  | Primary key |
+| `client_id` | bigint |  | clients.client_id | clients.client_id |
+| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
+| `warehouse_id` | bigint |  | warehouses.warehouse_id | warehouses.warehouse_id where stock moved |
+| `product_id` | bigint |  | products.product_id | products.product_id |
+| `product_batch_id` | bigint | yes | product_batches.product_batch_id | product_batches.product_batch_id, for batch-tracked products |
+| `movement_type` | enum: opening,purchase,sale,purchase_return,sale_return,adjustment,transfer_out,transfer_in |  |  | Why stock moved; a warehouse-to-warehouse move is a transfer_out + transfer_in pair |
+| `quantity` | decimal(12,3) |  |  | Signed quantity: + in, - out |
+| `balance_quantity` | decimal(12,3) |  |  | Stock in this warehouse after this movement |
+| `unit_cost` | decimal(12,2) |  |  | Cost of one unit in this movement, for stock valuation |
+| `reference_type` | varchar(20) | yes |  | Document that caused it: order, purchase, stock_movement (transfer pair) |
+| `reference_id` | bigint | yes |  | ID of that document |
+| `remarks` | varchar(255) | yes |  | Reason, e.g. damaged in transit |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+
+Keys: index (business_id, product_id, created_at) · index (business_id, created_at) · FKs → businesses, warehouses, products, product_batches (restrict)
+
+Opening stock is entered once per product and warehouse; an adjustment needs Stock = Approve and saves its reason at the start of `remarks` ("Damaged: box torn").
+
+### Level 4 · Trade
+
+#### 26. `parties`
+Customers, suppliers and referrers of a business in one table; one party can hold several roles
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `party_id` | bigint |  |  | Primary key |
+| `client_id` | bigint |  | clients.client_id | clients.client_id |
+| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
+| `is_customer` | tinyint(1) (default 0) |  |  | true = buys from the business |
+| `is_supplier` | tinyint(1) (default 0) |  |  | true = sells to the business |
+| `is_referrer` | tinyint(1) (default 0) |  |  | true = refers customers or receives commission on orders (electrician, doctor, agent) |
+| `name` | varchar(150) |  |  | Party name |
+| `phone` | varchar(20) | yes |  | Phone, unique within the business; cleared on delete so it can be reused |
+| `email` | varchar(150) | yes |  | Email, always lowercase |
+| `gstin` | varchar(15) | yes |  | GST number of the party |
+| `balance_amount` | decimal(12,2) (default 0.00) |  |  | Running dues (khata): + party owes the business, - business owes the party |
+| `referred_by_party_id` | bigint | yes | parties.party_id | parties.party_id who referred this customer; recorded only (like users.referrer_user_id), earns nothing automatically |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+| `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
+
+Keys: index (business_id, name) · unique (business_id, phone) · FK (client_id, business_id) → businesses · FK referred_by_party_id → parties (restrict)
+
+Two pages over one table: Customers (is_customer or is_referrer, area `customers`) and Vendors (is_supplier, area `vendors`); a party on both shows on both. A vendor's balance is money data; a customer's dues are shown to everyone with the area. Deleting needs Approve and a zero balance.
+
+#### 27. `party_addresses`
+Billing / delivery addresses of a customer or supplier; one default per party
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `party_address_id` | bigint |  |  | Primary key |
+| `client_id` | bigint |  | clients.client_id | clients.client_id |
+| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
+| `party_id` | bigint |  | parties.party_id | parties.party_id |
+| `label` | varchar(30) | yes |  | Home, Office, Clinic ... |
+| `contact_phone` | varchar(20) | yes |  | Phone for delivery at this address, when not the party phone |
+| `address_line1` | varchar(191) |  |  | Building, street |
+| `address_line2` | varchar(191) | yes |  | Area, landmark |
+| `city` | varchar(100) |  |  | City |
+| `state_code` | char(2) | yes |  | GST state code: decides CGST+SGST or IGST |
+| `pincode` | varchar(10) | yes |  | PIN code |
+| `country_code` | char(2) (default IN) |  |  | ISO country code; non-IN = export |
+| `is_billing` | tinyint(1) (default 1) |  |  | Can be used as billing address |
+| `is_delivery` | tinyint(1) (default 1) |  |  | Can be used as delivery address |
+| `is_default` | tinyint(1) (default 0) |  |  | Preselected on a new order; one per party (enforced in PartyService) |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+
+Keys: index (party_id, is_default) · FK (client_id, business_id) → businesses · FK party_id → parties (restrict)
+
+A party's first address is always the default; choosing another default clears the old one in the same transaction, and deleting the default hands it to the oldest address left. No country picker yet: `country_code` stays IN.
+
+#### 28. `purchases`
+Purchases from suppliers (procurement) and purchase returns
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `purchase_id` | bigint |  |  | Primary key |
+| `client_id` | bigint |  | clients.client_id | clients.client_id |
+| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
+| `supplier_party_id` | bigint |  | parties.party_id | parties.party_id of the supplier |
+| `warehouse_id` | bigint |  | warehouses.warehouse_id | warehouses.warehouse_id receiving the goods |
+| `purchase_type` | enum: purchase,return (default purchase) |  |  | purchase or a return to the supplier |
+| `parent_purchase_id` | bigint | yes | purchases.purchase_id | purchases.purchase_id this return belongs to |
+| `purchase_no` | varchar(30) | yes |  | Purchase number, per business per financial year; given on receive, so a cancelled draft never uses one up |
+| `supplier_invoice_no` | varchar(50) | yes |  | The supplier's own bill number |
+| `purchase_date` | date |  |  | Purchase date |
+| `status` | enum: draft,ordered,received,cancelled (default draft) |  |  | draft -> ordered -> received (stock comes in) / cancelled |
+| `return_status` | enum: requested,sent,refunded,rejected | yes |  | Returns only: requested -> sent (stock out) -> refunded (money or vendor credit back) / rejected |
+| `refund_method` | enum: cash,bank,vendor_credit | yes |  | Returns only: how the supplier pays back; vendor_credit = lowers what the business owes (parties.balance_amount) |
+| `party_info` | json | yes |  | Supplier details frozen when received (name, phone, gstin, address) |
+| `business_info` | json | yes |  | Own business details frozen when received (name, gstin, address) |
+| `subtotal` | decimal(12,2) (default 0.00) |  |  | Sum of line totals before discount and tax |
+| `discount_amount` | decimal(12,2) (default 0.00) |  |  | Discount on the whole purchase; spread into each line's landed cost |
+| `other_charges_amount` | decimal(12,2) (default 0.00) |  |  | Freight, loading etc.; spread into each line's landed cost |
+| `tax_total` | decimal(12,2) (default 0.00) |  |  | Total GST |
+| `grand_total` | decimal(12,2) (default 0.00) |  |  | Amount payable to the supplier |
+| `paid_amount` | decimal(12,2) (default 0.00) |  |  | Paid so far (sum of payments) |
+| `payment_status` | enum: unpaid,partial,paid (default unpaid) |  |  | unpaid / partial / paid |
+| `remarks` | varchar(255) | yes |  | Free-text remarks |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+| `financial_year` | smallint unsigned | yes |  | Start year of the client financial year the number belongs to (2026 = 2026-27); fixed at numbering, never recomputed |
+| `sequence_no` | int unsigned | yes |  | Numeric part of the document number inside that financial year; next = max + 1 |
+
+Keys: index (business_id, purchase_date) · index (business_id, supplier_party_id) · index (business_id, status) · unique (business_id, financial_year, sequence_no) · unique (business_id, purchase_no) · FKs → businesses, parties, warehouses, purchases (restrict)
+
+Built flow: draft (anyone with Purchases = Edit; rates and charges only read from people with money access, kept from the draft otherwise) → received (money access needed: number `PUR/2026-27/0001` from `NumbersDocuments`, party / business snapshots, every line into stock through `StockService::addMovement()` at landed cost, `parties.balance_amount` lowered by `grand_total`) or cancelled (drafts only). Another date than today needs Approve on Purchases. Not built yet: `ordered`, returns, payments (`paid_amount` stays 0).
+
+#### 29. `purchase_items`
+Lines of a purchase
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `purchase_item_id` | bigint |  |  | Primary key |
+| `purchase_id` | bigint |  | purchases.purchase_id | purchases.purchase_id |
+| `product_id` | bigint |  | products.product_id | products.product_id |
+| `batch_number` | varchar(50) | yes |  | Batch number, for batch-tracked products |
+| `expiry_date` | date | yes |  | Batch expiry date |
+| `quantity` | decimal(12,3) |  |  | Quantity bought |
+| `unit_price` | decimal(12,2) |  |  | Price per unit from the supplier, before GST |
+| `tax_rate` | decimal(5,2) (default 0.00) |  |  | GST percent |
+| `tax_amount` | decimal(12,2) (default 0.00) |  |  | GST on this line |
+| `line_total` | decimal(12,2) |  |  | quantity x unit_price |
+| `landed_cost` | decimal(12,2) (default 0.00) |  |  | Real cost of one unit incl. its share of other charges less discount; feeds products.cost_price |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+
+Keys: index (purchase_id) · FKs → purchases, products (restrict)
+
+Landed unit cost = (line total + (other charges − discount) × line total ÷ subtotal) ÷ quantity, fixed on receive; GST is not part of the cost (input credit).
+
+#### 30. `orders`
+Sales (and quotations as draft) and sale returns; payment can be taken later, in full or in parts
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `order_id` | bigint |  |  | Primary key |
+| `client_id` | bigint |  | clients.client_id | clients.client_id |
+| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
+| `customer_party_id` | bigint | yes | parties.party_id | parties.party_id of the customer; NULL = walk-in |
+| `warehouse_id` | bigint |  | warehouses.warehouse_id | warehouses.warehouse_id the goods leave from |
+| `order_type` | enum: sale,return (default sale) |  |  | sale or a return from the customer |
+| `parent_order_id` | bigint | yes | orders.order_id | Return: the sale it returns; exchange sale: the return whose value it uses |
+| `order_no` | varchar(30) | yes |  | Order number, per business per financial year; given on confirm, so a held / abandoned draft never uses one up |
+| `hold_label` | varchar(30) | yes |  | Held bill: short tag to find it again (Token 7, Blue shirt) when there is no customer yet |
+| `order_date` | date |  |  | Order date |
+| `status` | enum: draft,confirmed,cancelled (default draft) |  |  | draft (held bill at the counter, or a quotation; stock not reserved) -> confirmed (stock goes out) / cancelled |
+| `return_status` | enum: requested,approved,received,refunded,rejected | yes |  | Returns only: requested -> approved -> received (stock back) -> refunded (cash / bank / credit note / exchange done) / rejected |
+| `refund_method` | enum: cash,bank,credit_note,account,exchange | yes |  | Returns only: cash / bank = money-out payments, credit_note = credit_notes row, account = kept on the customer balance (lowers what they owe), exchange = value used on a new sale (parent_order_id) |
+| `return_reason` | varchar(100) | yes |  | Returns only: damaged, wrong item, not needed, expired ... |
+| `payment_status` | enum: unpaid,partial,paid (default unpaid) |  |  | unpaid / partial / paid; paid makes the commission payable |
+| `party_info` | json | yes |  | Customer details frozen at confirm (name, phone, gstin, billing + delivery address); NULL = walk-in. A held bill with delivery keeps only `delivery_address_id` here until confirm |
+| `business_info` | json | yes |  | Own business details frozen at confirm; invoices print from these, never from live rows |
+| `delivery_method` | enum: pickup,delivery (default pickup) |  |  | pickup = customer takes it (no charge); delivery = the business delivers to the delivery address in party_info |
+| `subtotal` | decimal(12,2) (default 0.00) |  |  | Sum of line quantity x unit price before discounts, without GST |
+| `discount_amount` | decimal(12,2) (default 0.00) |  |  | All discounts of the order (line + bill), without GST; the bill discount is spread over the lines |
+| `shipping_charge` | decimal(12,2) (default 0.00) |  |  | Delivery charge before GST; 0 for pickup; prefilled from businesses.settings.delivery, editable per order; GST on it at the main item rate is in tax_total |
+| `tax_total` | decimal(12,2) (default 0.00) |  |  | Total GST |
+| `round_off_amount` | decimal(12,2) (default 0.00) |  |  | Rounding to the nearest rupee |
+| `grand_total` | decimal(12,2) (default 0.00) |  |  | Amount payable: subtotal - discount_amount + shipping_charge + tax_total + round_off_amount |
+| `paid_amount` | decimal(12,2) (default 0.00) |  |  | Received so far (sum of payments) |
+| `cost_total` | decimal(12,2) (default 0.00) |  |  | Total cost of goods sold; margin = subtotal - discount_amount - cost_total |
+| `commission_total` | decimal(12,2) (default 0.00) |  |  | Commission set on this order (commissions.commission_amount); internal, never printed |
+| `remarks` | varchar(255) | yes |  | Free-text remarks |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+| `financial_year` | smallint unsigned | yes |  | Start year of the client financial year the number belongs to (2026 = 2026-27); fixed at numbering, never recomputed |
+| `sequence_no` | int unsigned | yes |  | Numeric part of the document number inside that financial year; next = max + 1 |
+| `idempotency_key` | varchar(36) | yes |  | UUID sent by the app per bill; a retried confirm (network drop, offline sync) finds the first order instead of creating a second |
+
+Keys: index (business_id, created_by) · index (business_id, customer_party_id) · index (business_id, order_date) · index (business_id, status) · index (client_id, order_date) · unique (business_id, financial_year, sequence_no) · unique (business_id, idempotency_key) · unique (business_id, order_no) · FKs → businesses, parties, warehouses, orders (restrict)
+
+Built flow: counter prices include GST; each line's taxable value = what is paid for it × 100 ÷ (100 + rate), GST = the rest; GST on delivery at the rate of the biggest line; the bill is rounded to the rupee. Held bill = draft (Sales = Edit, no stock reserved, no number) → confirmed in the same request (`confirm: true`) or later by PUT: stock out through `StockService::addMovement()` (batch products: the chosen batch or the one expiring first), number `ORD/2026-27/0001`, snapshots, `parties.balance_amount` + grand_total, the money taken now as `payments` rows; a walk-in pays the whole bill. Cancel: a held bill needs Approve on Sales; a confirmed one Approve on Orders and no money taken (stock back at its sale cost, balance back, number stays used). Returns (built): an order row with `order_type` return and `parent_order_id`; lines copy the sold line (name, HSN, unit, batch, unit cost) with `parent_order_item_id`, priced pro rata from its net price; returned qty ≤ sold − earlier returns that are not rejected. requested (Orders = Edit) → approved / rejected (Approve on Orders) → received (`status` confirmed; restocked lines back through `addMovement('sale_return')` at the sale cost, written-off lines stay out; customer balance − value) → refunded: cash / bank = money-out payment on the return (never more than was paid on the sale less earlier refunds), credit_note = `credit_notes` row, account = stays on the balance; a walk-in only cash / bank. Returns have no number of their own (the credit note carries one); their timeline rows go on the sale's `z_order_logs`; a sale with returns cannot be cancelled. Delivery charge is not refunded. Not built yet: exchange in one step, commission, invoices, delivery default from business settings, a discount limit.
+
+#### 31. `order_items`
+Lines of an order
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `order_item_id` | bigint |  |  | Primary key |
+| `order_id` | bigint |  | orders.order_id | orders.order_id |
+| `product_id` | bigint |  | products.product_id | products.product_id |
+| `product_batch_id` | bigint | yes | product_batches.product_batch_id | product_batches.product_batch_id sold from |
+| `product_name` | varchar(150) |  |  | Product name frozen at sale |
+| `hsn_code` | varchar(10) | yes |  | HSN code frozen at sale |
+| `unit` | varchar(10) |  |  | Unit frozen at sale |
+| `quantity` | decimal(12,3) |  |  | Quantity sold |
+| `unit_price` | decimal(12,2) |  |  | Selling price per unit without GST (worked out from the GST-inclusive price) |
+| `discount_amount` | decimal(12,2) (default 0.00) |  |  | Discount on this line incl. its share of the bill discount, without GST |
+| `tax_rate` | decimal(5,2) (default 0.00) |  |  | GST percent |
+| `tax_amount` | decimal(12,2) (default 0.00) |  |  | GST on this line |
+| `line_total` | decimal(12,2) |  |  | quantity x unit_price - discount_amount (taxable value) |
+| `unit_cost` | decimal(12,2) (default 0.00) |  |  | Cost of one unit at the moment of sale (from the stock ledger row), for margin |
+| `parent_order_item_id` | bigint | yes | order_items.order_item_id | Return lines: the sold line returned; total returned qty never exceeds it, refund priced from its net price |
+| `is_restocked` | tinyint(1) (default 1) |  |  | Return lines: false = damaged / expired, written off instead of going back to stock |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+
+Keys: index (order_id) · FKs → orders, products, product_batches, order_items (restrict)
+
+#### 32. `invoices`
+Tax and commercial (export) invoices of an order; details come from the order snapshot
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `invoice_id` | bigint |  |  | Primary key |
+| `client_id` | bigint |  | clients.client_id | clients.client_id |
+| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
+| `order_id` | bigint |  | orders.order_id | orders.order_id invoiced |
+| `invoice_type` | enum: tax,commercial |  |  | tax (GST invoice) or commercial (export) |
+| `invoice_no` | varchar(30) |  |  | Invoice number, per business per type per financial year |
+| `invoice_date` | date |  |  | Invoice date |
+| `currency` | char(3) (default INR) |  |  | Invoice currency |
+| `exchange_rate` | decimal(12,6) | yes |  | INR per unit of a foreign currency (commercial invoices) |
+| `grand_total` | decimal(12,2) |  |  | Invoice amount |
+| `export_details` | json | yes |  | Export details as JSON: incoterms, ports, country of origin, weights |
+| `template_id` | bigint | yes | templates.template_id | templates.template_id it was rendered with |
+| `file_path` | varchar(255) | yes |  | Stored path of the generated PDF (never a URL) |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+| `status` | enum: issued,cancelled (default issued) |  |  | cancelled keeps its number (GST); a correction is a credit note, never an edit |
+| `financial_year` | smallint unsigned | yes |  | Start year of the client financial year the number belongs to (2026 = 2026-27); fixed at numbering, never recomputed |
+| `sequence_no` | int unsigned | yes |  | Numeric part of the document number inside that financial year; next = max + 1 |
+
+Keys: unique (business_id, invoice_type, financial_year, sequence_no) (named `invoices_business_type_year_sequence_unique`) · unique (business_id, invoice_type, invoice_no) · unique (order_id, invoice_type) · FKs → businesses, orders, templates (restrict)
+
+Built: the tax invoice is issued in the confirm transaction (`INV/2026-27/0001`, its own series), marked cancelled with its order (number kept). The page is rendered on request from the order snapshot through the template: CGST + SGST when the place of supply (delivery state, else billing state, else the business's) is the business's state, IGST otherwise; HSN summary; amount in Indian words; the copyright line (`config('app.copyright')`) is added outside the template. Returned as HTML inside JSON and printed by the browser (Save as PDF); `file_path` stays empty until stored PDFs are needed. Not built yet: commercial (export) invoices, e-invoice IRN / QR, sending by email / WhatsApp.
+
+#### 33. `credit_notes`
+Store credit of a customer (sales return or goodwill); used up as a payment on later orders
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `credit_note_id` | bigint |  |  | Primary key |
+| `client_id` | bigint |  | clients.client_id | clients.client_id |
+| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
+| `party_id` | bigint |  | parties.party_id | parties.party_id of the customer it belongs to |
+| `order_id` | bigint | yes | orders.order_id | orders.order_id it came from (the return order) |
+| `source` | enum: return,manual |  |  | Why it was issued |
+| `credit_note_no` | varchar(30) |  |  | Number per business per financial year, e.g. CN/2026-27/0007 |
+| `credit_note_date` | date |  |  | Issue date |
+| `amount` | decimal(12,2) |  |  | Credit issued |
+| `used_amount` | decimal(12,2) (default 0.00) |  |  | Sum of payments made with it; balance = amount - used_amount |
+| `expires_on` | date | yes |  | Last day it can be used; NULL = never expires |
+| `status` | enum: open,used,expired,cancelled (default open) |  |  | open while balance > 0; expiry is checked by date (an open note past `expires_on` answers as expired) |
+| `remarks` | varchar(255) | yes |  | Free-text remarks |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+| `financial_year` | smallint unsigned | yes |  | Start year of the client financial year the number belongs to (2026 = 2026-27); fixed at numbering, never recomputed |
+| `sequence_no` | int unsigned | yes |  | Numeric part of the document number inside that financial year; next = max + 1 |
+
+Keys: index (party_id, status) · unique (business_id, credit_note_no) · unique (business_id, financial_year, sequence_no) · FKs → businesses, parties, orders (restrict)
+
+Built: issued by a return refunded as `credit_note` (the credit moves from the customer's balance into the note: balance + amount) or by hand (Approve on Orders, logged in `z_party_logs`); spent at the counter as a `payments` row (`payment_method` credit_note, `credit_note_id`) — the note is locked, must belong to the order's customer and have enough left; reversing that payment puts the amount back. `template_id` joins with printing (templates table).
+
+#### 34. `payments`
+Money received from customers and paid to suppliers / referrers; several part payments per order or purchase allowed
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `payment_id` | bigint |  |  | Primary key |
+| `client_id` | bigint |  | clients.client_id | clients.client_id |
+| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
+| `party_id` | bigint | yes | parties.party_id | parties.party_id who paid or was paid |
+| `payment_direction` | enum: received,paid |  |  | received = money in, paid = money out |
+| `reference_type` | enum: order,purchase,commission | yes |  | What it settles; NULL = advance / on-account |
+| `reference_id` | bigint | yes |  | order_id, purchase_id or commission_id it settles |
+| `amount` | decimal(12,2) |  |  | Amount of this payment (can be a part payment) |
+| `payment_method` | enum: cash,upi,card,bank,gateway,credit_note,other |  |  | How it was paid; gateway = payment link / payout through the client's own gateway |
+| `credit_note_id` | bigint | yes | credit_notes.credit_note_id | credit_notes.credit_note_id used (payment_method credit_note); FK added with the credit_notes table |
+| `transaction_reference` | varchar(100) | yes |  | UTR / cheque / card / gateway payment id |
+| `reversed_payment_id` | bigint | yes | payments.payment_id | A reversal: the payment it cancels (payments are insert-only; a mistake is a new opposite row, needs Approve on Payments) |
+| `idempotency_key` | varchar(36) | yes |  | UUID sent by the app; a retried request finds the first payment instead of recording it twice |
+| `payment_date` | date |  |  | Date of payment |
+| `remarks` | varchar(255) | yes |  | Free-text remarks |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+
+Keys: index (business_id, party_id) · index (business_id, payment_date) · index (reference_type, reference_id) · unique (business_id, idempotency_key) · unique (reversed_payment_id) · FKs → businesses, parties, payments (restrict)
+
+Built: against a received purchase (row locked, amount ≤ due, `paid_amount` / `payment_status` recomputed from its payments) or on account; every payment moves `parties.balance_amount` (received −, paid +). Money out needs money access; another date and reversals need Approve on Payments; a reversal is the opposite direction with `reversed_payment_id`, once per payment. The Idempotency-Key header (or body field) returns the first payment on a retry. Orders and commissions join `reference_type` when built.
+
+#### 35. `commissions`
+Commission set by hand on an order (who + how much); internal, never printed; payable once the order is fully paid
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `commission_id` | bigint |  |  | Primary key |
+| `client_id` | bigint |  | clients.client_id | clients.client_id |
+| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
+| `party_id` | bigint |  | parties.party_id | parties.party_id the commission is paid to, chosen on the order |
+| `order_id` | bigint |  | orders.order_id | orders.order_id; unique, so a retry can never pay twice |
+| `commission_basis` | enum: fixed,order_amount,profit (default fixed) |  |  | How the amount was worked out on the order: fixed rupees, or a percent of the amount / profit |
+| `base_amount` | decimal(12,2) | yes |  | Percent basis only: subtotal - discount (excl. tax), or that minus cost_total for profit |
+| `commission_rate` | decimal(5,2) | yes |  | Percent basis only: percent applied |
+| `commission_amount` | decimal(12,2) |  |  | Amount owed: as typed (fixed) or base_amount x commission_rate / 100; lowered pro rata by returns |
+| `status` | enum: pending,payable,paid,cancelled (default pending) |  |  | pending -> payable (order fully paid) -> paid; cancelled on order cancel / return |
+| `payment_id` | bigint | yes | payments.payment_id | payments.payment_id of the payout |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+
+Keys: index (business_id, party_id, status) · unique (order_id) · FKs → businesses, parties, orders, payments (restrict)
+
+Built: set / changed / removed on a confirmed sale by the owner or a partner (`PUT` / `DELETE /orders/{id}/commission`), mirrored in `orders.commission_total`. `PaymentService::syncCommission()` runs on every order payment: fully paid → payable (`parties.balance_amount` − amount: the business owes the party), no longer fully paid → pending (balance back). A received return lowers an unpaid commission by the share of the sale that came back (all back = cancelled); a cancelled order cancels it. Payout: money viewers with Payments = Edit pick payable rows → one money-out `payments` row each (`reference_type` commission) → paid; reversing the payout makes it payable again. Every action is on the order timeline. A paid commission never changes. Money viewers only: absent from responses otherwise.
+
+#### 36. `payment_links`
+Payment links created on the client's own gateway (Razorpay); the paid webhook records a payment
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `payment_link_id` | bigint |  |  | Primary key |
+| `client_id` | bigint |  | clients.client_id | clients.client_id |
+| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
+| `party_id` | bigint |  | parties.party_id | parties.party_id it was sent to |
+| `order_id` | bigint | yes | orders.order_id | orders.order_id it collects for; NULL = on-account |
+| `client_integration_id` | bigint |  | client_integrations.client_integration_id | client_integrations.client_integration_id that created it; its secret, and only its, verifies the webhook |
+| `gateway` | varchar(20) |  |  | razorpay (a client_integrations provider) |
+| `gateway_link_id` | varchar(100) | yes |  | Link id returned by the gateway |
+| `short_url` | varchar(255) | yes |  | Link the customer opens |
+| `amount` | decimal(12,2) |  |  | Amount asked |
+| `status` | enum: created,paid,expired,cancelled (default created) |  |  | created -> paid (webhook) / expired / cancelled |
+| `expires_at` | datetime | yes |  | Link stops working after this |
+| `payment_id` | bigint | yes | payments.payment_id | payments.payment_id recorded when paid |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+
+Keys: index (business_id, status) · index (business_id, order_id) · unique (gateway, gateway_link_id) · FKs → businesses, parties, orders, client_integrations, payments (restrict)
+
+Built: from an order's due (or part of it) or on account, to a customer with a phone or email; Razorpay sends the SMS / email (`notify`), the app copies the link for WhatsApp; an open link for the same order + amount is returned instead of a second one; expiry 1–30 days (default 7), shown as expired once past even before the event. Webhook `payment_link.paid / expired / cancelled`: HMAC-SHA256 of the raw body with that integration's own webhook secret; the link row is locked, a paid link is never paid twice, `amount_paid` must equal the row's amount; the payment (`payment_method` gateway, idempotency key `link:{id}`) goes on the order while it still owes that much, else on account. Payments = Edit sends / cancels; order timeline rows `link_created / link_paid / link_cancelled`. Not yet: PhonePe, sending through the client's own SMS / WhatsApp, links without an order picked from the Payments page.
+
+#### 37. `expenses`
+Client expenses, optionally tied to one business
+
+| Column | Type | Null | Points to | Purpose |
+|---|---|---|---|---|
+| `expense_id` | bigint |  |  | Primary key |
+| `client_id` | bigint |  | clients.client_id | clients.client_id |
+| `business_id` | bigint | yes | businesses.business_id | businesses.business_id; NULL = applies to the whole client |
+| `expense_type` | enum: stock,salary,business,other |  |  | stock / salary / business / other |
+| `expense_category` | varchar(50) | yes |  | What it was for (Rent, Electricity, Freight ...); typed, earlier ones offered again |
+| `vendor_party_id` | bigint | yes | parties.party_id | parties.party_id paid to (vendor) |
+| `employee_user_id` | bigint | yes | users.user_id | users.user_id of the employee, for a salary |
+| `amount` | decimal(12,2) |  |  | Expense amount, GST included |
+| `tax_amount` | decimal(12,2) (default 0.00) |  |  | GST on the bill (part of amount) |
+| `expense_date` | date |  |  | Date of the expense |
+| `payment_method` | enum: cash,upi,card,bank,other |  |  | How it was paid |
+| `remarks` | varchar(255) | yes |  | Free-text remarks |
+| `attachment_path` | varchar(255) | yes |  | Stored path of the bill photo / PDF on the private disk (never a URL) |
+| `created_at` | datetime | yes |  | When the row was created |
+| `updated_at` | datetime | yes |  | When the row was last changed |
+| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
+| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+| `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
+
+Keys: index (business_id, expense_date) · index (client_id, expense_date) · FKs → clients, businesses, parties, users (restrict)
+
+Built: per business (`business_id` always set for now; client-wide rows wait for the P&L report). Expenses access + money on every endpoint (owner, partners, Accounts). Bill: a photo is re-encoded to WebP (1600 px), a PDF kept only if it starts with `%PDF-`; random name on the private `local` disk, streamed by `GET /expenses/{id}/bill` (never a public URL). List: period / type / category filters, totals + GST + per-category totals in one grouped query. Salary needs the employee (someone working in the business); the vendor must be the business's supplier. Changes logged in `z_expense_logs`; delete = soft delete (Expenses = Approve).
+
 ### Level 5 · Logs
 
-#### 19. `notifications`
+#### 38. `notifications`
 Every notification on every channel: queued -> sent / failed; push rows are also the bell feed
 
 | Column | Type | Null | Points to | Purpose |
@@ -489,7 +1028,7 @@ Every notification on every channel: queued -> sent / failed; push rows are also
 
 Keys: index (admin_id, read_at) · index (created_at) · index (user_id, channel, read_at) · FK user_id → users, admin_id → admins (restrict; each reuses the bell index it leads)
 
-#### 20. `z_application_logs`
+#### 39. `z_application_logs`
 Audit trail, insert-only: every super-admin write and sign-in attempt; rows older than services.audit_log.retention_days are deleted daily
 
 | Column | Type | Null | Points to | Purpose |
@@ -508,7 +1047,7 @@ Audit trail, insert-only: every super-admin write and sign-in attempt; rows olde
 
 Keys: index (created_at) · index `z_application_logs_module_action_index` (module_name, action, application_log_id) · index `z_application_logs_module_record_index` (module_name, record_id, application_log_id) · index (admin_id, application_log_id) · FK admin_id → admins (restrict; reuses the admin index)
 
-#### 21–24. `z_client_logs` · `z_business_logs` · `z_department_logs` · `z_employee_logs`
+#### 40–48. `z_client_logs` · `z_business_logs` · `z_department_logs` · `z_employee_logs` · `z_product_logs` · `z_party_logs` · `z_purchase_logs` · `z_order_logs` · `z_expense_logs`
 One insert-only log table per client module, all built by the migration's `$moduleLog` closure with the same columns; read only by that module's History tab (owner + partners, `workplace:partner`); written through `ModuleLog::record()`; rows older than services.audit_log.retention_days are deleted daily.
 
 | Table | Keys (each an FK, restrict) | Written by |
@@ -517,6 +1056,10 @@ One insert-only log table per client module, all built by the migration's `$modu
 | `z_business_logs` | `business_id` → businesses | Business added, profile / address / logo changed, free trial started (owner-only row) |
 | `z_department_logs` | `client_id` → clients, `department_id` → departments | Department added, changed, deleted, restored |
 | `z_employee_logs` | `business_id` → businesses, `employee_id` → employees | Invited, invite sent again, access changed, disabled, enabled, removed, restored |
+| `z_product_logs` | `business_id` → businesses, `product_id` → products | Product added, changed (price, GST, codes …), barcode generated, deleted; stock changes live in `stock_movements` instead |
+| `z_party_logs` | `business_id` → businesses, `party_id` → parties | Customer / vendor / referrer added, details changed, address added / changed / deleted, deleted; balances move with orders, purchases and payments instead |
+| `z_purchase_logs` | `business_id` → businesses, `purchase_id` → purchases | Draft saved / changed, received into stock, cancelled |
+| `z_order_logs` | `business_id` → businesses, `order_id` → orders | The order timeline: bill held, changed, confirmed, cancelled |
 
 | Column | Type | Null | Points to | Purpose |
 |---|---|---|---|---|
@@ -613,51 +1156,12 @@ Keys: index (created_at) · index (cron_master_id, cron_log_id) · index (status
 ### Level 1 · Client
 
 #### 4. `templates`
-Document, email, SMS and push templates; client_id NULL = platform default set by the super admin
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `template_id` | bigint |  |  | Primary key |
-| `client_id` | bigint | yes | clients.client_id | clients.client_id owning a customised copy; NULL = platform template |
-| `parent_template_id` | bigint | yes | templates.template_id | templates.template_id of the platform template this copy started from |
-| `template_type` | enum: tax_invoice,commercial_invoice,credit_note,email,sms,push |  |  | What it renders |
-| `event_key` | varchar(50) |  |  | Event it serves (order_confirmed, payment_link, otp ...); "document" for invoice / credit-note designs |
-| `name` | varchar(100) |  |  | Name shown in pickers, e.g. Classic GST invoice |
-| `subject` | varchar(200) | yes |  | Email subject / push title; placeholders allowed |
-| `body` | mediumtext |  |  | HTML (documents, email) or plain text (SMS, push) with {{placeholders}} |
-| `dlt_template_id` | varchar(30) | yes |  | India DLT template id an SMS text is registered under |
-| `is_default` | tinyint(1) (default 0) |  |  | Platform template used when a client has no choice / copy of this type + event |
-| `is_active` | tinyint(1) (default 1) |  |  | false = hidden from pickers, never used |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint (default 1) |  |  | users.user_id who created the row; 1 = the System account (no FK) |
-| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
-
-Keys: index (template_type, event_key, client_id)
+Built: see section 4.
 
 ### Level 2 · Business
 
 #### 5. `client_integrations`
-A client's own SMS / email / push / payment-gateway account; secrets encrypted, never logged or returned
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `client_integration_id` | bigint |  |  | Primary key |
-| `client_id` | bigint |  | clients.client_id | clients.client_id |
-| `business_id` | bigint | yes | businesses.business_id | businesses.business_id when only one business uses it (e.g. its own bank account); NULL = all businesses |
-| `channel` | enum: sms,email,push,payment |  |  | What it is used for |
-| `provider` | varchar(30) |  |  | msg91, twilio, gupshup, smtp, ses, fcm, razorpay, phonepe |
-| `credentials` | text |  |  | Encrypted JSON (Laravel encrypted cast) of keys / secrets; masked in every response |
-| `settings` | json | yes |  | Non-secret options: sender id, from name / address, mode sandbox / live |
-| `is_active` | tinyint(1) (default 0) |  |  | true = used instead of the platform default for this channel |
-| `last_tested_at` | datetime | yes |  | When "Send test" last ran |
-| `last_test_error` | varchar(255) | yes |  | NULL = last test passed |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
-
-Keys: index (client_id, channel, is_active)
+Built: see section 4.
 
 #### 6. `subscription_payments`
 Gateway payments for a business subscription; always paid in full
@@ -702,458 +1206,62 @@ Optional signed contracts of a business; any number per business
 ### Level 3 · Catalogue & stock
 
 #### 8. `categories`
-Product categories of a business
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `category_id` | bigint |  |  | Primary key |
-| `client_id` | bigint |  | clients.client_id | clients.client_id |
-| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
-| `name` | varchar(100) |  |  | Category name, unique within the business |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
-
-Keys: unique (business_id, name)
+Built: section 4, table 19.
 
 #### 9. `products`
-Product catalogue of a business
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `product_id` | bigint |  |  | Primary key |
-| `client_id` | bigint |  | clients.client_id | clients.client_id |
-| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
-| `category_id` | bigint | yes | categories.category_id | categories.category_id |
-| `name` | varchar(150) |  |  | Product name |
-| `sku` | varchar(50) | yes |  | The business's own product code, unique within the business; cleared on delete so it can be reused |
-| `barcode` | varchar(50) | yes |  | Barcode scanned at billing / receiving: the maker's EAN / UPC, or one generated here (EAN-13 starting 2, from product_id) for printing labels |
-| `hsn_code` | varchar(10) | yes |  | GST HSN code printed on invoices |
-| `unit` | varchar(10) |  |  | Unit of measure: pcs, kg, ltr, strip, box ... |
-| `cost_price` | decimal(12,2) (default 0.00) |  |  | Real cost: weighted average of landed costs, updated on every purchase receipt |
-| `sale_price` | decimal(12,2) (default 0.00) |  |  | Selling price |
-| `mrp` | decimal(12,2) | yes |  | Maximum retail price |
-| `tax_rate` | decimal(5,2) (default 0.00) |  |  | GST percent (0, 5, 12, 18, 28) |
-| `total_stock_quantity` | decimal(12,3) (default 0.000) |  |  | Stock across all warehouses (sum of stocks.quantity), kept in sync in the same transaction |
-| `track_batch` | tinyint(1) (default 0) |  |  | true = batch number and expiry tracked (medicines) |
-| `is_active` | tinyint(1) (default 1) |  |  | false = hidden from billing |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
-| `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
-
-Keys: index (business_id, name) · unique (business_id, barcode) · unique (business_id, sku)
+Built: see section 4.
 
 #### 10. `stocks`
-Stock of each product in each warehouse; one row per warehouse x product, created when the product is registered
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `stock_id` | bigint |  |  | Primary key |
-| `client_id` | bigint |  | clients.client_id | clients.client_id |
-| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
-| `warehouse_id` | bigint |  | warehouses.warehouse_id | warehouses.warehouse_id |
-| `product_id` | bigint |  | products.product_id | products.product_id |
-| `quantity` | decimal(12,3) (default 0.000) |  |  | Quantity on hand in this warehouse |
-| `low_stock_quantity` | decimal(12,3) (default 0.000) |  |  | Warning level for this warehouse |
-| `is_low_stock` | tinyint(1) | yes |  | Calculated by the database: quantity <= low_stock_quantity |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
-
-Keys: index (business_id, is_low_stock) · unique (warehouse_id, product_id)
+Built: see section 4.
 
 #### 11. `product_batches`
-Batches with expiry and exact cost, for products with track_batch = true; one batch can be split across warehouses
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `product_batch_id` | bigint |  |  | Primary key |
-| `client_id` | bigint |  | clients.client_id | clients.client_id |
-| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
-| `warehouse_id` | bigint |  | warehouses.warehouse_id | warehouses.warehouse_id holding this part of the batch |
-| `product_id` | bigint |  | products.product_id | products.product_id |
-| `batch_number` | varchar(50) |  |  | Batch number printed on the pack |
-| `expiry_date` | date | yes |  | Expiry date, for the expiring-soon warning |
-| `quantity` | decimal(12,3) (default 0.000) |  |  | Quantity of this batch in this warehouse |
-| `unit_cost` | decimal(12,2) (default 0.00) |  |  | Exact landed cost of one unit of this batch |
-| `mrp` | decimal(12,2) | yes |  | MRP of this batch (can differ between batches) |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
-
-Keys: index (business_id, expiry_date) · unique (product_id, warehouse_id, batch_number)
+Built: see section 4.
 
 #### 12. `stock_movements`
-Ledger of every stock in / out per warehouse; rows are never edited
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `stock_movement_id` | bigint |  |  | Primary key |
-| `client_id` | bigint |  | clients.client_id | clients.client_id |
-| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
-| `warehouse_id` | bigint |  | warehouses.warehouse_id | warehouses.warehouse_id where stock moved |
-| `product_id` | bigint |  | products.product_id | products.product_id |
-| `product_batch_id` | bigint | yes | product_batches.product_batch_id | product_batches.product_batch_id, for batch-tracked products |
-| `movement_type` | enum: opening,purchase,sale,purchase_return,sale_return,adjustment,transfer_out,transfer_in |  |  | Why stock moved; a warehouse-to-warehouse move is a transfer_out + transfer_in pair |
-| `quantity` | decimal(12,3) |  |  | Signed quantity: + in, - out |
-| `balance_quantity` | decimal(12,3) |  |  | Stock in this warehouse after this movement |
-| `unit_cost` | decimal(12,2) |  |  | Cost of one unit in this movement, for stock valuation |
-| `reference_type` | varchar(20) | yes |  | Document that caused it: order, purchase, stock_movement (transfer pair) |
-| `reference_id` | bigint | yes |  | ID of that document |
-| `remarks` | varchar(255) | yes |  | Reason, e.g. damaged in transit |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
-
-Keys: index (business_id, product_id, created_at)
+Built: see section 4.
 
 ### Level 4 · Trade
 
 #### 13. `parties`
-Customers, suppliers and referrers of a business in one table; one party can hold several roles
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `party_id` | bigint |  |  | Primary key |
-| `client_id` | bigint |  | clients.client_id | clients.client_id |
-| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
-| `is_customer` | tinyint(1) (default 0) |  |  | true = buys from the business |
-| `is_supplier` | tinyint(1) (default 0) |  |  | true = sells to the business |
-| `is_referrer` | tinyint(1) (default 0) |  |  | true = refers customers or receives commission on orders (electrician, doctor, agent) |
-| `name` | varchar(150) |  |  | Party name |
-| `phone` | varchar(20) | yes |  | Phone |
-| `email` | varchar(150) | yes |  | Email, always lowercase |
-| `gstin` | varchar(15) | yes |  | GST number of the party |
-| `balance_amount` | decimal(12,2) (default 0.00) |  |  | Running dues (khata): + party owes the business, - business owes the party |
-| `referred_by_party_id` | bigint | yes | parties.party_id | parties.party_id who referred this customer; recorded only (like users.referrer_user_id), earns nothing automatically |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
-| `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
-
-Keys: index (business_id, name) · unique (business_id, phone)
+Built: see section 4.
 
 #### 14. `party_addresses`
-Billing / delivery addresses of a customer or supplier; one default per party
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `party_address_id` | bigint |  |  | Primary key |
-| `client_id` | bigint |  | clients.client_id | clients.client_id |
-| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
-| `party_id` | bigint |  | parties.party_id | parties.party_id |
-| `label` | varchar(30) | yes |  | Home, Office, Clinic ... |
-| `contact_phone` | varchar(20) | yes |  | Phone for delivery at this address, when not the party phone |
-| `address_line1` | varchar(191) |  |  | Building, street |
-| `address_line2` | varchar(191) | yes |  | Area, landmark |
-| `city` | varchar(100) |  |  | City |
-| `state_code` | char(2) | yes |  | GST state code: decides CGST+SGST or IGST |
-| `pincode` | varchar(10) | yes |  | PIN code |
-| `country_code` | char(2) (default IN) |  |  | ISO country code; non-IN = export |
-| `is_billing` | tinyint(1) (default 1) |  |  | Can be used as billing address |
-| `is_delivery` | tinyint(1) (default 1) |  |  | Can be used as delivery address |
-| `is_default` | tinyint(1) (default 0) |  |  | Preselected on a new order; one per party (enforced in PartyService) |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
-
-Keys: index (party_id, is_default)
+Built: see section 4.
 
 #### 15. `purchases`
-Purchases from suppliers (procurement) and purchase returns
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `purchase_id` | bigint |  |  | Primary key |
-| `client_id` | bigint |  | clients.client_id | clients.client_id |
-| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
-| `supplier_party_id` | bigint |  | parties.party_id | parties.party_id of the supplier |
-| `warehouse_id` | bigint |  | warehouses.warehouse_id | warehouses.warehouse_id receiving the goods |
-| `purchase_type` | enum: purchase,return (default purchase) |  |  | purchase or a return to the supplier |
-| `parent_purchase_id` | bigint | yes | purchases.purchase_id | purchases.purchase_id this return belongs to |
-| `purchase_no` | varchar(30) | yes |  | Purchase number, per business per financial year; given on confirm, so a cancelled draft never uses one up |
-| `supplier_invoice_no` | varchar(50) | yes |  | The supplier's own bill number |
-| `purchase_date` | date |  |  | Purchase date |
-| `status` | enum: draft,ordered,received,cancelled (default draft) |  |  | draft -> ordered -> received (stock comes in) / cancelled |
-| `return_status` | enum: requested,sent,refunded,rejected | yes |  | Returns only: requested -> sent (stock out) -> refunded (money or vendor credit back) / rejected |
-| `refund_method` | enum: cash,bank,vendor_credit | yes |  | Returns only: how the supplier pays back; vendor_credit = lowers what the business owes (parties.balance_amount) |
-| `party_info` | json | yes |  | Supplier details frozen when ordered (name, phone, gstin, address) |
-| `business_info` | json | yes |  | Own business details frozen when ordered (name, gstin, address) |
-| `subtotal` | decimal(12,2) (default 0.00) |  |  | Sum of line totals before discount and tax |
-| `discount_amount` | decimal(12,2) (default 0.00) |  |  | Discount on the whole purchase |
-| `other_charges_amount` | decimal(12,2) (default 0.00) |  |  | Freight, loading etc.; spread into each line's landed cost |
-| `tax_total` | decimal(12,2) (default 0.00) |  |  | Total GST |
-| `grand_total` | decimal(12,2) (default 0.00) |  |  | Amount payable to the supplier |
-| `paid_amount` | decimal(12,2) (default 0.00) |  |  | Paid so far (sum of payments) |
-| `payment_status` | enum: unpaid,partial,paid (default unpaid) |  |  | unpaid / partial / paid |
-| `remarks` | varchar(255) | yes |  | Free-text remarks |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
-| `financial_year` | smallint unsigned | yes |  | Start year of the client financial year the number belongs to (2026 = 2026-27); fixed at numbering, never recomputed |
-| `sequence_no` | int unsigned | yes |  | Numeric part of the document number inside that financial year; next = max + 1 |
-
-Keys: index (business_id, purchase_date) · index (business_id, supplier_party_id) · unique (business_id, financial_year, sequence_no) · unique (business_id, purchase_no)
+Built: see section 4.
 
 #### 16. `purchase_items`
-Lines of a purchase
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `purchase_item_id` | bigint |  |  | Primary key |
-| `purchase_id` | bigint |  | purchases.purchase_id | purchases.purchase_id |
-| `product_id` | bigint |  | products.product_id | products.product_id |
-| `batch_number` | varchar(50) | yes |  | Batch number, for batch-tracked products |
-| `expiry_date` | date | yes |  | Batch expiry date |
-| `quantity` | decimal(12,3) |  |  | Quantity bought |
-| `unit_price` | decimal(12,2) |  |  | Price per unit from the supplier |
-| `tax_rate` | decimal(5,2) (default 0.00) |  |  | GST percent |
-| `tax_amount` | decimal(12,2) (default 0.00) |  |  | GST on this line |
-| `line_total` | decimal(12,2) |  |  | quantity x unit_price |
-| `landed_cost` | decimal(12,2) (default 0.00) |  |  | Real cost of one unit incl. its share of other charges; feeds products.cost_price |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+Built: see section 4.
 
 #### 17. `orders`
-Sales (and quotations as draft) and sale returns; payment can be taken later, in full or in parts
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `order_id` | bigint |  |  | Primary key |
-| `client_id` | bigint |  | clients.client_id | clients.client_id |
-| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
-| `customer_party_id` | bigint | yes | parties.party_id | parties.party_id of the customer; NULL = walk-in |
-| `warehouse_id` | bigint |  | warehouses.warehouse_id | warehouses.warehouse_id the goods leave from |
-| `order_type` | enum: sale,return (default sale) |  |  | sale or a return from the customer |
-| `parent_order_id` | bigint | yes | orders.order_id | Return: the sale it returns; exchange sale: the return whose value it uses |
-| `order_no` | varchar(30) | yes |  | Order number, per business per financial year; given on confirm, so a held / abandoned draft never uses one up |
-| `hold_label` | varchar(30) | yes |  | Held bill: short tag to find it again (Token 7, Blue shirt) when there is no customer yet |
-| `order_date` | date |  |  | Order date |
-| `status` | enum: draft,confirmed,cancelled (default draft) |  |  | draft (held bill at the counter, or a quotation; stock not reserved) -> confirmed (stock goes out) / cancelled |
-| `return_status` | enum: requested,approved,received,refunded,rejected | yes |  | Returns only: requested -> approved -> received (stock back) -> refunded (cash / bank / credit note / exchange done) / rejected |
-| `refund_method` | enum: cash,bank,credit_note,exchange | yes |  | Returns only: cash / bank = money-out payments, credit_note = credit_notes row, exchange = value used on a new sale (parent_order_id) |
-| `return_reason` | varchar(100) | yes |  | Returns only: damaged, wrong item, not needed, expired ... |
-| `payment_status` | enum: unpaid,partial,paid (default unpaid) |  |  | unpaid / partial / paid; paid makes the commission payable |
-| `party_info` | json | yes |  | Customer details frozen at confirm (name, phone, gstin, billing + delivery address); NULL = walk-in |
-| `business_info` | json | yes |  | Own business details frozen at confirm; invoices print from these, never from live rows |
-| `delivery_method` | enum: pickup,delivery (default pickup) |  |  | pickup = customer takes it (no charge); delivery = the business delivers to the delivery address in party_info |
-| `subtotal` | decimal(12,2) (default 0.00) |  |  | Sum of line totals before order discount and tax |
-| `discount_amount` | decimal(12,2) (default 0.00) |  |  | Discount on the whole order |
-| `shipping_charge` | decimal(12,2) (default 0.00) |  |  | Delivery charge before GST; 0 for pickup; prefilled from businesses.settings.delivery, editable per order; GST on it at the main item rate is in tax_total |
-| `tax_total` | decimal(12,2) (default 0.00) |  |  | Total GST |
-| `round_off_amount` | decimal(12,2) (default 0.00) |  |  | Rounding to the nearest rupee |
-| `grand_total` | decimal(12,2) (default 0.00) |  |  | Amount payable: subtotal - discount_amount + shipping_charge + tax_total + round_off_amount |
-| `paid_amount` | decimal(12,2) (default 0.00) |  |  | Received so far (sum of payments) |
-| `cost_total` | decimal(12,2) (default 0.00) |  |  | Total cost of goods sold; margin = subtotal - discount_amount - cost_total |
-| `commission_total` | decimal(12,2) (default 0.00) |  |  | Commission set on this order (commissions.commission_amount); internal, never printed |
-| `remarks` | varchar(255) | yes |  | Free-text remarks |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
-| `financial_year` | smallint unsigned | yes |  | Start year of the client financial year the number belongs to (2026 = 2026-27); fixed at numbering, never recomputed |
-| `sequence_no` | int unsigned | yes |  | Numeric part of the document number inside that financial year; next = max + 1 |
-| `idempotency_key` | varchar(36) | yes |  | UUID sent by the app per bill; a retried confirm (network drop, offline sync) finds the first order instead of creating a second |
-
-Keys: index (business_id, created_by) · index (business_id, customer_party_id) · index (business_id, order_date) · index (business_id, status) · index (client_id, order_date) · unique (business_id, financial_year, sequence_no) · unique (business_id, idempotency_key) · unique (business_id, order_no)
+Built: see section 4.
 
 #### 18. `order_items`
-Lines of an order
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `order_item_id` | bigint |  |  | Primary key |
-| `order_id` | bigint |  | orders.order_id | orders.order_id |
-| `product_id` | bigint |  | products.product_id | products.product_id |
-| `product_batch_id` | bigint | yes | product_batches.product_batch_id | product_batches.product_batch_id sold from |
-| `product_name` | varchar(150) |  |  | Product name frozen at sale |
-| `hsn_code` | varchar(10) | yes |  | HSN code frozen at sale |
-| `unit` | varchar(10) |  |  | Unit frozen at sale |
-| `quantity` | decimal(12,3) |  |  | Quantity sold |
-| `unit_price` | decimal(12,2) |  |  | Selling price per unit |
-| `discount_amount` | decimal(12,2) (default 0.00) |  |  | Discount on this line |
-| `tax_rate` | decimal(5,2) (default 0.00) |  |  | GST percent |
-| `tax_amount` | decimal(12,2) (default 0.00) |  |  | GST on this line |
-| `line_total` | decimal(12,2) |  |  | quantity x unit_price - discount_amount |
-| `unit_cost` | decimal(12,2) (default 0.00) |  |  | Cost of one unit at the moment of sale, for margin |
-| `parent_order_item_id` | bigint | yes | order_items.order_item_id | Return lines: the sold line returned; total returned qty never exceeds it, refund priced from its net price |
-| `is_restocked` | tinyint(1) (default 1) |  |  | Return lines: false = damaged / expired, written off instead of going back to stock |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
+Built: see section 4.
 
 #### 19. `invoices`
-Tax and commercial (export) invoices of an order; details come from the order snapshot
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `invoice_id` | bigint |  |  | Primary key |
-| `client_id` | bigint |  | clients.client_id | clients.client_id |
-| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
-| `order_id` | bigint |  | orders.order_id | orders.order_id invoiced |
-| `invoice_type` | enum: tax,commercial |  |  | tax (GST invoice) or commercial (export) |
-| `invoice_no` | varchar(30) |  |  | Invoice number, per business per type per financial year |
-| `invoice_date` | date |  |  | Invoice date |
-| `currency` | char(3) (default INR) |  |  | Invoice currency |
-| `exchange_rate` | decimal(12,6) | yes |  | INR per unit of a foreign currency (commercial invoices) |
-| `grand_total` | decimal(12,2) |  |  | Invoice amount |
-| `export_details` | json | yes |  | Export details as JSON: incoterms, ports, country of origin, weights |
-| `template_id` | bigint | yes | templates.template_id | templates.template_id it was rendered with |
-| `file_path` | varchar(255) | yes |  | Stored path of the generated PDF (never a URL) |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
-| `status` | enum: issued,cancelled (default issued) |  |  | cancelled keeps its number (GST); a correction is a credit note, never an edit |
-| `financial_year` | smallint unsigned | yes |  | Start year of the client financial year the number belongs to (2026 = 2026-27); fixed at numbering, never recomputed |
-| `sequence_no` | int unsigned | yes |  | Numeric part of the document number inside that financial year; next = max + 1 |
-
-Keys: unique (business_id, invoice_type, financial_year, sequence_no) · unique (business_id, invoice_type, invoice_no) · unique (order_id, invoice_type)
+Built: see section 4.
 
 #### 20. `credit_notes`
-Store credit of a customer (sales return or goodwill); used up as a payment on later orders
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `credit_note_id` | bigint |  |  | Primary key |
-| `client_id` | bigint |  | clients.client_id | clients.client_id |
-| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
-| `party_id` | bigint |  | parties.party_id | parties.party_id of the customer it belongs to |
-| `order_id` | bigint | yes | orders.order_id | orders.order_id it came from (the return order) |
-| `source` | enum: return,manual |  |  | Why it was issued |
-| `credit_note_no` | varchar(30) |  |  | Number per business per financial year, e.g. CN/2026-27/0007 |
-| `credit_note_date` | date |  |  | Issue date |
-| `amount` | decimal(12,2) |  |  | Credit issued |
-| `used_amount` | decimal(12,2) (default 0.00) |  |  | Sum of payments made with it; balance = amount - used_amount |
-| `expires_on` | date | yes |  | Last day it can be used; NULL = never expires |
-| `status` | enum: open,used,expired,cancelled (default open) |  |  | open while balance > 0 |
-| `template_id` | bigint | yes | templates.template_id | templates.template_id its document was rendered with |
-| `remarks` | varchar(255) | yes |  | Free-text remarks |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
-| `financial_year` | smallint unsigned | yes |  | Start year of the client financial year the number belongs to (2026 = 2026-27); fixed at numbering, never recomputed |
-| `sequence_no` | int unsigned | yes |  | Numeric part of the document number inside that financial year; next = max + 1 |
-
-Keys: index (party_id, status) · unique (business_id, credit_note_no) · unique (business_id, financial_year, sequence_no)
+Built: see section 4.
 
 #### 21. `payments`
-Money received from customers and paid to suppliers / referrers; several part payments per order or purchase allowed
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `payment_id` | bigint |  |  | Primary key |
-| `client_id` | bigint |  | clients.client_id | clients.client_id |
-| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
-| `party_id` | bigint | yes | parties.party_id | parties.party_id who paid or was paid |
-| `payment_direction` | enum: received,paid |  |  | received = money in, paid = money out |
-| `reference_type` | enum: order,purchase,commission | yes |  | What it settles; NULL = advance / on-account |
-| `reference_id` | bigint | yes |  | order_id, purchase_id or commission_id it settles |
-| `amount` | decimal(12,2) |  |  | Amount of this payment (can be a part payment) |
-| `payment_method` | enum: cash,upi,card,bank,gateway,credit_note,other |  |  | How it was paid; gateway = payment link / payout through the client's own gateway |
-| `credit_note_id` | bigint | yes | credit_notes.credit_note_id | credit_notes.credit_note_id used (payment_method credit_note) |
-| `transaction_reference` | varchar(100) | yes |  | UTR / cheque / card / gateway payment id |
-| `reversed_payment_id` | bigint | yes | payments.payment_id | A reversal: the payment it cancels (payments are insert-only; a mistake is a new opposite row, needs Approve on Payments) |
-| `idempotency_key` | varchar(36) | yes |  | UUID sent by the app; a retried request finds the first payment instead of recording it twice |
-| `payment_date` | date |  |  | Date of payment |
-| `remarks` | varchar(255) | yes |  | Free-text remarks |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
-
-Keys: index (business_id, party_id) · index (business_id, payment_date) · index (reference_type, reference_id) · unique (business_id, idempotency_key)
+Built: see section 4.
 
 #### 22. `commissions`
-Commission set by hand on an order (who + how much); internal, never printed; payable once the order is fully paid
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `commission_id` | bigint |  |  | Primary key |
-| `client_id` | bigint |  | clients.client_id | clients.client_id |
-| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
-| `party_id` | bigint |  | parties.party_id | parties.party_id the commission is paid to, chosen on the order |
-| `order_id` | bigint |  | orders.order_id | orders.order_id; unique, so a retry can never pay twice |
-| `commission_basis` | enum: fixed,order_amount,profit (default fixed) |  |  | How the amount was worked out on the order: fixed rupees, or a percent of the amount / profit |
-| `base_amount` | decimal(12,2) | yes |  | Percent basis only: subtotal - discount (excl. tax), or that minus cost_total for profit |
-| `commission_rate` | decimal(5,2) | yes |  | Percent basis only: percent applied |
-| `commission_amount` | decimal(12,2) |  |  | Amount owed: as typed (fixed) or base_amount x commission_rate / 100 |
-| `status` | enum: pending,payable,paid,cancelled (default pending) |  |  | pending -> payable (order fully paid) -> paid; cancelled on order cancel / return |
-| `payment_id` | bigint | yes | payments.payment_id | payments.payment_id of the payout |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
-
-Keys: index (business_id, party_id, status) · unique (order_id)
+Built: see section 4.
 
 #### 23. `payment_links`
-Payment links created on the client's own gateway (Razorpay / PhonePe); the paid webhook records a payment
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `payment_link_id` | bigint |  |  | Primary key |
-| `client_id` | bigint |  | clients.client_id | clients.client_id |
-| `business_id` | bigint |  | businesses.business_id | businesses.business_id |
-| `party_id` | bigint | yes | parties.party_id | parties.party_id it was sent to |
-| `order_id` | bigint | yes | orders.order_id | orders.order_id it collects for; NULL = on-account |
-| `client_integration_id` | bigint |  | client_integrations.client_integration_id | client_integrations.client_integration_id that created it; its secret, and only its, verifies the webhook |
-| `gateway` | varchar(20) |  |  | razorpay or phonepe (a client_integrations provider) |
-| `gateway_link_id` | varchar(100) | yes |  | Link id returned by the gateway |
-| `short_url` | varchar(255) | yes |  | Link the customer opens |
-| `amount` | decimal(12,2) |  |  | Amount asked |
-| `status` | enum: created,paid,expired,cancelled (default created) |  |  | created -> paid (webhook) / expired / cancelled |
-| `expires_at` | datetime | yes |  | Link stops working after this |
-| `payment_id` | bigint | yes | payments.payment_id | payments.payment_id recorded when paid |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
-
-Keys: index (business_id, status) · unique (gateway, gateway_link_id)
+Built: see section 4.
 
 #### 24. `expenses`
-Client expenses, optionally tied to one business
-
-| Column | Type | Null | Points to | Purpose |
-|---|---|---|---|---|
-| `expense_id` | bigint |  |  | Primary key |
-| `client_id` | bigint |  | clients.client_id | clients.client_id |
-| `business_id` | bigint | yes | businesses.business_id | businesses.business_id; NULL = applies to the whole client |
-| `expense_type` | enum: stock,salary,business,other |  |  | stock / salary / business / other |
-| `vendor_party_id` | bigint | yes | parties.party_id | parties.party_id paid to (vendor) |
-| `employee_user_id` | bigint | yes | users.user_id | users.user_id of the employee, for a salary |
-| `amount` | decimal(12,2) |  |  | Expense amount |
-| `tax_amount` | decimal(12,2) (default 0.00) |  |  | GST on the bill |
-| `expense_date` | date |  |  | Date of the expense |
-| `payment_method` | enum: cash,upi,card,bank,other |  |  | How it was paid |
-| `remarks` | varchar(255) | yes |  | Free-text remarks |
-| `attachment_path` | varchar(255) | yes |  | Stored path of the bill photo / PDF |
-| `created_at` | datetime | yes |  | When the row was created |
-| `updated_at` | datetime | yes |  | When the row was last changed |
-| `created_by` | bigint |  | users.user_id | users.user_id who created the row |
-| `updated_by` | bigint (default 1) |  |  | users.user_id who last changed the row; 1 = the System account (no FK) |
-| `deleted_at` | datetime | yes |  | Soft delete: hidden, kept for history |
-
-Keys: index (business_id, expense_date) · index (client_id, expense_date)
+Built: see section 4.
 
 ### Level 5 · Logs
 
 #### 25. `z_order_logs` (and one `z_<module>_logs` per later module)
-The order timeline: same columns as the built module logs (section 4, tables 21–24) with keys `business_id` → businesses and `order_id` → orders; written in the same `DB::transaction` as the order change; kept at least 8 years (GST record rule) even when other logs are trimmed.
+The order timeline: same columns as the built module logs (section 4, tables 40–48) with keys `business_id` → businesses and `order_id` → orders; written in the same `DB::transaction` as the order change; kept at least 8 years (GST record rule) even when other logs are trimmed.
 
 ## 5. What changes together (one `DB::transaction`)
 

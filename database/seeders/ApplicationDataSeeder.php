@@ -8,6 +8,7 @@ use App\Models\Admin;
 use App\Models\Country;
 use App\Models\Currency;
 use App\Models\Plan;
+use App\Models\Template;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
@@ -41,6 +42,7 @@ class ApplicationDataSeeder extends Seeder
             'currencies' => 'Currencies (INR)',
             'countries' => 'Countries (India)',
             'plans' => 'Plans & prices + free trial',
+            'templates' => 'Platform document templates (tax invoice, credit note)',
         ];
 
         // Type method names, comma-separated (e.g. "plans"); --no-interaction and DatabaseSeeder keep "all".
@@ -146,6 +148,15 @@ class ApplicationDataSeeder extends Seeder
      * @param  list<string>  $keys
      * @param  list<array<string, mixed>>  $rows
      */
+    /** Platform default designs from resources/templates; the super admin edits them later, a re-run never overwrites. */
+    public function templates(): void
+    {
+        $this->insertMissingRows(Template::class, ['template_type', 'event_key', 'is_default'], [
+            ['template_type' => 'tax_invoice', 'event_key' => 'document', 'name' => 'Classic GST invoice (A4)', 'body' => file_get_contents(resource_path('templates/tax-invoice.html')), 'is_default' => true],
+            ['template_type' => 'credit_note', 'event_key' => 'document', 'name' => 'Classic credit note (A4)', 'body' => file_get_contents(resource_path('templates/credit-note.html')), 'is_default' => true],
+        ]);
+    }
+
     private function insertMissingRows(string $model, array $keys, array $rows): void
     {
         // Booleans compare as 1 / 0 whether they come from the code or the database (MySQL int, PostgreSQL bool).

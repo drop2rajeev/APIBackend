@@ -1,0 +1,123 @@
+<style>
+    .doc { font: 12px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1b1f2e; }
+    .doc table { border-collapse: collapse; width: 100%; }
+    .doc th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .03em; background: #f3f4f8; color: #3c4257; padding: 6px 8px; border: 1px solid #d9dce6; text-align: left; }
+    .doc td { padding: 6px 8px; border: 1px solid #d9dce6; vertical-align: top; }
+    .doc .num { text-align: right; white-space: nowrap; }
+    .doc .muted { color: #5f667d; }
+    .doc .lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #7a8098; margin-bottom: 3px; }
+    .doc .head { display: flex; justify-content: space-between; gap: 20px; padding-bottom: 12px; border-bottom: 2px solid #1b1f2e; }
+    .doc .brand { display: flex; gap: 12px; }
+    .doc .brand img { width: 52px; height: 52px; object-fit: contain; }
+    .doc h1 { font-size: 20px; margin: 0; }
+    .doc .parties { display: grid; grid-template-columns: 1fr 1fr 1fr; border: 1px solid #d9dce6; border-top: 0; margin-bottom: 12px; }
+    .doc .parties > div { padding: 8px 10px; }
+    .doc .parties > div + div { border-left: 1px solid #d9dce6; }
+    .doc .bottom { display: grid; grid-template-columns: 1fr 260px; gap: 16px; margin-top: 12px; }
+    .doc .totals td { border: 0; padding: 3px 0; }
+    .doc .grand td { border-top: 2px solid #1b1f2e; padding-top: 6px; font-size: 15px; font-weight: 800; }
+</style>
+<div class="doc">
+    <div class="head">
+        <div class="brand">
+            {{#business.logo_url}}<img src="{{business.logo_url}}" alt="">{{/business.logo_url}}
+            <div>
+                <h1>{{business.name}}</h1>
+                <div class="muted">{{business.address}}</div>
+                <div class="muted">{{business.phone}} {{#business.email}}· {{business.email}}{{/business.email}}</div>
+                {{#business.gstin}}<div><b>GSTIN {{business.gstin}}</b></div>{{/business.gstin}}
+            </div>
+        </div>
+        <div style="text-align: right">
+            <h1>TAX INVOICE</h1>
+            <div class="muted">Original for recipient</div>
+            <div class="mt">Invoice no <b>{{invoice.invoice_no}}</b></div>
+            <div>Date {{invoice.invoice_date}}</div>
+            <div>Order {{invoice.order_no}}</div>
+            <div>Place of supply {{invoice.place_of_supply}}</div>
+        </div>
+    </div>
+
+    <div class="parties">
+        <div>
+            <div class="lbl">Billed to</div>
+            <b>{{customer.name}}</b>
+            <div>{{customer.address}}</div>
+            <div>{{customer.phone}}</div>
+            <div>GSTIN: {{customer.gstin_label}}</div>
+        </div>
+        <div>
+            <div class="lbl">Shipped to</div>
+            {{#ship_to}}<b>{{ship_to.name}}</b><div>{{ship_to.address}}</div>{{/ship_to}}
+            {{^ship_to}}<span class="muted">Collected at the counter</span>{{/ship_to}}
+        </div>
+        <div>
+            <div class="lbl">Details</div>
+            <div>Payment: {{payment_status_label}}</div>
+            <div>Reverse charge: No</div>
+            <div>Sold by: {{sold_by}}</div>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>#</th><th>Item</th><th>HSN</th><th>Batch / Exp</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Taxable</th>
+                {{#is_intra_state}}<th class="num">CGST</th><th class="num">SGST</th>{{/is_intra_state}}
+                {{^is_intra_state}}<th class="num">IGST</th>{{/is_intra_state}}
+                <th class="num">Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#items}}
+            <tr>
+                <td>{{index}}</td><td>{{name}}</td><td>{{hsn_code}}</td><td>{{batch}}</td>
+                <td class="num">{{quantity}} {{unit}}</td><td class="num">{{rate}}</td><td class="num">{{taxable}}</td>
+                {{#is_intra_state}}<td class="num">{{cgst}} <span class="muted">{{half_rate}}%</span></td><td class="num">{{sgst}} <span class="muted">{{half_rate}}%</span></td>{{/is_intra_state}}
+                {{^is_intra_state}}<td class="num">{{igst}} <span class="muted">{{tax_rate}}%</span></td>{{/is_intra_state}}
+                <td class="num">{{amount}}</td>
+            </tr>
+            {{/items}}
+        </tbody>
+    </table>
+
+    <div class="bottom">
+        <div>
+            <div class="lbl">HSN / SAC summary</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>HSN</th><th class="num">Taxable</th>
+                        {{#is_intra_state}}<th class="num">CGST</th><th class="num">SGST</th>{{/is_intra_state}}
+                        {{^is_intra_state}}<th class="num">IGST</th>{{/is_intra_state}}
+                        <th class="num">Total tax</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#tax_summary}}
+                    <tr>
+                        <td>{{hsn_code}} @{{tax_rate}}%</td><td class="num">{{taxable}}</td>
+                        {{#is_intra_state}}<td class="num">{{cgst}}</td><td class="num">{{sgst}}</td>{{/is_intra_state}}
+                        {{^is_intra_state}}<td class="num">{{igst}}</td>{{/is_intra_state}}
+                        <td class="num">{{total_tax}}</td>
+                    </tr>
+                    {{/tax_summary}}
+                </tbody>
+            </table>
+            <div class="lbl" style="margin-top: 10px">Amount in words</div>
+            <div>{{amount_in_words}}</div>
+        </div>
+        <table class="totals">
+            <tr><td>Taxable value</td><td class="num">{{totals.taxable}}</td></tr>
+            {{#is_intra_state}}<tr><td>CGST</td><td class="num">{{totals.cgst}}</td></tr><tr><td>SGST</td><td class="num">{{totals.sgst}}</td></tr>{{/is_intra_state}}
+            {{^is_intra_state}}<tr><td>IGST</td><td class="num">{{totals.igst}}</td></tr>{{/is_intra_state}}
+            {{#totals.has_shipping}}<tr><td>Delivery</td><td class="num">{{totals.shipping}}</td></tr>{{/totals.has_shipping}}
+            <tr><td>Round off</td><td class="num">{{totals.round_off}}</td></tr>
+            <tr class="grand"><td>Total</td><td class="num">₹{{totals.grand_total}}</td></tr>
+            <tr><td>Paid</td><td class="num">{{totals.paid}}</td></tr>
+            <tr><td>Due</td><td class="num">{{totals.due}}</td></tr>
+        </table>
+    </div>
+
+    <p class="muted" style="margin-top: 18px">This is a computer-generated invoice. For {{business.name}} — Authorised signatory</p>
+</div>

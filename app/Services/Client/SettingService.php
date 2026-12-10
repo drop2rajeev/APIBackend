@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Client;
 
+use App\Exceptions\ApiException;
 use App\Models\Client;
 use App\Models\ModuleLog;
 use App\Services\BaseService;
+use App\Traits\NumbersDocuments;
 
 /**
  * @author  Rajeev Gupta
@@ -15,6 +17,8 @@ use App\Services\BaseService;
  */
 final class SettingService extends BaseService
 {
+    use NumbersDocuments;
+
     public function getSettings(): array
     {
         $user = $this->authUser;
@@ -27,8 +31,8 @@ final class SettingService extends BaseService
             'company' => $client ? [
                 'currency' => $client->meta['currency'] ?? null,
                 'fy_start_month' => $client->fy_start_month,
-                // No numbered documents exist yet; the invoice module turns this off once the first one is issued.
-                'can_change_fy' => true,
+                // Locked once the first numbered document exists: numbers already given belong to the current year.
+                'can_change_fy' => ! $this->hasNumberedDocuments($client->client_id),
                 'is_owner' => $client->user_id === $user->getKey(),
             ] : null,
         ];
@@ -44,6 +48,12 @@ final class SettingService extends BaseService
     public function updateCompany(array $data): array
     {
         $client = $this->applyFilters(Client::query(), ['client_id' => $this->workplaceClientId()])->firstOrFail();
+
+        $isFyChange = (int) $data['fy_start_month'] !== $client->fy_start_month;
+        if ($isFyChange && $this->hasNumberedDocuments($client->client_id)) {
+            throw new ApiException('The financial year start is locked: numbered documents already exist.', 409);
+        }
+
         $client->fill($data)->save();
 
         $changes = ModuleLog::changesOf($client);

@@ -17,11 +17,11 @@ use Illuminate\Validation\Rule;
  */
 final class BusinessRequest extends FormRequest
 {
-    private const GSTIN = '/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/';
+    public const GSTIN = '/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/';
 
-    private const PHONE = '/^\+?[0-9]{10,15}$/';
+    public const PHONE = '/^\+?[0-9]{10,15}$/';
 
-    private const PINCODE = '/^[0-9A-Za-z -]{3,10}$/';
+    public const PINCODE = '/^[0-9A-Za-z -]{3,10}$/';
 
     public function authorize(): bool
     {

@@ -8,10 +8,7 @@ use App\Exceptions\ApiException;
 use App\Models\Admin;
 use App\Models\ApplicationLog;
 use App\Models\ModuleLog;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Carbon;
+use App\Traits\PagedQueries;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -21,7 +18,7 @@ use Illuminate\Support\Facades\Cache;
  */
 final class AuditLogService extends BaseService
 {
-    public const PAGE_SIZE = 50;
+    use PagedQueries;
 
     public const IP_DETAILS_CACHE_DAYS = 7;
 
@@ -141,29 +138,6 @@ final class AuditLogService extends BaseService
             'actions' => array_map(static fn (array $module): array => $options($module['actions']), ApplicationLog::ADMIN_MODULES),
             'admins' => $admins,
         ];
-    }
-
-    /** from / to (whole days, both included) as created_at conditions. */
-    private function dateRange(array $filters): array
-    {
-        return [
-            'created_at >=' => isset($filters['from']) ? Carbon::parse($filters['from'])->startOfDay() : null,
-            'created_at <' => isset($filters['to']) ? Carbon::parse($filters['to'])->addDay()->startOfDay() : null,
-        ];
-    }
-
-    /**
-     * One page newest first; no count(*): one extra row tells whether more exist.
-     *
-     * @return array{0: Collection<int, Model>, 1: int|null}
-     */
-    private function cursorPage(Builder $query, string $primaryKey): array
-    {
-        $rows = $query->orderByDesc($primaryKey)->limit(self::PAGE_SIZE + 1)->get();
-        $hasMore = $rows->count() > self::PAGE_SIZE;
-        $rows = $rows->take(self::PAGE_SIZE);
-
-        return [$rows, $hasMore ? $rows->last()->getAttribute($primaryKey) : null];
     }
 
     /**

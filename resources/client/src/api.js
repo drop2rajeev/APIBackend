@@ -93,8 +93,8 @@ export function device() {
     return { device_id: deviceId(), device_type: 'web', device_name: `${browser} on ${os}` };
 }
 
-/** One request without session handling; a path is relative to API_BASE, a full URL is used as-is; a FormData body goes as multipart. */
-export async function api(path, { method = 'GET', body, token } = {}) {
+/** One request without session handling; a path is relative to API_BASE, a full URL is used as-is; a FormData body goes as multipart; asBlob returns a file. */
+export async function api(path, { method = 'GET', body, token, asBlob = false } = {}) {
     const headers = { Accept: 'application/json' };
     const isFormData = body instanceof FormData;
     // The browser sets the multipart boundary itself, so a FormData body gets no Content-Type here.
@@ -113,6 +113,10 @@ export async function api(path, { method = 'GET', body, token } = {}) {
         response = await fetch(url, { method, headers, body: payload });
     } catch {
         throw new ApiError('Could not reach the server. Check your connection and try again.', 0);
+    }
+
+    if (asBlob && response.ok) {
+        return response.blob();
     }
 
     const json = await response.json().catch(() => null);

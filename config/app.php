@@ -15,6 +15,9 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // Printed under every client document, outside the client-editable template.
+    'copyright' => env('APP_COPYRIGHT', 'Made with '.env('APP_NAME', 'Laravel')),
+
     // Frontends the emailed links (reset password, verify email) and Google / GitHub sign-in return to.
     'frontend_url' => [
         'admin' => env('ADMIN_FRONTEND_URL', 'http://localhost:5173'),

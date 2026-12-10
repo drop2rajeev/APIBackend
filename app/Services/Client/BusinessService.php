@@ -17,6 +17,7 @@ use App\Models\Subscription;
 use App\Models\Warehouse;
 use App\Services\AuthService;
 use App\Services\BaseService;
+use App\Traits\CompressesImages;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,8 @@ use Illuminate\Support\Str;
  */
 final class BusinessService extends BaseService
 {
+    use CompressesImages;
+
     private const LOGO_SIZE = 256;
 
     private const BUSINESS_FIELDS = [
@@ -219,26 +222,8 @@ final class BusinessService extends BaseService
     {
         $business = $this->findWorkplaceBusiness($businessId);
 
-        $image = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
-        if ($image === false) {
-            throw new ApiException('That file is not a readable image.', 422);
-        }
-
-        $width = imagesx($image);
-        $height = imagesy($image);
-        $scale = min(1, self::LOGO_SIZE / max($width, $height));
-
-        $logo = imagescale(
-            $image,
-            max(1, (int) round($width * $scale)),
-            max(1, (int) round($height * $scale)),
-        );
-        imagesavealpha($logo, true);
-
-        ob_start();
-        imagewebp($logo, null, 85);
         $path = 'logos/'.Str::random(40).'.webp';
-        Storage::disk('public')->put($path, (string) ob_get_clean());
+        Storage::disk('public')->put($path, $this->webpFrom($file, self::LOGO_SIZE));
 
         $oldPath = $business->logo_path;
         $business->update(['logo_path' => $path]);

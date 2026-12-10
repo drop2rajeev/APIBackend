@@ -1,0 +1,40 @@
+<style>
+    .doc { font: 12px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1b1f2e; }
+    .doc table { border-collapse: collapse; width: 100%; }
+    .doc th { font-size: 10.5px; text-transform: uppercase; background: #f3f4f8; padding: 6px 8px; border: 1px solid #d9dce6; text-align: left; }
+    .doc td { padding: 6px 8px; border: 1px solid #d9dce6; }
+    .doc .num { text-align: right; }
+    .doc .muted { color: #5f667d; }
+    .doc .head { display: flex; justify-content: space-between; padding-bottom: 12px; border-bottom: 2px solid #1b1f2e; margin-bottom: 12px; }
+    .doc h1 { font-size: 20px; margin: 0; }
+</style>
+<div class="doc">
+    <div class="head">
+        <div>
+            <h1>{{business.name}}</h1>
+            <div class="muted">{{business.address}}</div>
+            {{#business.gstin}}<div><b>GSTIN {{business.gstin}}</b></div>{{/business.gstin}}
+        </div>
+        <div style="text-align: right">
+            <h1>CREDIT NOTE</h1>
+            <div>No <b>{{credit_note.credit_note_no}}</b></div>
+            <div>Date {{credit_note.credit_note_date}}</div>
+            {{#credit_note.order_no}}<div>Against {{credit_note.order_no}}</div>{{/credit_note.order_no}}
+        </div>
+    </div>
+    <p><b>Issued to:</b> {{customer.name}} {{customer.phone}}</p>
+    <table>
+        <thead><tr><th>Reason</th><th class="num">Amount</th><th class="num">Used</th><th class="num">Balance</th></tr></thead>
+        <tbody>
+            <tr>
+                <td>{{credit_note.reason}}</td>
+                <td class="num">₹{{credit_note.amount}}</td>
+                <td class="num">{{credit_note.used_amount}}</td>
+                <td class="num">{{credit_note.balance}}</td>
+            </tr>
+        </tbody>
+    </table>
+    <p>Amount in words: {{amount_in_words}}</p>
+    {{#credit_note.expires_on}}<p class="muted">Valid until {{credit_note.expires_on}}.</p>{{/credit_note.expires_on}}
+    <p class="muted">Use this credit note on your next purchase with us. For {{business.name}} — Authorised signatory</p>
+</div>

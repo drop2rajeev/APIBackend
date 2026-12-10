@@ -2,6 +2,7 @@
 import { computed, inject } from 'vue';
 import { formatDate, PLAN_LABELS } from '../businesses.js';
 import AppIcon from '../components/AppIcon.vue';
+import DashboardPanel from '../components/DashboardPanel.vue';
 
 const LEVEL_LABELS = {
     view: 'View',
@@ -25,7 +26,9 @@ const AREA_LABELS = {
     settings: 'Business settings',
 };
 
-const { person, workplace, currentBusiness } = inject('shell');
+const { person, workplace, currentBusiness, can } = inject('shell');
+
+const hasSeveralBusinesses = computed(() => (workplace.value?.businesses?.length ?? 0) > 1);
 
 const firstName = computed(() => person.value?.name?.split(' ')[0] ?? '');
 const isOwner = computed(() => workplace.value?.role === 'owner');
@@ -60,6 +63,8 @@ const roleText = computed(() => {
             </div>
         </div>
     </div>
+
+    <DashboardPanel v-if="currentBusiness && can('reports', 'view')" :business-id="currentBusiness.business_id" :has-several-businesses="hasSeveralBusinesses" />
 
     <template v-if="currentBusiness && isOwner">
         <div v-if="subscription.status === 'awaiting_plan'" class="alert warn">

@@ -26,6 +26,7 @@ class ModuleLog extends Model
             'key' => 'client_log_id',
             'actions' => [
                 'updated' => 'Company settings changed',
+                'integration_saved' => 'Integration saved',
             ],
         ],
         'business' => [
@@ -60,6 +61,70 @@ class ModuleLog extends Model
                 'enabled' => 'Enabled',
                 'removed' => 'Removed',
                 'restored' => 'Restored',
+            ],
+        ],
+        'products' => [
+            'table' => 'z_product_logs',
+            'key' => 'product_log_id',
+            'actions' => [
+                'created' => 'Product added',
+                'updated' => 'Product changed',
+                'barcode_generated' => 'Barcode generated',
+                'deleted' => 'Product deleted',
+            ],
+        ],
+        'parties' => [
+            'table' => 'z_party_logs',
+            'key' => 'party_log_id',
+            'actions' => [
+                'created' => 'Added',
+                'updated' => 'Details changed',
+                'address_added' => 'Address added',
+                'address_updated' => 'Address changed',
+                'address_deleted' => 'Address deleted',
+                'credit_note_issued' => 'Credit note given',
+                'deleted' => 'Deleted',
+            ],
+        ],
+        'purchases' => [
+            'table' => 'z_purchase_logs',
+            'key' => 'purchase_log_id',
+            'actions' => [
+                'created' => 'Draft saved',
+                'updated' => 'Draft changed',
+                'received' => 'Received into stock',
+                'cancelled' => 'Cancelled',
+            ],
+        ],
+        'expenses' => [
+            'table' => 'z_expense_logs',
+            'key' => 'expense_log_id',
+            'actions' => [
+                'created' => 'Added',
+                'updated' => 'Changed',
+                'deleted' => 'Deleted',
+            ],
+        ],
+        'orders' => [
+            'table' => 'z_order_logs',
+            'key' => 'order_log_id',
+            'actions' => [
+                'held' => 'Bill held',
+                'updated' => 'Bill changed',
+                'confirmed' => 'Confirmed',
+                'cancelled' => 'Cancelled',
+                'return_requested' => 'Return requested',
+                'return_approved' => 'Return approved',
+                'return_rejected' => 'Return rejected',
+                'return_received' => 'Returned goods received',
+                'refunded' => 'Return refunded',
+                'commission_set' => 'Commission set',
+                'commission_changed' => 'Commission changed',
+                'commission_removed' => 'Commission removed',
+                'commission_paid' => 'Commission paid',
+                'link_created' => 'Payment link sent',
+                'link_paid' => 'Paid by payment link',
+                'link_cancelled' => 'Payment link cancelled',
             ],
         ],
     ];

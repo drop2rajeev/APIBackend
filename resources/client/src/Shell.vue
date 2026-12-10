@@ -14,6 +14,20 @@ const NAV = [
     ['/', 'Home', 'home', null],
     ['/businesses', 'Businesses', 'building', 'owner'],
     ['/business', 'Business profile', 'building', ['settings', 'view']],
+    ['/sale', 'New sale', 'zap', ['sales', 'edit']],
+    ['/orders', 'Orders', 'send', ['orders', 'view']],
+    ['/returns', 'Returns', 'arrow', ['orders', 'view']],
+    ['/credit-notes', 'Credit notes', 'gift', ['orders', 'view']],
+    ['/commissions', 'Commissions', 'shield', 'money'],
+    ['/expenses', 'Expenses', 'layers', 'expenses'],
+    ['/reports', 'Reports', 'grid', ['reports', 'view']],
+    ['/products', 'Products', 'layers', ['products', 'view']],
+    ['/stock', 'Stock', 'grid', ['stock', 'view']],
+    ['/customers', 'Customers', 'user', ['customers', 'view']],
+    ['/vendors', 'Vendors', 'cart', ['vendors', 'view']],
+    ['/purchases', 'Purchases', 'upload', ['purchases', 'view']],
+    ['/payments', 'Payments', 'key', ['payments', 'view']],
+    ['/payment-links', 'Payment links', 'send', ['payments', 'view']],
     ['/employees', 'Employees', 'users', ['staff', 'view']],
     ['/settings', 'Settings', 'settings', null],
 ];
@@ -57,6 +71,12 @@ function mayOpen(rule) {
     if (rule === 'owner') {
         return isOwner.value;
     }
+    if (rule === 'money') {
+        return Boolean(access.value?.money);
+    }
+    if (rule === 'expenses') {
+        return Boolean(access.value?.money) && can('expenses', 'view');
+    }
 
     return can(...rule);
 }
@@ -66,7 +86,10 @@ const nav = computed(() => NAV.filter(([path, , , rule]) => mayOpen(rule) && !(p
 
 // A typed URL gets the same check as the menu.
 const mayOpenPage = computed(() => {
-    const entry = NAV.find(([path]) => path === route.path);
+    // A detail page opens from its list, so it shares that list's rule.
+    const detailOf = { '/product': '/products', '/customer': '/customers', '/vendor': '/vendors', '/purchase': '/purchases', '/order': '/orders', '/return': '/returns', '/document': '/orders' };
+    const path = detailOf[route.path] ?? route.path;
+    const entry = NAV.find(([navPath]) => navPath === path);
 
     return entry === undefined || mayOpen(entry[3]);
 });
