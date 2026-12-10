@@ -50,7 +50,7 @@ return [
         ],
     ],
 
-    // Admin → Audit log (application_logs): rows older than this are deleted by the daily schedule.
+    // Admin → Audit log (z_application_logs) and every z_<module>_logs table: rows older than this are deleted by the daily schedule.
     'audit_log' => [
         'retention_days' => (int) env('AUDIT_LOG_RETENTION_DAYS', 365),
     ],

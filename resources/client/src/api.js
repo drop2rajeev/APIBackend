@@ -5,6 +5,9 @@ export const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:8000/
 
 const SESSION_KEY = 'client_session';
 const DEVICE_KEY = 'device_id';
+
+/** The page a signed-out visitor asked for, opened after sign-in. */
+export const AFTER_SIGN_IN_KEY = 'after_sign_in';
 let refreshing = null;
 
 export class ApiError extends Error {
@@ -31,14 +34,24 @@ export const session = shallowRef(readSession());
 
 /** Store a sign-in / refresh answer's token pair; null signs out this browser. */
 export function setSession(data) {
-    session.value = data ? { access_token: data.access_token, refresh_token: data.refresh_token } : null;
+    session.value = data
+        ? { access_token: data.access_token, refresh_token: data.refresh_token, client_id: data.client_id ?? null }
+        : null;
     session.value ? localStorage.setItem(SESSION_KEY, JSON.stringify(session.value)) : localStorage.removeItem(SESSION_KEY);
 }
 
 // Another tab signed in, refreshed or signed out.
 window.addEventListener('storage', (event) => {
-    if (event.key === SESSION_KEY) {
-        session.value = readSession();
+    if (event.key !== SESSION_KEY) {
+        return;
+    }
+
+    const previousClientId = session.value?.client_id ?? null;
+    session.value = readSession();
+
+    // Another tab opened a different workplace: this tab reloads so it never shows the old account's data.
+    if (session.value && (session.value.client_id ?? null) !== previousClientId) {
+        window.location.reload();
     }
 });
 
@@ -47,7 +60,8 @@ function deviceId() {
     let id = localStorage.getItem(DEVICE_KEY);
     if (!id) {
         // randomUUID needs a secure context; getRandomValues works on plain http too.
-        id = crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+        const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+        id = crypto.randomUUID?.() ?? randomHex();
         localStorage.setItem(DEVICE_KEY, id);
     }
 
@@ -57,16 +71,34 @@ function deviceId() {
 /** Device fields every sign-in sends; the token row shows them as the device. */
 export function device() {
     const ua = navigator.userAgent;
-    const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
-    const os = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac OS/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'unknown OS';
+    // First match wins: Edge and Opera also say "Chrome", Chrome also says "Safari".
+    const firstMatch = (patterns, fallback) => patterns.find(([pattern]) => pattern.test(ua))?.[1] ?? fallback;
+
+    const browser = firstMatch([
+        [/Edg\//, 'Edge'],
+        [/OPR\//, 'Opera'],
+        [/Firefox\//, 'Firefox'],
+        [/Chrome\//, 'Chrome'],
+        [/Safari\//, 'Safari'],
+    ], 'Browser');
+
+    const os = firstMatch([
+        [/Windows/, 'Windows'],
+        [/Android/, 'Android'],
+        [/iPhone|iPad/, 'iOS'],
+        [/Mac OS/, 'macOS'],
+        [/Linux/, 'Linux'],
+    ], 'unknown OS');
 
     return { device_id: deviceId(), device_type: 'web', device_name: `${browser} on ${os}` };
 }
 
-/** One request without session handling; a path is relative to API_BASE, a full URL is used as-is. */
+/** One request without session handling; a path is relative to API_BASE, a full URL is used as-is; a FormData body goes as multipart. */
 export async function api(path, { method = 'GET', body, token } = {}) {
     const headers = { Accept: 'application/json' };
-    if (body !== undefined) {
+    const isFormData = body instanceof FormData;
+    // The browser sets the multipart boundary itself, so a FormData body gets no Content-Type here.
+    if (body !== undefined && !isFormData) {
         headers['Content-Type'] = 'application/json';
     }
     if (token) {
@@ -75,7 +107,10 @@ export async function api(path, { method = 'GET', body, token } = {}) {
 
     let response;
     try {
-        response = await fetch(path.startsWith('http') ? path : API_BASE + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+        const url = path.startsWith('http') ? path : API_BASE + path;
+        const payload = body === undefined || isFormData ? body : JSON.stringify(body);
+
+        response = await fetch(url, { method, headers, body: payload });
     } catch {
         throw new ApiError('Could not reach the server. Check your connection and try again.', 0);
     }
@@ -85,7 +120,14 @@ export async function api(path, { method = 'GET', body, token } = {}) {
         // The API writes every message and decides every wait; Retry-After only drives the button countdown.
         const retryAfter = Number(response.headers.get('Retry-After'));
 
-        throw new ApiError(json?.message || 'Something went wrong. Please try again.', response.status, json?.errors ?? null, response.status === 429 && retryAfter > 0 ? retryAfter : 0);
+        const waitSeconds = response.status === 429 && retryAfter > 0 ? retryAfter : 0;
+
+        throw new ApiError(
+            json?.message || 'Something went wrong. Please try again.',
+            response.status,
+            json?.errors ?? null,
+            waitSeconds,
+        );
     }
 
     return json;

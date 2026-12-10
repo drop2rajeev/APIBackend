@@ -111,7 +111,8 @@ if (! function_exists('uploadFile')) {
             $file instanceof UploadedFile => strtolower($file->getClientOriginalExtension()),
             default => strtolower($file->getExtension()),
         };
-        $extension = preg_match('/^(php\d?|phtml|phar|pht|phps|html?|xhtml|shtml|svgz?|xml|js|mjs|jsp|aspx?|cgi|pl|py|sh|htaccess|exe)$/', $extension) === 1 ? 'bin' : $extension;
+        $runnableExtensions = 'php\d?|phtml|phar|pht|phps|html?|xhtml|shtml|svgz?|xml|js|mjs|jsp|aspx?|cgi|pl|py|sh|htaccess|exe';
+        $extension = preg_match('/^('.$runnableExtensions.')$/', $extension) === 1 ? 'bin' : $extension;
         $filename ??= Str::uuid().'.'.$extension;
 
         is_string($file)
@@ -322,7 +323,10 @@ if (! function_exists('getFlagUrl')) {
         }
 
         $allowedWidths = [20, 40, 80, 160, 320, 640, 1280, 2560];
-        $allowedFixed = ['16x12', '20x15', '24x18', '28x21', '32x24', '36x27', '40x30', '48x36', '56x42', '60x45', '64x48', '72x54', '80x60', '84x63', '96x72', '108x81', '120x90', '128x96', '144x108', '160x120', '192x144', '224x168', '256x192'];
+        $allowedFixed = [
+            '16x12', '20x15', '24x18', '28x21', '32x24', '36x27', '40x30', '48x36', '56x42', '60x45', '64x48', '72x54',
+            '80x60', '84x63', '96x72', '108x81', '120x90', '128x96', '144x108', '160x120', '192x144', '224x168', '256x192',
+        ];
 
         $size = strtolower((string) $size);
         if (str_contains($size, 'x')) {
@@ -378,10 +382,14 @@ if (! function_exists('geoIpDetails')) {
         }
 
         // Every free field; the default answer leaves out continent, district, currency, AS name, hostname and the mobile / proxy / hosting flags.
-        $fields = 'status,message,continent,country,countryCode,regionName,city,district,zip,lat,lon,timezone,offset,currency,isp,org,as,asname,reverse,mobile,proxy,hosting,query';
+        $fields = implode(',', [
+            'status', 'message', 'continent', 'country', 'countryCode', 'regionName', 'city', 'district', 'zip', 'lat', 'lon',
+            'timezone', 'offset', 'currency', 'isp', 'org', 'as', 'asname', 'reverse', 'mobile', 'proxy', 'hosting', 'query',
+        ]);
 
         // 3-second cap: file_get_contents had none, so a slow lookup held the request for up to 60 s.
-        $response = rescue(static fn () => json_decode(Http::timeout(3)->get("http://ip-api.com/json/{$ip}", ['fields' => $fields])->body(), false), null, false);
+        $lookUp = static fn () => json_decode(Http::timeout(3)->get("http://ip-api.com/json/{$ip}", ['fields' => $fields])->body(), false);
+        $response = rescue($lookUp, null, false);
 
         if (! $response || $response->status == 'fail') {
             throw new ApiException('Could not look up this IP address. Try again later.', 422);

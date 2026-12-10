@@ -197,7 +197,7 @@
         <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close><i data-i="send"></i>Send</button></div>
     </div></div>
 
-    <div class="design-note"><b>Design note.</b> GET /admin/clients/{client} → <code>admin.clients.show</code>; POST <code>admin.clients.suspend</code> / <code>reactivate</code> (ConfirmAdminPassword), POST <code>admin.subscriptions.extend</code>, POST <code>admin.clients.resend-verification</code>. Reads <code>clients</code>, <code>users</code>, <code>businesses</code>, <code>business_users</code>, <code>subscriptions</code>, <code>subscription_payments</code>, <code>notifications</code>, <code>application_logs</code>; integrations from <code>businesses.settings</code> (status flags only). Each tab loads lazily. URL state: <code>?id=</code> <code>?tab=</code>. New audit module <code>client</code> joins <code>ApplicationLog::ADMIN_MODULES</code>.</div>
+    <div class="design-note"><b>Design note.</b> GET /admin/clients/{client} → <code>admin.clients.show</code>; POST <code>admin.clients.suspend</code> / <code>reactivate</code> (ConfirmAdminPassword), POST <code>admin.subscriptions.extend</code>, POST <code>admin.clients.resend-verification</code>. Reads <code>clients</code>, <code>users</code>, <code>businesses</code>, <code>employees</code>, <code>subscriptions</code>, <code>subscription_payments</code>, <code>notifications</code>, <code>application_logs</code>; integrations from <code>businesses.settings</code> (status flags only). Each tab loads lazily. URL state: <code>?id=</code> <code>?tab=</code>. New audit module <code>client</code> joins <code>ApplicationLog::ADMIN_MODULES</code>.</div>
 </main>
 </body>
 </html>

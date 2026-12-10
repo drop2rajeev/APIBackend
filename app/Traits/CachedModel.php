@@ -29,7 +29,13 @@ trait CachedModel
     {
         /** @var Model $model */
         $model = app(static::class);
-        $rows = Cache::memo()->rememberForever(static::cacheKey(), static fn (): array => $model->newQuery()->orderBy($model->getKeyName())->get()->map->getAttributes()->all());
+        $rows = Cache::memo()->rememberForever(static::cacheKey(), static function () use ($model): array {
+            return $model->newQuery()
+                ->orderBy($model->getKeyName())
+                ->get()
+                ->map->getAttributes()
+                ->all();
+        });
 
         return $model->newCollection(array_map(static fn (array $attributes): static => $model->newFromBuilder($attributes), $rows));
     }

@@ -22,7 +22,11 @@ final class AuditLogRequest extends FormRequest
 
     public function rules(): array
     {
-        $actions = array_merge(...array_values(array_map(static fn (array $module): array => array_keys($module['actions']), ApplicationLog::ADMIN_MODULES)));
+        $actionsPerModule = array_map(
+            static fn (array $module): array => array_keys($module['actions']),
+            ApplicationLog::ADMIN_MODULES,
+        );
+        $actions = array_merge(...array_values($actionsPerModule));
 
         return [
             'module_name' => ['nullable', 'string', Rule::in(array_keys(ApplicationLog::ADMIN_MODULES))],

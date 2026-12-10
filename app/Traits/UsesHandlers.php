@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Traits;
 
 use App\Handlers\NotifyHandler;
+use App\Handlers\PermissionHandler;
 use App\Models\Admin;
 use App\Models\User;
 
@@ -21,6 +22,10 @@ trait UsesHandlers
     }
 
     /** Handlers are #[Singleton]: every read returns the same instance. */
+    public PermissionHandler $permissionHandler {
+        get => app(PermissionHandler::class);
+    }
+
     public NotifyHandler $notifyHandler {
         get => app(NotifyHandler::class);
     }

@@ -13,6 +13,15 @@ const error = ref('');
 const isBusy = ref(false);
 const { secondsLeft: waitSeconds, startFrom: startWait } = useWait('forgot-password', () => email.value);
 
+// A wait set by the API wins over the busy state.
+const submitLabel = computed(() => {
+    if (waitSeconds.value > 0) {
+        return `Try again in ${formatWait(waitSeconds.value)}`;
+    }
+
+    return isBusy.value ? 'Sending…' : 'Send reset link';
+});
+
 // The "link sent" step lives in ?step=, so a refresh keeps it.
 const isSent = computed(() => route.query.step === 'sent');
 
@@ -57,7 +66,7 @@ async function submit() {
                     <input id="email" v-model="email" type="email" placeholder="you@example.com" autocomplete="username" required autofocus>
                 </div>
                 <button type="submit" class="btn primary lg block" :disabled="isBusy || waitSeconds > 0">
-                    <AppIcon name="send" />{{ waitSeconds > 0 ? `Try again in ${formatWait(waitSeconds)}` : isBusy ? 'Sending…' : 'Send reset link' }}
+                    <AppIcon name="send" />{{ submitLabel }}
                 </button>
             </form>
             <p class="muted mt" style="text-align: center"><RouterLink to="/login">Back to sign in</RouterLink></p>

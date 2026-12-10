@@ -32,7 +32,7 @@ Keys, secrets, passwords, tokens, webhook secrets → `.env` → `config/service
 | `systemConfig:{KEY}` | config row | `setValue()` |
 | `plans:active` | active plans | plan saved |
 | `business:{id}:subscription` | ends_at, status, plan limits | payment / renewal / expiry job / suspend |
-| `user:{id}:client:{client_id}:access` | access map: businesses, role, areas × level, money | any departments / business_users / business change (bump the client's version key) |
+| `user:{id}:client:{client_id}:access` | access map: businesses, role, areas × level, money | any departments / employees / business change (bump the client's version key) |
 | `business:{id}:settings` | business row + settings | business saved |
 | `business:{id}:categories` | product category dropdown | category saved |
 | `business:{id}:low_stock_count` | badge count | any stock movement |

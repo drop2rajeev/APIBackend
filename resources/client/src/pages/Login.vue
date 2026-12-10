@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { api, device, formatWait, setSession, useWait } from '../api.js';
 import AppAlert from '../components/AppAlert.vue';
 import AppIcon from '../components/AppIcon.vue';
@@ -12,6 +12,15 @@ const form = reactive({ email: '', password: '' });
 const result = ref({ type: 'bad', message: '' });
 const isBusy = ref(false);
 const { secondsLeft: waitSeconds, startFrom: startWait } = useWait('login', () => form.email);
+
+// A wait set by the API wins over the busy state.
+const submitLabel = computed(() => {
+    if (waitSeconds.value > 0) {
+        return `Try again in ${formatWait(waitSeconds.value)}`;
+    }
+
+    return isBusy.value ? 'Signing in…' : 'Sign in';
+});
 
 async function submit() {
     isBusy.value = true;
@@ -67,11 +76,16 @@ async function submit() {
                 <PasswordInput id="password" v-model="form.password" autocomplete="current-password" required />
             </div>
             <button type="submit" class="btn primary lg block" :disabled="isBusy || waitSeconds > 0">
-                <AppIcon name="arrow" />{{ waitSeconds > 0 ? `Try again in ${formatWait(waitSeconds)}` : isBusy ? 'Signing in…' : 'Sign in' }}
+                <AppIcon name="arrow" />{{ submitLabel }}
             </button>
         </form>
 
-        <SocialButtons divider-first :disabled="isBusy" @busy="isBusy = $event" @error="result = { type: 'bad', message: $event }" />
+        <SocialButtons
+            divider-first
+            :disabled="isBusy"
+            @busy="isBusy = $event"
+            @error="result = { type: 'bad', message: $event }"
+        />
 
         <p class="muted mt" style="text-align: center">New to BizDesk? <RouterLink to="/signup">Create an account</RouterLink></p>
     </AuthLayout>

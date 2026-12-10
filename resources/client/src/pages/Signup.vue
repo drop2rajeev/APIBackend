@@ -15,6 +15,15 @@ const error = ref('');
 const isBusy = ref(false);
 const { secondsLeft: waitSeconds, startFrom: startWait } = useWait('signup', () => form.email);
 
+// A wait set by the API wins over the busy state.
+const submitLabel = computed(() => {
+    if (waitSeconds.value > 0) {
+        return `Try again in ${formatWait(waitSeconds.value)}`;
+    }
+
+    return isBusy.value ? 'Creating…' : 'Create account';
+});
+
 // The "check your email" step lives in ?step=, so a refresh keeps it.
 const isSent = computed(() => route.query.step === 'check-email');
 
@@ -62,7 +71,13 @@ async function submit() {
             <h1>Create your account</h1>
             <p class="muted mb">One login for every business you own or work in.</p>
 
-            <SocialButtons verb="Sign up" divider="or with email" :disabled="isBusy" @busy="isBusy = $event" @error="error = $event" />
+            <SocialButtons
+                verb="Sign up"
+                divider="or with email"
+                :disabled="isBusy"
+                @busy="isBusy = $event"
+                @error="error = $event"
+            />
 
             <AppAlert :message="error" />
 
@@ -85,7 +100,7 @@ async function submit() {
                     <PasswordInput id="password_confirmation" v-model="form.password_confirmation" autocomplete="new-password" required />
                 </div>
                 <button type="submit" class="btn primary lg block" :disabled="isBusy || waitSeconds > 0">
-                    <AppIcon name="arrow" />{{ waitSeconds > 0 ? `Try again in ${formatWait(waitSeconds)}` : isBusy ? 'Creating…' : 'Create account' }}
+                    <AppIcon name="arrow" />{{ submitLabel }}
                 </button>
             </form>
 

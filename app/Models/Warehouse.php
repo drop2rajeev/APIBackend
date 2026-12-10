@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Traits\RecordsAuthor;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * @author  Rajeev Gupta
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Warehouse extends Model
 {
-    use RecordsAuthor;
+    use RecordsAuthor, SoftDeletes;
 
     protected $primaryKey = 'warehouse_id';
 

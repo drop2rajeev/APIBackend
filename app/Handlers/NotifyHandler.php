@@ -91,9 +91,23 @@ final class NotifyHandler
      *
      * @throws Exception 422 on an invalid phone number
      */
-    public function notifySms(string $to, string $message, array $replace = [], string $event = 'general', ?string $secret = null, ?Model $person = null, bool $queue = true): int
-    {
-        return $this->dispatchMessage(['channel' => 'sms', 'recipient' => $this->phone($to), 'title' => null, 'body' => strtr($message, $replace)], $event, $secret, $person, $queue);
+    public function notifySms(
+        string $to,
+        string $message,
+        array $replace = [],
+        string $event = 'general',
+        ?string $secret = null,
+        ?Model $person = null,
+        bool $queue = true,
+    ): int {
+        $text = [
+            'channel' => 'sms',
+            'recipient' => $this->phone($to),
+            'title' => null,
+            'body' => strtr($message, $replace),
+        ];
+
+        return $this->dispatchMessage($text, $event, $secret, $person, $queue);
     }
 
     /**
@@ -102,9 +116,23 @@ final class NotifyHandler
      *
      * @throws Exception 422 on an invalid phone number
      */
-    public function notifyWhatsapp(string $to, string $message, array $replace = [], string $event = 'general', ?string $secret = null, ?Model $person = null, bool $queue = true): int
-    {
-        return $this->dispatchMessage(['channel' => 'whatsapp', 'recipient' => $this->phone($to), 'title' => null, 'body' => strtr($message, $replace)], $event, $secret, $person, $queue);
+    public function notifyWhatsapp(
+        string $to,
+        string $message,
+        array $replace = [],
+        string $event = 'general',
+        ?string $secret = null,
+        ?Model $person = null,
+        bool $queue = true,
+    ): int {
+        $text = [
+            'channel' => 'whatsapp',
+            'recipient' => $this->phone($to),
+            'title' => null,
+            'body' => strtr($message, $replace),
+        ];
+
+        return $this->dispatchMessage($text, $event, $secret, $person, $queue);
     }
 
     /**
@@ -114,8 +142,15 @@ final class NotifyHandler
      * @param  array<string, string>  $replace  placeholder => value, applied to title and message
      * @return int notification_id
      */
-    public function notifyPush(Model $person, string $title, string $message, array $payload = [], array $replace = [], string $event = 'general', bool $queue = true): int
-    {
+    public function notifyPush(
+        Model $person,
+        string $title,
+        string $message,
+        array $payload = [],
+        array $replace = [],
+        string $event = 'general',
+        bool $queue = true,
+    ): int {
         return $this->dispatchMessage([
             'channel' => 'push',
             'recipient' => null,
@@ -147,13 +182,21 @@ final class NotifyHandler
     /** Rows past the retention window; public because the queued sweep calls it. */
     public function clearExpired(): int
     {
-        return deleteInBatches(Notification::query()->where('created_at', '<', now()->subDays((int) config('services.notification.retention_days', 60))));
+        $keepDays = (int) config('services.notification.retention_days', 60);
+
+        return deleteInBatches(Notification::query()->where('created_at', '<', now()->subDays($keepDays)));
     }
 
     /** Writes the queued row, then sends on the queue (payload encrypted: it carries the unmasked secret) or right away. */
     private function dispatchMessage(array $message, string $event, ?string $secret, ?Model $person, bool $queue): int
     {
-        $mask = static fn (?string $text): ?string => $text === null || $secret === null || $secret === '' ? $text : str_replace($secret, str_repeat('•', mb_strlen($secret)), $text);
+        $mask = static function (?string $text) use ($secret): ?string {
+            if ($text === null || $secret === null || $secret === '') {
+                return $text;
+            }
+
+            return str_replace($secret, str_repeat('•', mb_strlen($secret)), $text);
+        };
 
         // Only users and admins sign in, so any other person model is an admin.
         $personColumn = match (true) {
@@ -267,7 +310,11 @@ final class NotifyHandler
 
         return match ($provider) {
             'log' => $this->logMessage('WhatsApp to '.$message['recipient'], $message),
-            'twilio' => $this->sendThroughTwilio($message, 'whatsapp:'.config('services.notification.whatsapp.twilio.from'), 'whatsapp:'.$message['recipient']),
+            'twilio' => $this->sendThroughTwilio(
+                $message,
+                'whatsapp:'.config('services.notification.whatsapp.twilio.from'),
+                'whatsapp:'.$message['recipient'],
+            ),
             default => throw new Exception("Unknown WhatsApp provider [{$provider}]."),
         };
     }
@@ -277,11 +324,19 @@ final class NotifyHandler
     {
         $config = config('services.notification.sms.twilio');
 
-        $response = Http::asForm()->withBasicAuth((string) $config['sid'], (string) $config['token'])->timeout(10)
-            ->post("https://api.twilio.com/2010-04-01/Accounts/{$config['sid']}/Messages.json", ['From' => $from, 'To' => $to, 'Body' => $message['body']])
+        $url = "https://api.twilio.com/2010-04-01/Accounts/{$config['sid']}/Messages.json";
+
+        $response = Http::asForm()
+            ->withBasicAuth((string) $config['sid'], (string) $config['token'])
+            ->timeout(10)
+            ->post($url, ['From' => $from, 'To' => $to, 'Body' => $message['body']])
             ->throw();
 
-        return ['provider' => 'twilio', 'provider_message_id' => $response->json('sid'), 'details' => ['status' => $response->json('status')]];
+        return [
+            'provider' => 'twilio',
+            'provider_message_id' => $response->json('sid'),
+            'details' => ['status' => $response->json('status')],
+        ];
     }
 
     private function sendPush(array $message): array
@@ -313,21 +368,34 @@ final class NotifyHandler
     {
         $credentials = json_decode((string) @file_get_contents((string) config('services.notification.push.fcm_credentials')), true);
 
-        if (! is_array($credentials) || empty($credentials['project_id']) || empty($credentials['client_email']) || empty($credentials['private_key'])) {
+        $isComplete = is_array($credentials)
+            && ! empty($credentials['project_id'])
+            && ! empty($credentials['client_email'])
+            && ! empty($credentials['private_key']);
+
+        if (! $isComplete) {
             throw new Exception('FCM credentials file is missing or invalid (FCM_CREDENTIALS).');
         }
 
         $accessToken = $this->fcmAccessToken($credentials);
         $url = "https://fcm.googleapis.com/v1/projects/{$credentials['project_id']}/messages:send";
         // FCM data values must be strings.
-        $data = array_map(static fn (mixed $value): string => is_scalar($value) ? (string) $value : (string) json_encode($value), $message['payload'] ?? []);
+        $data = array_map(
+            static fn (mixed $value): string => is_scalar($value) ? (string) $value : (string) json_encode($value),
+            $message['payload'] ?? [],
+        );
+
+        $bodyFor = static fn (string $deviceToken): array => ['message' => array_filter([
+            'token' => $deviceToken,
+            'notification' => ['title' => (string) $message['title'], 'body' => $message['body']],
+            'data' => $data === [] ? null : $data,
+        ])];
 
         $responses = Http::pool(static fn (Pool $pool): array => array_map(
-            static fn (string $deviceToken) => $pool->as($deviceToken)->withToken($accessToken)->timeout(5)->post($url, ['message' => array_filter([
-                'token' => $deviceToken,
-                'notification' => ['title' => (string) $message['title'], 'body' => $message['body']],
-                'data' => $data === [] ? null : $data,
-            ])]),
+            static fn (string $deviceToken) => $pool->as($deviceToken)
+                ->withToken($accessToken)
+                ->timeout(5)
+                ->post($url, $bodyFor($deviceToken)),
             $deviceTokens,
         ));
 
@@ -336,7 +404,12 @@ final class NotifyHandler
 
         foreach ($responses as $deviceToken => $response) {
             $ok = $response instanceof Response && $response->successful();
-            $details[] = ['device' => '…'.substr((string) $deviceToken, -6), 'ok' => $ok, 'error' => $ok ? null : ($response instanceof Response ? $response->json('error.status') : 'connection failed')];
+            $error = match (true) {
+                $ok => null,
+                $response instanceof Response => $response->json('error.status'),
+                default => 'connection failed',
+            };
+            $details[] = ['device' => '…'.substr((string) $deviceToken, -6), 'ok' => $ok, 'error' => $error];
 
             if ($response instanceof Response && ($response->status() === 404 || $response->json('error.details.0.errorCode') === 'UNREGISTERED')) {
                 $deadTokens[] = $deviceToken;
@@ -410,6 +483,8 @@ final class NotifyHandler
     /** Comma-separated addresses, trimmed, lowercase, without blanks or repeats. */
     private function emailList(string $addresses): array
     {
-        return array_values(array_unique(array_filter(array_map(static fn (string $email): string => Str::lower(trim($email)), explode(',', $addresses)))));
+        $emails = array_map(static fn (string $email): string => Str::lower(trim($email)), explode(',', $addresses));
+
+        return array_values(array_unique(array_filter($emails)));
     }
 }

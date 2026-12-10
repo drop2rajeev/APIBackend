@@ -211,9 +211,16 @@ class ExceptionHandler
             $endpoint = request()->route() === null ? null : request()->method().' '.request()->getPathInfo();
             $params = $endpoint === null ? [] : request()->all();
             // Credentials and personal data never leave the server, at any depth; matched on whole words of the snake_cased key, so "shipping" is not a "pin".
-            array_walk_recursive($params, static function (mixed &$value, int|string $key): void {
+            $secretWords = 'pass|password|pwd|token|secret|otp|pin|cvv|cvc|iban|bic|swift|sort_?code|account_?(no|number)|card'
+                .'|authorization|bearer|jwt|cookie|session|api_?key|private_?key|credentials?|signature'
+                .'|email|phone|mobile|telephone|address|add|city|postcode|zip|dob|birth';
+
+            array_walk_recursive($params, static function (mixed &$value, int|string $key) use ($secretWords): void {
                 // The OAuth code and state sign a person in: exact keys only, so hsn_code stays readable.
-                if (in_array($key, ['code', 'state'], true) || preg_match('/(^|_)(pass|password|pwd|token|secret|otp|pin|cvv|cvc|iban|bic|swift|sort_?code|account_?(no|number)|card|authorization|bearer|jwt|cookie|session|api_?key|private_?key|credentials?|signature|email|phone|mobile|telephone|address|add|city|postcode|zip|dob|birth)(_|\d|$)/', Str::snake((string) $key)) === 1) {
+                $isSignInKey = in_array($key, ['code', 'state'], true);
+                $isSecretKey = preg_match('/(^|_)('.$secretWords.')(_|\d|$)/', Str::snake((string) $key)) === 1;
+
+                if ($isSignInKey || $isSecretKey) {
                     $value = '***';
                 }
             });
@@ -234,7 +241,9 @@ class ExceptionHandler
                         // As the staging debug response shows it, minus args (they may carry request data).
                         'trace' => array_diff_key($trace, ['args' => true]),
                         'endpoint' => $endpoint,
-                        'params' => $params === [] ? null : Str::limit((string) json_encode($params, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), 1500),
+                        'params' => $params === []
+                            ? null
+                            : Str::limit((string) json_encode($params, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), 1500),
                     ];
 
                     foreach (array_unique($services) as $service) {
@@ -267,7 +276,12 @@ class ExceptionHandler
                             $send($alert);
                         } catch (Throwable $sendException) {
                             // One service failing must not stop the others; logged only past the dedupe and cap, so a Chat outage stays bounded.
-                            rescue(static fn () => Log::warning('Error alert failed', ['service' => $service, 'fingerprint' => $fingerprint, 'error' => $sendException->getMessage()]), report: false);
+                            $context = [
+                                'service' => $service,
+                                'fingerprint' => $fingerprint,
+                                'error' => $sendException->getMessage(),
+                            ];
+                            rescue(static fn () => Log::warning('Error alert failed', $context), report: false);
                         }
                     }
                 } finally {
@@ -288,6 +302,27 @@ class ExceptionHandler
             throw new \RuntimeException('API_ERROR_ALERT_WEBHOOK_URL is empty in the loaded config.');
         }
 
+        // One labelled line per filled field; an empty one is left out.
+        $labelled = static function (string $label, ?string $text): ?array {
+            if ($text === null) {
+                return null;
+            }
+
+            return ['decoratedText' => ['topLabel' => $label, 'text' => e($text), 'wrapText' => true]];
+        };
+
+        // One "<b>Key</b>: value" line per trace field; Chat renders <b> and <br>.
+        $traceLines = array_map(
+            static function (string $key, mixed $value): string {
+                $text = is_scalar($value) ? (string) $value : (string) json_encode($value);
+
+                return '<b>'.e(ucfirst($key)).'</b>: '.e($text);
+            },
+            array_keys($alert['trace']),
+            array_values($alert['trace']),
+        );
+        $traceParagraph = $traceLines === [] ? null : ['textParagraph' => ['text' => implode('<br>', $traceLines)]];
+
         // throw(): a 4xx/5xx from Chat is otherwise a silent "success".
         Http::timeout(3)->throw()->post($webhookUrl, [
             'cardsV2' => [[
@@ -297,15 +332,10 @@ class ExceptionHandler
                     // One open section: the message, then the trace right under it — nothing to expand.
                     'sections' => [[
                         'widgets' => array_values(array_filter([
-                            ['decoratedText' => ['topLabel' => 'Message', 'text' => e($alert['message']), 'wrapText' => true]],
-                            $alert['endpoint'] === null ? null : ['decoratedText' => ['topLabel' => 'Request', 'text' => e($alert['endpoint']), 'wrapText' => true]],
-                            $alert['params'] === null ? null : ['decoratedText' => ['topLabel' => 'Params', 'text' => e($alert['params']), 'wrapText' => true]],
-                            // One "<b>Key</b>: value" line per trace field; Chat renders <b> and <br>.
-                            $alert['trace'] === [] ? null : ['textParagraph' => ['text' => implode('<br>', array_map(
-                                static fn (string $key, mixed $value): string => '<b>'.e(ucfirst($key)).'</b>: '.e(is_scalar($value) ? (string) $value : (string) json_encode($value)),
-                                array_keys($alert['trace']),
-                                array_values($alert['trace']),
-                            ))]],
+                            $labelled('Message', $alert['message']),
+                            $labelled('Request', $alert['endpoint']),
+                            $labelled('Params', $alert['params']),
+                            $traceParagraph,
                         ])),
                     ]],
                 ],

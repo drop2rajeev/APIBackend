@@ -153,6 +153,7 @@ return new class extends Migration
             $table->enum('device_type', ['android', 'ios', 'web'])->nullable()->comment('Kind of device');
             $table->string('device_name', 100)->nullable()->comment('Phone / browser name, shown in signed-in devices');
             $table->string('push_token')->nullable()->index()->comment('FCM token of this device; push goes to the person\'s live sign-ins');
+            $table->unsignedBigInteger('bound_client_id')->nullable()->index()->comment('clients.client_id this sign-in works in (owner, partner or employee); NULL = not chosen yet, only setup routes work; no FK, the table is created before clients');
             $table->dateTime('last_used_at')->nullable()->comment('Last request made with it');
             $table->dateTime('expires_at')->nullable()->index()->comment('Token stops working after this');
             $table->dateTime('created_at')->nullable()->comment('When the person signed in');
@@ -177,6 +178,24 @@ return new class extends Migration
             $table->softDeletesDatetime()->comment('Soft delete: hidden, kept for history');
             $table->foreign('user_id')->references('user_id')->on('users')->restrictOnDelete();
             $table->foreign('currency_id')->references('currency_id')->on('currencies')->restrictOnDelete();
+        });
+
+        Schema::create('departments', function (Blueprint $table) use ($audit) {
+            $table->comment('Access sets of a client: which areas a person works in and at what level; Management, Accounts, Sales counter, Warehouse seeded with the first business');
+            $table->id('department_id')->comment('Primary key');
+            $table->unsignedBigInteger('client_id')->comment('clients.client_id owning the department');
+            $table->string('name', 50)->comment('Shown in the employee list, e.g. Sales counter, Warehouse, Accounts');
+            $table->jsonb('permissions')->comment('{"areas": {"sales": "edit", "stock": "view", ...}, "money": false}; levels none / view / edit / approve; areas from Department::AREAS');
+            $table->boolean('is_system')->default(false)->comment('One of the four seeded departments: editable, never deleted');
+            $table->dateTime('created_at')->nullable()->comment('When the row was created');
+            $table->dateTime('updated_at')->nullable()->comment('When the row was last changed');
+            $audit($table);
+            $table->softDeletesDatetime()->comment('Soft delete: hidden, kept for history; only a non-system department with no active employee');
+            // Includes deleted rows: adding a deleted name again restores that row.
+            $table->unique(['client_id', 'name']);
+            // Target of employees' (client_id, department_id) FK: a person only gets a department of the same client.
+            $table->unique(['client_id', 'department_id']);
+            $table->foreign('client_id')->references('client_id')->on('clients')->restrictOnDelete();
         });
 
         // ── LEVEL 2 · Business ─────────────────────────────────────────────────
@@ -257,9 +276,35 @@ return new class extends Migration
             $table->dateTime('created_at')->nullable()->comment('When the row was created');
             $table->dateTime('updated_at')->nullable()->comment('When the row was last changed');
             $audit($table);
+            $table->softDeletesDatetime()->comment('Soft delete: hidden, kept for history (stock records keep pointing to it); never the last active one');
             $table->index(['client_id', 'business_id', 'is_active']);
             $table->foreign(['client_id', 'business_id'])->references(['client_id', 'business_id'])->on('businesses')->restrictOnDelete();
             $table->foreign('country_id')->references('country_id')->on('countries')->restrictOnDelete();
+        });
+
+        Schema::create('employees', function (Blueprint $table) use ($audit) {
+            $table->comment('People who work in a business (partner or employee); one user can work in many businesses, with access in each; the owner is never listed here');
+            $table->id('employee_id')->comment('Primary key');
+            $table->unsignedBigInteger('client_id')->comment('clients.client_id');
+            $table->unsignedBigInteger('business_id')->comment('businesses.business_id the person works in');
+            $table->unsignedBigInteger('user_id')->nullable()->index()->comment('users.user_id of the partner / employee, set when the invite is accepted; NULL while invited; also serves "businesses this person works in"');
+            $table->string('email', 150)->index()->comment('Invited email, always lowercase; accepting needs a sign-in with this verified email; also serves "invites for my email"');
+            $table->enum('role', ['partner', 'employee'])->comment('partner = owner-level incl. money data, minus billing / partners / deleting / keys; employee = access from department_id (+ permissions)');
+            $table->unsignedBigInteger('department_id')->nullable()->comment('departments.department_id giving an employee their access; NULL for partners');
+            $table->jsonb('permissions')->nullable()->comment('Personal changes on top of the department, same shape; NULL = exactly the department');
+            $table->enum('status', ['invited', 'active', 'disabled'])->default('invited')->comment('invited = waiting for the person to accept while signed in; disabled = no access to this business only (users.is_active untouched)');
+            $table->dateTime('invite_expires_at')->nullable()->comment('Invited: the invite stops working after this (7 days); a resend sets it 7 days ahead again');
+            $table->dateTime('created_at')->nullable()->comment('When the row was created');
+            $table->dateTime('updated_at')->nullable()->comment('When the row was last changed');
+            $audit($table);
+            $table->softDeletesDatetime()->comment('Soft delete = removed from the business (tokens revoked); kept so old records still show who did what');
+            // Both include deleted rows: inviting a removed email again restores that row.
+            $table->unique(['business_id', 'email']);
+            $table->unique(['business_id', 'user_id']);
+            $table->index(['client_id', 'business_id', 'status']);
+            $table->foreign(['client_id', 'business_id'])->references(['client_id', 'business_id'])->on('businesses')->restrictOnDelete();
+            $table->foreign(['client_id', 'department_id'])->references(['client_id', 'department_id'])->on('departments')->restrictOnDelete();
+            $table->foreign('user_id')->references('user_id')->on('users')->restrictOnDelete();
         });
 
         Schema::create('subscriptions', function (Blueprint $table) use ($audit) {
@@ -311,7 +356,7 @@ return new class extends Migration
             $table->foreign('admin_id')->references('admin_id')->on('admins')->restrictOnDelete();
         });
 
-        Schema::create('application_logs', function (Blueprint $table) use ($audit) {
+        Schema::create('z_application_logs', function (Blueprint $table) use ($audit) {
             $table->comment('Audit trail, insert-only: every super-admin write and sign-in attempt; rows older than services.audit_log.retention_days are deleted daily');
             $table->id('application_log_id')->comment('Primary key; the list pages by it, newest first');
             $table->unsignedBigInteger('admin_id')->nullable()->comment('admins.admin_id who did it; NULL for a sign-in attempt with an email no admin has');
@@ -325,16 +370,49 @@ return new class extends Migration
             $audit($table, 'admins.admin_id');
             $table->index('created_at');
             // Each filter index ends with the key the list sorts by: InnoDB adds it anyway, PostgreSQL needs it spelt out (and makes no FK index).
-            $table->index(['module_name', 'action', 'application_log_id']);
-            $table->index(['module_name', 'record_id', 'application_log_id']);
+            $table->index(['module_name', 'action', 'application_log_id'], 'z_application_logs_module_action_index');
+            $table->index(['module_name', 'record_id', 'application_log_id'], 'z_application_logs_module_record_index');
             $table->index(['admin_id', 'application_log_id']);
             $table->foreign('admin_id')->references('admin_id')->on('admins')->restrictOnDelete();
         });
+
+        // ── Module logs: one insert-only z_<module>_logs table per module, read by that module's History tab ──
+
+        $moduleLog = static function (string $name, string $comment, array $keys) use ($audit): void {
+            Schema::create("z_{$name}_logs", function (Blueprint $table) use ($name, $comment, $keys, $audit) {
+                $table->comment("{$comment}; insert-only, rows older than services.audit_log.retention_days are deleted daily");
+                $table->id("{$name}_log_id")->comment('Primary key; the History tab pages by it, newest first');
+
+                foreach ($keys as $column => $parent) {
+                    $table->unsignedBigInteger($column)->comment("{$parent}.{$column} the change belongs to");
+                }
+
+                $table->string('action', 30)->comment('What happened (ModuleLog::MODULES actions)');
+                $table->jsonb('changed_values')->nullable()->comment('Old -> new values of changed fields, or the details of the action; never a password or token');
+                $table->string('ip_address', 45)->nullable()->comment('IP address the request came from');
+                $table->dateTime('created_at')->nullable()->comment('When it happened');
+                $table->dateTime('updated_at')->nullable()->comment('Same as created_at: rows are never changed');
+                // created_by is the person who made the change.
+                $audit($table);
+
+                // The first key is what the History tab lists by; every key is an FK, so each gets its own index ending in the sort key.
+                foreach ($keys as $column => $parent) {
+                    $table->index([$column, "{$name}_log_id"]);
+                    $table->foreign($column)->references($column)->on($parent)->restrictOnDelete();
+                }
+                $table->index('created_at');
+            });
+        };
+
+        $moduleLog('client', 'Company settings changes of a client account', ['client_id' => 'clients']);
+        $moduleLog('business', 'Changes to a business: profile, address, logo, trial', ['business_id' => 'businesses']);
+        $moduleLog('department', 'Changes to the departments (access sets) of a client', ['client_id' => 'clients', 'department_id' => 'departments']);
+        $moduleLog('employee', 'Changes to the staff of a business: invites, access, disable, remove', ['business_id' => 'businesses', 'employee_id' => 'employees']);
     }
 
     public function down(): void
     {
-        foreach (['application_logs', 'notifications', 'subscriptions', 'warehouses', 'business_addresses', 'businesses', 'clients', 'personal_access_tokens', 'users', 'password_reset_tokens', 'plans', 'countries', 'currencies', 'admins', 'failed_jobs', 'jobs', 'cache_locks', 'cache'] as $table) {
+        foreach (['z_employee_logs', 'z_department_logs', 'z_business_logs', 'z_client_logs', 'z_application_logs', 'notifications', 'subscriptions', 'employees', 'warehouses', 'business_addresses', 'businesses', 'departments', 'clients', 'personal_access_tokens', 'users', 'password_reset_tokens', 'plans', 'countries', 'currencies', 'admins', 'failed_jobs', 'jobs', 'cache_locks', 'cache'] as $table) {
             Schema::dropIfExists($table);
         }
     }

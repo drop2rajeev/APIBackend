@@ -2,14 +2,22 @@
 import { onMounted, ref } from 'vue';
 import { api, socialStateKey } from '../api.js';
 
-const props = defineProps({ verb: { type: String, default: 'Continue' }, divider: { type: String, default: 'or' }, dividerFirst: Boolean, disabled: Boolean });
+const props = defineProps({
+    verb: { type: String, default: 'Continue' },
+    divider: { type: String, default: 'or' },
+    dividerFirst: Boolean,
+    disabled: Boolean,
+});
 const emit = defineEmits(['busy', 'error']);
 const NAMES = { google: 'Google', github: 'GitHub' };
 const providers = ref([]);
 
 onMounted(() => {
     api('/v1/auth/social/providers')
-        .then((json) => (providers.value = (Array.isArray(json.data) ? json.data : []).filter((provider) => NAMES[provider])))
+        .then((json) => {
+            const enabled = Array.isArray(json.data) ? json.data : [];
+            providers.value = enabled.filter((provider) => NAMES[provider]);
+        })
         .catch(() => (providers.value = []));
 });
 

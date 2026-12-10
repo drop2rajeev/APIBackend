@@ -8,10 +8,14 @@ use App\Exceptions\ApiException;
 use App\Handlers\NotifyHandler;
 use App\Models\Admin;
 use App\Models\ApplicationLog;
+use App\Models\Business;
+use App\Models\Client;
+use App\Models\Employee;
 use App\Models\PersonalAccessToken;
 use App\Models\User;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -106,7 +110,7 @@ final class AuthService extends BaseService
 
         $this->auditSignIn($audience, 'signed_in', $person, $signIn);
 
-        return $this->startSession($person, $device);
+        return $this->startSession($person, $device, clientId: $this->defaultWorkplace($person));
     }
 
     /** No tokens: the person signs in once the emailed link is opened. Same answer when the email already has an account: its owner is told instead. */
@@ -127,7 +131,8 @@ final class AuthService extends BaseService
                 subject: 'Someone tried to register with your email',
                 to: $existing->email,
                 body: '<p>Hello '.e($existing->name).',</p>'
-                    .'<p>Someone tried to create a new account with this email. You already have one: <a href="'.e($this->frontendUrl('user').'/login').'">sign in</a>, or reset your password if you forgot it.</p>'
+                    .'<p>Someone tried to create a new account with this email. You already have one: '
+                    .'<a href="'.e($this->frontendUrl('user').'/login').'">sign in</a>, or reset your password if you forgot it.</p>'
                     .'<p>If it was not you, ignore this email.</p>',
                 event: 'register_existing_email',
                 person: $existing,
@@ -230,7 +235,7 @@ final class AuthService extends BaseService
 
         $this->auditSignIn($audience, 'signed_in', $person, $signIn);
 
-        return $this->startSession($person, $device);
+        return $this->startSession($person, $device, clientId: $this->defaultWorkplace($person));
     }
 
     /** Swaps both tokens of the sign-in; the old refresh token stops working at once, even for a second request racing this one. */
@@ -259,7 +264,8 @@ final class AuthService extends BaseService
                 throw new ApiException(self::INVALID_CREDENTIALS, 401);
             }
 
-            return $this->startSession($person, $device, $refreshToken->name);
+            // The new pair keeps the workplace, so a refreshed session never drifts to another client.
+            return $this->startSession($person, $device, $refreshToken->name, $refreshToken->bound_client_id);
         });
     }
 
@@ -383,6 +389,111 @@ final class AuthService extends BaseService
         );
     }
 
+    /** Every account the person works in, with their businesses there; only their own places, never anyone else's staff. */
+    public function workplaces(User $person, ?int $currentClientId): array
+    {
+        $jobRows = $this->activeEmployeeRows($person);
+        $clientIds = $this->workplaceClientIds($person);
+        if ($clientIds === []) {
+            return [];
+        }
+
+        $owners = Client::query()
+            ->with('owner:user_id,name')
+            ->whereIn('client_id', $clientIds)
+            ->get(['client_id', 'user_id'])
+            ->keyBy('client_id');
+
+        $ownClient = $owners->firstWhere('user_id', $person->user_id);
+        $ownBusinesses = $ownClient === null ? collect() : Business::query()
+            ->where('client_id', $ownClient->client_id)
+            ->orderBy('business_id')
+            ->get(['business_id', 'name']);
+
+        $jobs = $jobRows
+            ->load(['business:business_id,name', 'department:department_id,name'])
+            ->groupBy('client_id');
+
+        return collect($clientIds)->map(function (int $clientId) use ($owners, $ownClient, $ownBusinesses, $jobs, $currentClientId): array {
+            $isOwner = $ownClient?->client_id === $clientId;
+
+            $businesses = $isOwner
+                ? $ownBusinesses->map(static fn (Business $business): array => [
+                    'business_id' => $business->business_id,
+                    'name' => $business->name,
+                    'role' => 'owner',
+                    'department_name' => null,
+                ])
+                : $jobs->get($clientId, collect())->map(static fn (Employee $job): array => [
+                    'business_id' => $job->business_id,
+                    'name' => $job->business?->name,
+                    'role' => $job->role,
+                    'department_name' => $job->department?->name,
+                ]);
+
+            return [
+                'client_id' => $clientId,
+                'owner_name' => $owners->get($clientId)?->owner?->name,
+                'is_owner' => $isOwner,
+                'is_current' => $clientId === $currentClientId,
+                'businesses' => $businesses->values()->all(),
+            ];
+        })->values()->all();
+    }
+
+    /**
+     * Ties this sign-in to another workplace without a password: a new token pair for the chosen client, the old pair deleted.
+     * A null client starts setup (onboarding of one's own business).
+     *
+     * @throws ApiException 403 when the person does not work in that client
+     */
+    public function switchWorkplace(User $person, PersonalAccessToken $currentToken, ?int $clientId): array
+    {
+        if ($clientId !== null && $this->permissionHandler->forClient($person, $clientId) === []) {
+            throw new ApiException('You do not work in this account.', 403);
+        }
+
+        $device = $currentToken->only(self::DEVICE_FIELDS);
+
+        return DB::transaction(function () use ($person, $currentToken, $device, $clientId): array {
+            $person->tokens()->where('name', $currentToken->name)->delete();
+
+            return $this->startSession($person, $device, clientId: $clientId);
+        });
+    }
+
+    /** Moves this sign-in (access + refresh token) to the client it just created; no new tokens, so the app keeps working. */
+    public function bindSession(PersonalAccessToken $currentToken, int $clientId): void
+    {
+        if ($currentToken->bound_client_id === $clientId) {
+            return;
+        }
+
+        $this->applyFilters(PersonalAccessToken::query(), [
+            'tokenable_type' => $currentToken->tokenable_type,
+            'tokenable_id' => $currentToken->tokenable_id,
+            'name' => $currentToken->name,
+        ])->update(['bound_client_id' => $clientId]);
+
+        // The rest of this request already works in the new account.
+        $currentToken->bound_client_id = $clientId;
+        $currentToken->syncOriginalAttribute('bound_client_id');
+    }
+
+    /** Ends every sign-in of the user in that client (all of them when null): removed or disabled staff are out at once. */
+    public function revokeTokens(int $userId, ?int $clientId = null): void
+    {
+        $conditions = [
+            'tokenable_type' => (new User)->getMorphClass(),
+            'tokenable_id' => $userId,
+        ];
+        if ($clientId !== null) {
+            $conditions['bound_client_id'] = $clientId;
+        }
+
+        $this->applyFilters(PersonalAccessToken::query(), $conditions)->delete();
+    }
+
     /** The signed-in person as the frontends see them. */
     public function profile(Admin|User $person): array
     {
@@ -397,7 +508,7 @@ final class AuthService extends BaseService
     }
 
     /** @return array{person: Admin|User, tokens: array} */
-    private function startSession(Admin|User $person, array $device, ?string $sessionId = null): array
+    private function startSession(Admin|User $person, array $device, ?string $sessionId = null, ?int $clientId = null): array
     {
         if ($sessionId === null && ! empty($device['device_id'])) {
             $person->tokens()->where('device_id', $device['device_id'])->delete();
@@ -409,6 +520,7 @@ final class AuthService extends BaseService
             $sessionId ?? (string) Str::uuid(),
             $device,
             $refreshMinutes,
+            $clientId,
         );
 
         return [
@@ -419,8 +531,43 @@ final class AuthService extends BaseService
                 'expires_in' => self::ACCESS_MINUTES * 60,
                 'refresh_token' => $tokens['refresh'],
                 'refresh_expires_in' => $refreshMinutes * 60,
+                'client_id' => $clientId,
             ],
         ];
+    }
+
+    /** Exactly one workplace opens at sign-in; with none or several the app asks first. */
+    private function defaultWorkplace(Admin|User $person): ?int
+    {
+        if (! $person instanceof User) {
+            return null;
+        }
+
+        $clientIds = $this->workplaceClientIds($person);
+
+        return count($clientIds) === 1 ? $clientIds[0] : null;
+    }
+
+    /** @return list<int> the own client and every client the person is active staff in, in one UNION query */
+    private function workplaceClientIds(User $person): array
+    {
+        $ownClient = $this->applyFilters(Client::query()->select('client_id'), ['user_id' => $person->user_id]);
+        $staffClients = $this->applyFilters(Employee::query()->select('client_id'), [
+            'user_id' => $person->user_id,
+            'status' => 'active',
+        ]);
+
+        return $ownClient->union($staffClients)->pluck('client_id')->map(intval(...))->all();
+    }
+
+    private function activeEmployeeRows(User $person): EloquentCollection
+    {
+        return $this->applyFilters(Employee::query(), [
+            'user_id' => $person->user_id,
+            'status' => 'active',
+        ])
+            ->orderBy('employee_id')
+            ->get(['employee_id', 'client_id', 'business_id', 'role', 'department_id']);
     }
 
     /** One indexed lookup by email (AuthRequest already lowercased it), in the portal's own table. */
@@ -435,10 +582,10 @@ final class AuthService extends BaseService
     }
 
     /** @return array{access: string, refresh: string} */
-    private function createSessionTokens(Admin|User $person, string $sessionId, array $device, int $refreshMinutes): array
+    private function createSessionTokens(Admin|User $person, string $sessionId, array $device, int $refreshMinutes, ?int $clientId): array
     {
         $audience = $this->audienceOf($person);
-        $create = static function (string $ability, int $minutes) use ($person, $sessionId, $device): string {
+        $create = static function (string $ability, int $minutes) use ($person, $sessionId, $device, $clientId): string {
             // Same format as Sanctum's createToken(), plus the device columns in the one INSERT.
             $entropy = Str::random(40);
             $plain = config('sanctum.token_prefix', '').$entropy.hash('crc32b', $entropy);
@@ -448,6 +595,7 @@ final class AuthService extends BaseService
                 'name' => $sessionId,
                 'token' => hash('sha256', $plain),
                 'abilities' => [$ability],
+                'bound_client_id' => $clientId,
                 // Signing in is a use: the token's first request then skips the last_used_at write.
                 'last_used_at' => now(),
                 'expires_at' => now()->addMinutes($minutes),
@@ -473,7 +621,7 @@ final class AuthService extends BaseService
      *
      * @throws ApiException 429 within EMAIL_GAP_SECONDS of the last send, or while locked after EMAIL_MAX_SENDS
      */
-    private function limitEmails(string $purpose, string $audience, string $email, string $message = 'Please wait'): void
+    public function limitEmails(string $purpose, string $audience, string $email, string $message = 'Please wait'): void
     {
         $key = "email-limit:{$purpose}:{$audience}:".sha1($email);
 
@@ -519,7 +667,11 @@ final class AuthService extends BaseService
     {
         $seconds = max(1, $seconds);
 
-        throw new ApiException('Too many wrong attempts. Sign-in is locked; try again in '.waitText($seconds).', or reset your password.', 429, ['Retry-After' => $seconds]);
+        throw new ApiException(
+            'Too many wrong attempts. Sign-in is locked; try again in '.waitText($seconds).', or reset your password.',
+            429,
+            ['Retry-After' => $seconds],
+        );
     }
 
     /** Admin sign-in events go to the audit log; a user's sign-in writes nothing extra. */
@@ -591,7 +743,13 @@ final class AuthService extends BaseService
             && ($issued['expires_at'] ?? 0) >= now()->getTimestamp();
 
         // Single use: the first callback claims the nonce until the state expires, so a replayed state is refused.
-        if (! $isValid || ! Cache::add('social-state:'.sha1((string) ($issued['nonce'] ?? '')), true, $issued['expires_at'] - now()->getTimestamp() + 1)) {
+        $isFirstUse = $isValid && Cache::add(
+            'social-state:'.sha1((string) ($issued['nonce'] ?? '')),
+            true,
+            $issued['expires_at'] - now()->getTimestamp() + 1,
+        );
+
+        if (! $isFirstUse) {
             throw new ApiException('This sign-in has expired. Please start again.', 401);
         }
     }

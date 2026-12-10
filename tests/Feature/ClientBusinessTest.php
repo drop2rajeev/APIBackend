@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\Business;
 use App\Models\Client;
 use App\Models\Country;
+use App\Models\Department;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\User;
@@ -67,6 +68,18 @@ final class ClientBusinessTest extends TestCase
         $this->asOwner()->getJson('/api/v1/client/onboarding')->assertJsonPath('data.next_step', 'ready')->assertJsonPath('data.trial_days', null);
     }
 
+    public function test_the_first_business_seeds_the_four_departments_once(): void
+    {
+        $this->createBusiness();
+        $this->createBusiness();
+
+        $departments = Department::query()->get()->keyBy('name');
+        $this->assertSame(array_keys(Department::DEFAULTS), $departments->keys()->all());
+        $this->assertTrue($departments->every(fn (Department $department): bool => $department->is_system && $department->created_by === $this->owner->user_id));
+        $this->assertEquals(['areas' => ['sales' => 'none', 'orders' => 'view', 'customers' => 'view', 'products' => 'view', 'stock' => 'view', 'purchases' => 'approve', 'vendors' => 'edit', 'payments' => 'approve', 'expenses' => 'approve', 'reports' => 'view', 'staff' => 'none', 'settings' => 'none'], 'money' => true], $departments['Accounts']->permissions);
+        $this->assertFalse($departments['Sales counter']->permissions['money']);
+    }
+
     public function test_the_trial_is_given_once_per_account_follows_the_admin_days_and_can_be_switched_off(): void
     {
         Plan::query()->where('is_trial', true)->first()->update(['duration_count' => 7]);
@@ -103,10 +116,15 @@ final class ClientBusinessTest extends TestCase
         $otherToken = $this->signIn($other);
         $otherBusiness = $this->resetAuth()->withToken($otherToken)->postJson('/api/v1/client/businesses', $this->businessPayload())->json('data.business_id');
 
+        // No account yet: owner pages ask to choose a workplace first.
+        $this->asOwner()->getJson("/api/v1/client/businesses/{$otherBusiness}")->assertForbidden();
+
+        // With an account of its own, another owner's business is simply not found.
+        $this->createBusiness();
         $this->asOwner()->getJson("/api/v1/client/businesses/{$otherBusiness}")->assertNotFound();
         $this->asOwner()->putJson("/api/v1/client/businesses/{$otherBusiness}", ['name' => 'Taken', 'business_type' => 'general'])->assertNotFound();
         $this->asOwner()->postJson("/api/v1/client/businesses/{$otherBusiness}/trial")->assertNotFound();
-        $this->asOwner()->getJson('/api/v1/client/businesses')->assertOk()->assertJsonCount(0, 'data');
+        $this->asOwner()->getJson('/api/v1/client/businesses')->assertOk()->assertJsonCount(1, 'data');
         $this->resetAuth()->getJson('/api/v1/client/businesses')->assertUnauthorized();
     }
 
@@ -149,6 +167,9 @@ final class ClientBusinessTest extends TestCase
             $this->createBusiness();
         }
 
+        // The first read builds the cached access map the workplace check uses; the list itself is what is measured.
+        $this->asOwner()->getJson('/api/v1/client/businesses')->assertOk();
+
         DB::flushQueryLog();
         DB::enableQueryLog();
         $this->asOwner()->getJson('/api/v1/client/businesses')->assertOk()->assertJsonCount(4, 'data');
@@ -162,8 +183,9 @@ final class ClientBusinessTest extends TestCase
     public function test_settings_profile_and_company(): void
     {
         User::factory()->create(['phone' => '+919822222222']);
-        $this->asOwner()->getJson('/api/v1/client/settings')->assertOk()->assertJsonPath('data.company', null);
-        $this->asOwner()->putJson('/api/v1/client/settings/company', ['fy_start_month' => 1])->assertStatus(409);
+        // Settings belong to an account: none yet = choose or create a workplace first.
+        $this->asOwner()->getJson('/api/v1/client/settings')->assertForbidden();
+        $this->createBusiness();
 
         $this->asOwner()->putJson('/api/v1/client/settings/profile', ['name' => 'Owner', 'phone' => '+919822222222'])->assertStatus(422)->assertJsonPath('message', 'This mobile number is already in use.');
         $this->asOwner()->putJson('/api/v1/client/settings/profile', ['name' => 'Owner', 'phone' => '+919833333333'])->assertOk()->assertJsonPath('data.profile.phone', '+919833333333');

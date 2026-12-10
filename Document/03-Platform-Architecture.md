@@ -69,7 +69,7 @@
 
 ## 3. Super admin control panel
 
-All from the panel (no server shell needed), all audited in `application_logs`.
+All from the panel (no server shell needed), all audited in `z_application_logs`.
 
 ### 3.0 Audit trail (built 2026-12-07)
 Admin panel → **Audit log** (`/admin/audit-log`), model `ApplicationLog::record()`; filters: area, action, admin, record #, dates; 25 per page, newest first. Cron detail and config edit pages link to their own trail.
@@ -159,17 +159,10 @@ Admin panel → **Queue jobs** (`/admin/jobs`), `JobMonitorService`, models `Que
 - Fails runs whose worker died: a manual run writes a heartbeat every second (output + `updated_at`), so `running` with no heartbeat for 5 min → failed; a scheduled run → failed after 24 h.
 - Deletes, in batches of 1000, rows older than `APP_SETTINGS.retention` (days): `cron_logs_days` 90, `failed_jobs_days` 30, `notifications_days` 180, `audit_days` 365 (admin-panel audit areas only).
 
-### 3.5c One-time codes (OTP) and SMS — Handlers (2026-12-07)
-`app/Handlers/` holds reusable, cross-module functionality any module calls directly (no Service around it), reached without imports through the `UsesHandlers` trait: `$this->otpHandler->generate(...)`, `$this->smsHandler->send(...)`, `$this->notifyHandler->notifyEmail(...)`, `$this->systemConfig->setting(...)`, constants as `$this->otpHandler::TYPE_ADMIN_LOGIN`:
-- **`OtpHandler`** — every OTP in the app; generation and checking only, never sending. Types are constants (`TYPE_ADMIN_LOGIN`, `TYPE_ADMIN_RESET_PASSWORD`, `TYPE_USER_LOGIN`, `TYPE_VERIFY_EMAIL`, `TYPE_VERIFY_PHONE`, `TYPE_RESET_PASSWORD`, `TYPE_CONFIRM_ACTION`; list `TYPES`). `generate(recipient, type, length = 6, expiryMinutes = 5)` returns the code after the 30-second resend and 10-per-hour limits; `isValid(...)` checks without using it; `verify(..., clear: true)` uses it and clears every live code of that recipient + type; `clear(...)`; `secondsUntilNextOtp(...)`. `generate(...)` returns `['code' => …, 'verification_id' => UUID]`: the caller sends the code and returns the id to the app with `try_after_seconds` (resend gives a new id). **Two-step actions** (send → verify → act, e.g. sign-up: verify mobile, then register; forgot password → new password): step 1 `verifyForNextStep(recipient, type, verification_id, code)` — the code verifies only its own id, then is used up (`verified_at`); step 2 `useVerificationId(recipient, type, verification_id)` — true once, within `VERIFICATION_MINUTES` (10) of `verified_at`, only for the same recipient + type, one atomic UPDATE (two simultaneous submits: one wins). A one-step `verify()` spends the id too. Only `otps.verification_signature` (HMAC of recipient + type + id with the app key, unique index) is stored, so a leaked table gives no usable id; call step 2 inside the action's DB transaction so a failed action keeps the id usable. Five wrong codes clear them all. Codes are stored hashed (`otps.code_hash`), compared in constant time (`hash_equals`). **DB budget (tested):** send = 1 insert; verify = 1 read of the live codes (a handful, on the `recipient, type, expires_at` index) + 1 update (another only when older live codes exist); step 2 = 1 update; resend countdown = 0 (the Redis cooldown key holds its end time); cleanup = 1 `DELETE … LIMIT 1000` per batch on `created_at` (a row older than the retention is always dead, since no code lives longer than a day). The caller writes the message and sends it with `NotifyHandler` (`secret: $otp` masks it in the log).
-  - Length per call: `send($owner, $type, $channel, $length = 6)`, 4–10 digits (e.g. 6 for login, 8 for a password step); `verify()` needs no length. Valid 5 min; a new code only after **30 s** (atomic cache gate + countdown on the button); **any live code** of the type works, once — using one voids the others; 5 wrong codes void all live codes.
-  - Stored only as HMAC-SHA256 (app key, bound to owner + type) in `otps`; delivery is queued on `notifications` with the code **encrypted** in the job payload.
-  - Channels: `verify_email` → email, `verify_phone` → SMS (only after the email is verified), `login` → `LOGIN.otp` per platform (`otp.admin`, `otp.user`: email / sms on or off); SMS only when `APP_SETTINGS.sms` is ready and the owner has a phone.
-- **Cleanup:** `php artisan otp:cleanup` (`OtpHandler::cleanup()`), seeded as a daily cron at 03:20, deletes codes older than `APP_SETTINGS.retention.otps_days` (default 10) that are expired or used, 1000 per batch.
+### 3.5c Handlers (2026-12-07)
+`app/Handlers/` holds reusable, cross-module functionality any module calls directly (no Service around it), reached without imports through the `UsesHandlers` trait: `$this->notifyHandler->notifyEmail(...)`, `$this->permissionHandler->can(...)`, `$this->systemConfig->setting(...)`. A handler is built only when a module needs it (no OTP or SMS handler yet):
 - **`NotifyHandler`** — `notifyEmail(subject, to, body, cc, bcc, from, emailType, replace, attachments, async, event, secret)`, `notifySms(to, message, …)`, `notifyPush(title, body, adminIds, data, link, …)`, `notifyAdmins(...)`. Default = queue: a `notifications` row is written at once (`queued`, one per admin for push), the encrypted job runs after commit on the `notifications` queue and turns that same row into `sent` / `failed` (attempt count, provider, error); `notify()` does the same synchronously. `secret:` (an OTP) is masked in the row, so a code is never readable in `notifications`, `jobs` or `failed_jobs`. Outside production every email goes only to `MAIL_TEST_TO`.
-- **`SmsHandler`** — one SMS through the `APP_SETTINGS.sms` provider: `log` (development only, refused in production) or `twilio` (`TWILIO_SID` / `TWILIO_TOKEN` in env, sender in `APP_SETTINGS.sms`). MSG91 / Gupshup join as new `match` arms. Platform SMS goes to +91 numbers only, with per-IP and global daily caps that alert the admins when hit.
-- **Admin panel:** "Sign in with a one-time code" on the login page when `LOGIN.otp.admin` has a channel on → email + channel → 6-digit code page with resend countdown. Shares the per-email lockout with password login; audited (`otp_sent`, `login` method `otp_email` / `otp_sms`). Admin phone: `php artisan admin:create email name --phone=+91…`.
-- **Apps (client / employee):** same handler with `TYPE_LOGIN` and a `User` once the API login module is built.
+- **SMS** — no handler of its own: `NotifyHandler::notifySms()` → private `sendSms()`, through the `APP_SETTINGS.sms` provider: `log` (development only, refused in production) or `twilio` (`TWILIO_SID` / `TWILIO_TOKEN` in env, sender in `APP_SETTINGS.sms`). MSG91 / Gupshup join as new `match` arms. Platform SMS goes to +91 numbers only, with per-IP and global daily caps that alert the admins when hit.
 
 ### 3.6 Cache (Redis) control
 What the super admin sees and controls, built with the super-admin module (needs super-admin auth + the `php8.4-redis` extension first).
@@ -189,7 +182,7 @@ What the super admin sees and controls, built with the super-admin module (needs
 | Delete key | one key | O(1) |
 | Clear group | all keys of a group, e.g. after a manual DB change | SCAN in a queued job for big groups |
 | Clear all app cache | every group in the `cache` connection only | queued job |
-Every delete / clear is written to `application_logs` (who, what, how many keys).
+Every delete / clear is written to `z_application_logs` (who, what, how many keys).
 
 ---
 

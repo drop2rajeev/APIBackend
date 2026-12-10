@@ -41,7 +41,11 @@ trait UniqueCode
         $model = app(static::class);
         $query = in_array(SoftDeletes::class, class_uses_recursive(static::class), true) ? $model->newQueryWithoutScopes() : $model->newQuery();
         do {
-            $code = implode('', array_map(static fn (): string => self::CODE_ALPHABET[random_int(0, strlen(self::CODE_ALPHABET) - 1)], range(1, $length)));
+            $characters = array_map(
+                static fn (): string => self::CODE_ALPHABET[random_int(0, strlen(self::CODE_ALPHABET) - 1)],
+                range(1, $length),
+            );
+            $code = implode('', $characters);
         } while ((clone $query)->where($column, $code)->exists());
 
         return $code;

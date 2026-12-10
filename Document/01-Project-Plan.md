@@ -143,7 +143,7 @@ One Controller, one Service, one Request per module. List filters may use `{Modu
 | Client | admin | `clients` |
 | Subscription | client + admin | `subscriptions`, `subscription_payments` |
 | Business | client | `businesses`, `business_contracts`, `business_addresses`, `warehouses` |
-| Employee | client | `users` (employees), `business_users` |
+| Employee | client | `users`, `employees` |
 | Category | business | `categories` (product + expense types) |
 | Product | business | `products`, `product_batches` (cost price lives here) |
 | Stock | business | `warehouses`, `stocks`, `stock_movements` (per-warehouse stock, transfers, adjustments, ledger, low-stock, valuation) |
@@ -159,7 +159,7 @@ One Controller, one Service, one Request per module. List filters may use `{Modu
 | Template | admin + client | `templates` (platform defaults + client copies) |
 | Integration | client | `client_integrations` |
 | Dashboard / Report | both | read-only, no own tables |
-| ApplicationLog | both | `application_logs` |
+| ApplicationLog / ModuleLog | both | `z_application_logs` (admin) · one `z_<module>_logs` per client module |
 
 Cross-module rule: a service calls **another module's service**, never that module's tables directly (e.g. `PurchaseService::receive()` → `StockService::addMovement()`, `OrderService::confirm()` → `CommissionService::createForOrder()`).
 
@@ -186,9 +186,9 @@ routes/api.php → admin.php, client.php, webhooks.php
 
 ### Multi-tenancy
 - Single MySQL database, row-level isolation via `client_id` + `business_id`.
-- `ResolveTenant` middleware: the client is the token's `oauth_access_tokens.bound_client_id` (NULL = owner mode of the user's own client); `X-Business-Id` must be a business of that client the person works in (`user:{id}:client:{client_id}:access` in Redis); stores `TenantContext` (client_id, business_id, access map, canSeeMoney).
+- `workplace` middleware (`EnsureWorkplace`, built 2026-12-09): the client is the token's `personal_access_tokens.bound_client_id` (NULL = not chosen yet: only `workplace:setup` routes); modes `setup` / staff (default) / `owner`; reads the cached access map (`user:{id}:client:{client_id}:access`), no DB query; sets the request's `client_id` and `access`.
 - `BelongsToTenant` trait adds a global scope on tenant models and auto-fills `client_id`, `business_id`, `created_by` on create. The scope **fails closed**: no tenant context → exception; super-admin code calls `withoutTenant()` explicitly; queued jobs carry client_id, business ids and canSeeMoney.
-- Client owner → all businesses of the client; employee → only rows in `business_users`.
+- Client owner → all businesses of the client; employee → only rows in `employees`.
 
 ### API response format
 Same `ApiResponses` trait as V3: `{ message, data, meta? }`, errors `{ message, data: {}, errors }`, empty list → "No Record Found".
@@ -199,7 +199,7 @@ Same `ApiResponses` trait as V3: `{ message, data, meta? }`, errors `{ message, 
 | `systemConfig:{KEY}` | a `system_configs` row | 24h; cleared by `SystemConfig::setValue()` |
 | `plans:active` | active plans list | 24h; cleared on plan save |
 | `business:{id}:subscription` | `ends_at`, status, plan limits | until `ends_at` (max 24h); cleared on payment/renewal |
-| `user:{id}:client:{client_id}:access` | `{business_id: {role, areas, money}}` | 24h; a per-client version key is bumped on any department / business_users / business change, so edits apply on the next request |
+| `user:{id}:client:{client_id}:access` | `{business_id: {role, areas, money}}` | 24h; a per-client version key is bumped on any department / employees / business change, so edits apply on the next request |
 | `business:{id}:settings` | business row + settings JSON | 24h; cleared on business save |
 | `business:{id}:categories` | product category dropdown | 24h; cleared on category save |
 | `business:{id}:low_stock_count` | dashboard badge | cleared on any stock movement |
@@ -257,17 +257,17 @@ Target: a normal business request = **1–2 DB queries** (the module's own query
 | 23 | Returns | Return = order (`order_type = return`) with `return_status` + `refund_method` (cash / bank / credit_note / exchange); supplier returns on `purchases` |
 | 24 | Profit shown | Realised (collected) by default, booked as a toggle; money viewers only (owner, partners, money-on departments) |
 | 25 | Barcode | Unique per business; generated EAN-13 `2…` when missing; labels as browser SVG print |
-| 26 | Employee login | Business code + email + password; token bound to that client |
+| 26 | Employee login | Email + password like everyone; the sign-in is bound to one workplace (client), chosen after sign-in and switched without a password (2026-12-09; replaced the business-code login) |
 | 27 | Sensitive data | Cost, margin, profit, commission, vendor money, expenses = owner + partners + employees whose access has money on (Accounts); the API drops these fields for everyone else |
 | 28 | Held bills | Draft order without number or stock effect; `hold_label`; F6 hold / F7 resume; shared across counters |
 | 29 | Access | Owner (account); partner (owner-level per business, minus billing / partners / deleting / keys); employee = department (`departments.permissions`: areas × none / view / edit / approve + money) + personal changes; 4 departments seeded per client, editable |
 | 33 | Delivery charge | `orders.delivery_method` pickup (default, ₹0) / delivery; `shipping_charge` prefilled from the business default (charge, free above ₹X), editable per order; GST at the main item rate; not in product margin; refunded on return only if ticked |
 | 34 | Financial year | Per client, `clients.fy_start_month` (default 1 April – 31 March); used for document numbers, reports and "This FY"; editable only before the first numbered document, later only by the super admin from the next FY start |
-| 35 | Sign-in ID | Sign-in with email only (employees: business code + email); no username; phone unique, not verified, never a sign-in; emails always lowercase |
+| 35 | Sign-in ID | Sign-in with email only (everyone); no username; phone unique, not verified, never a sign-in; emails always lowercase |
 | 36 | Client referral | Every user gets a system-generated 10-char `referral_code` (UniqueCode trait: random, no 0/O/1/I/L, never reused or changed); a new client types it or it is auto-filled from `signup?ref=CODE`; only `users.referrer_user_id` is recorded (once, never rewritten); valid / not-found only, the referrer's name is never shown; **no commission or reward** — a referral programme is a later, separate feature |
 | 37 | Branding | Client: business name + logo (`businesses.logo_path`); copyright always the SaaS company's, from `APP_SETTINGS.brand` (admin → System config → Brand), shown in every app footer, email and document, never editable by a client |
 | 30 | Business code | System-generated on create (10 chars, no 0/O/1/I/L), never typed, edited or reused; not a secret — the password is |
-| 31 | Order audit | Every order action → `application_logs` (module order), insert-only, shown as the order timeline |
+| 31 | Order audit | Every order action → `z_order_logs`, insert-only, shown as the order timeline |
 | 32 | Security / speed / cost | §7 "Security review", "Speed & cost budgets", "Easy for non-technical owners" are build rules: a change that breaks one is not merged |
 
 Schema audited and approved 2026-12-02 (fixes: one client per user, one commission per order, client GSTIN + billing address, HSN / unit snapshot on order lines).
@@ -296,7 +296,7 @@ Still open: what a user earns for a referral sign-up.
 | Return / exchange / refund (cash, credit note, bank) with status | `client/order` (Return / exchange), `returns`, `credit-notes` | `orders.return_status / refund_method`, `order_items.is_restocked`, `payments`, `credit_notes` |
 | Hold a bill while the customer fetches more items, serve the next one | `client/pos` (Hold F6, Held bills F7), `orders?status=draft` | `orders.status = draft`, `hold_label`, `order_no` NULL until confirm |
 | Barcode scanner + generator + labels, keyboard shortcuts | every page (`?`), `pos`, `purchases`, `stock`, `product`, `barcode-labels` | `products.barcode` (unique per business) |
-| Employee login with business code | `client/login`, `employees`, `business` | `businesses.business_code`, `business_users` |
+| Employee login with business code | `client/login`, `employees`, `business` | `businesses.business_code`, `employees` |
 | Orders with delivery + billing address frozen on the order | `client/pos`, `order` ("as at order time") | `orders.party_info` (name, phone, GSTIN, billing + delivery address), `order_items` (name, HSN, unit, cost) |
 | Mobile number → everything about the customer; add / edit addresses, set default | top-bar box on every client page → `client/pos?mobile=` · `customer?tab=addresses` | `parties` unique (business_id, phone), `party_addresses` |
 | Currency INR default for all clients | `client/settings?tab=company` | `clients.currency_code` |
@@ -348,20 +348,25 @@ Fixed roles are too rigid for a shop (an accountant is neither a manager nor a c
 
 | | Owner | Partner | Employee |
 |---|---|---|---|
-| Who | `clients.user_id` | `business_users.role = partner`, per business | `role = employee` + `department_id` (+ `permissions`) |
+| Who | `clients.user_id` | `employees.role = partner`, per business | `role = employee` + `department_id` (+ `permissions`) |
 | Areas | all | all in their businesses | from the department |
 | Money data | ✓ | ✓ | only if money is on |
-| Invite / remove employees, edit departments | ✓ | ✓ (cannot give more than they have) | only with Staff = edit |
+| See staff and departments | ✓ | ✓ | only with Staff = view |
+| Invite, change, disable / enable employees | ✓ | ✓ | only with Staff = edit, and only within their own access (never their own row) |
+| Remove people, edit departments (client-wide), company settings | ✓ | — | — |
+| Business profile (name, address, logo) | ✓ | ✓ | view / edit with Business settings = view / edit |
 | Billing, partners, delete business / account, transfer ownership, integration keys | ✓ | — | — |
 
 - **Enforced by the API, not the UI:** one `can(area, level)` / `canSeeMoney()` check per request from the cached access of that business; API Resources add money fields only with `canSeeMoney()`; a missing area answers 403. Vue only hides what the API already refuses.
 - **No escalation:** nobody can grant an area, level or money access they do not hold; only the owner adds partners (password re-entered, audit-logged). Editing a department or a person's access, or removing a person, takes effect on their next request (cache dropped) and removal revokes all their tokens at once.
 - **Goods receipt:** without money, a purchase is recorded as quantities (product, qty, batch, expiry, vendor invoice no); someone with money completes the rates, which set the landed cost.
-- One person can be a partner in one business and in Warehouse in another, and work for several clients (business-code sign-in keeps them apart).
-- The owner can also do every employee task (sell, receive goods …) — the owner is never listed in `business_users`.
+- One person can be a partner in one business and in Warehouse in another, and work for several clients (each sign-in works in one workplace, so they stay apart).
+- **Built 2026-12-09:** each client route declares its need (`workplace:<area>,<level>`, `workplace:owner`); the services scope by the signed-in workplace; `PermissionHandler::isWithin()` stops a grant above the giver's own; the Vue menu, pages and buttons follow the same rules (typed URLs too), the API stays the real check.
+- The owner can also do every employee task (sell, receive goods …) — the owner is never listed in `employees`.
 
-### Employee sign-in and the business code
-- **Owner:** email + password (or OTP / Google), no code. **Employee:** business code + email + password; the code resolves the client, the access token is bound to that client, and `ResolveTenant` refuses any business outside it. One person = one login, any number of employers, never two employers' data in one session.
+### Employee sign-in: workplaces (decided 2026-12-09, replaces the business-code login below)
+- **Everyone** signs in with email + password (or Google / GitHub). The token pair is bound to one client (`bound_client_id`). One workplace → opened at sign-in; two or more → "Where are you working today?" (`GET /auth/workplaces`). `POST /auth/workplace` = a new token pair for the chosen client (no password; the person must own or be active staff there, else 403), the old pair deleted; other browser tabs reload. Refresh keeps the binding. Removal / disable → `revokeTokens(userId, clientId)`. One person = one login, any number of employers, never two employers' data in one session.
+- The business code stays as the fixed id of a business; nobody types it at sign-in. The rest of this section is the earlier design, kept for history.
 - **The code is system-generated** when a business is created: 6 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no 0/O/1/I/L, so it is easy to read out), random — not a sequence, so it gives away nothing about other businesses — checked against the unique index and regenerated on a clash. Nobody types or edits it; it stays the same for the life of the business and is never given to another business, even after deletion. Shown to the owner (copy / share button) on the business and staff pages.
 - **Any business code of the same client works** (an employee in two shops of one client may type either); the session then shows every business of that client the person works in, and nothing else.
 
@@ -370,7 +375,7 @@ Fixed roles are too rigid for a shop (an accountant is neither a manager nor a c
 |---|---|
 | Someone guesses codes to find businesses | One generic error for wrong code, email or password ("Those details don't match"); rate limit per IP and per code + email; 5 failures lock that email for 15 min; same response time either way. |
 | The code leaks (it is printed nowhere, but staff know it) | The code is **not a secret**, only a pointer to the client; the password (and OTP if turned on) is the secret. That is why it never needs changing. |
-| A removed employee still knows the code | Removal revokes all their tokens at once; their next sign-in finds no `business_users` row → generic error. |
+| A removed employee still knows the code | Removal revokes all their tokens at once; their next sign-in finds no `employees` row → generic error. |
 | Same email working for two clients | Same `users` row (one login per person); the code decides which client this session belongs to; the token carries that client id and every query is scoped by it. |
 | Owner of client A is also an employee of client B | "I am the owner" sign-in (no code) opens only their own client; with B's code they enter B as an employee with B's access only. |
 | Employee changes the business id in a request | `X-Business-Id` must be a business of the token's client **and** one the person works in, else 403 (checked in `ResolveTenant`, never trusted from the client). |
@@ -379,7 +384,7 @@ Fixed roles are too rigid for a shop (an accountant is neither a manager nor a c
 | Shared counter computer | Short-lived tokens (15 min, refresh on activity, `SESSION_LIFETIME` idle logout); later a cashier PIN to switch person without a full sign-in. |
 
 ### Order audit log (timeline)
-Every order action is one insert-only `application_logs` row: `module_name = order`, `client_id`, `business_id`, `record_id` = order id, `action`, `changed_values` (old → new, money fields only for money viewers), `created_by`, IP. Written in the same `DB::transaction` as the change, so a change without its log row cannot exist.
+Every order action is one insert-only `z_order_logs` row (`ModuleLog::record('orders', …)`): `business_id`, `order_id`, `action`, `changed_values` (old → new, money fields only for money viewers), `created_by`, IP. Written in the same `DB::transaction` as the change, so a change without its log row cannot exist.
 
 Actions: `created` · `held` · `resumed` · `item_added` / `item_removed` / `quantity_changed` / `price_changed` · `discount_changed` (with approver when over the limit) · `customer_changed` / `address_changed` / `delivery_changed` · `confirmed` (order_no) · `payment_added` / `payment_reversed` · `link_sent` / `link_paid` · `invoice_printed` / `invoice_sent` · `return_requested` / `return_approved` / `return_received` / `refunded` / `return_rejected` · `exchanged` · `cancelled` (reason) · `commission_set` / `commission_changed` / `commission_paid` (money viewers only).
 
@@ -396,7 +401,7 @@ Shown as the **Timeline** tab on the order page (who, when, what changed, newest
 | Credit note used twice | Applied inside a row lock (`lockForUpdate`), `used_amount` can never exceed `amount`, status recomputed in the same transaction. |
 | Client-edited templates (XSS / template injection) | Placeholder-only renderer (`{{customer_name}}` from a fixed list, values escaped), no Blade / PHP / script evaluation; HTML cleaned by an allowlist; PDF renderer with remote fetch off (no SSRF, no AWS metadata calls). |
 | Client SMTP / SMS / webhook hosts (SSRF) | Hosts resolved and refused if private, loopback, link-local or 169.254.169.254; HTTPS only; short timeouts; credentials encrypted, masked, never logged. |
-| Message abuse (OTP / SMS bombing, spam) | Per-client and per-recipient rate limits on every SMS / email / push; OTP limits in `OtpHandler`. |
+| Message abuse (OTP / SMS bombing, spam) | Per-client and per-recipient rate limits on every SMS / email / push. |
 | Brute force on sign-in | Generic errors, rate limits, lockout, optional OTP; audit-logged. |
 | Stolen or stale sessions | 15-min access tokens, refresh rotation, idle logout, revoke-all on password change / removal / partner removal. |
 | File uploads (logos, bills) | Size + MIME + extension checked, re-encoded images, stored private (S3 / disk outside web root), served by short signed URLs, random names. |
@@ -413,16 +418,16 @@ Shown as the **Timeline** tab on the order page (who, when, what changed, newest
 Four independent reviews (access & tenancy, money & transactions, content / files / infrastructure, existing code) found 46 gaps; each is closed by a rule below (built into the schema now, or a build rule a module must follow — its feature test proves it).
 
 **Sign-in & tokens**
-- Tokens only from `/api/v1/auth/login` (business code / owner mode, lockout, `is_active`, verified); the Passport password grant stays **off**, `/oauth/token` is throttled and serves refresh only through our `/auth/refresh`, which copies `bound_client_id`. *(fixed in code)*
+- Tokens only from `/api/v1/auth/login` and `/auth/workplace` (workplace binding, lockout, `is_active`, verified); the Passport password grant stays **off**, `/oauth/token` is throttled and serves refresh only through our `/auth/refresh`, which copies `bound_client_id`. *(fixed in code)*
 - One failure counter per resolved user + IP shared by password, OTP, Google and email paths; progressive delay instead of a hard per-email lock; generic answers everywhere. *(admin panel fixed in code; same pattern for users)*
 - OTP / Google sign in to owner mode only unless a business code is given; "if it exists, a code was sent"; sign-in by email only; the phone (unique) is never a sign-in.
-- One `revokeTokens(user, ?client)` revokes access **and** refresh tokens; called on removal, disable in a business, password change / reset, email change (re-verify), ownership transfer, business switched off, client suspended. `ResolveTenant` also checks those flags from the cached access map.
+- One `revokeTokens(userId, ?clientId)` revokes access **and** refresh tokens; called on removal, disable in a business, password change / reset, email change (re-verify), ownership transfer, business switched off, client suspended. `ResolveTenant` also checks those flags from the cached access map.
 - Google sign-in requires `email_verified`. *(fixed in code)*
 
 **Tenant isolation & access**
 - Every id in a request **body** (credit_note_id, party / address ids, product / batch ids, department_id, reference_id …) is validated with one scoped-exists helper in the base Request (`business_id` / `client_id` of the context), never plain `exists:`.
 - Departments are edited by the **owner only**; a Staff-edit employee manages only people whose access is within theirs, in businesses where they hold Staff = edit, never themselves, never `role` or partners.
-- `business_users.status` (invited / active / disabled) — disabling affects that business only; the client API never writes `users.*`. Invites stay pending until the person accepts while signed in; until then only the typed email is shown (no name, phone, last-active).
+- `employees.status` (invited / active / disabled) — disabling affects that business only; the client API never writes `users.*`. Invites stay pending until the person accepts while signed in; until then only the typed email is shown (no name, phone, last-active).
 - The owner can never be added as an employee of their own client.
 - "All businesses" aggregates include only businesses where the area and money access hold; client-level expenses (`business_id` NULL, salaries) are owner-only.
 - Without money: payments lists show `received` only; party balance shown only for customer-only parties; commission never on the sale screen (money viewers set it).

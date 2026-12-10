@@ -23,7 +23,7 @@ Source: `Document/03-Platform-Architecture.md`.
 5. **No loops of queries / N+1:** eager-load, `whereIn`, `upsert`, keyed arrays; `select` only the columns used.
 6. **Bulk = batches of one statement:** `deleteInBatches()` helper (`DELETE … LIMIT 1000`; pgsql via ctid, sqlite via rowid) — never `pluck` ids then delete.
 7. **Every hot-path `WHERE` / `ORDER BY` uses an index**; a new hot query adds its index in the migration.
-8. **Prove it:** a query-count test (`DB::enableQueryLog()`, `assertSame(n, count(DB::getQueryLog()))`) for every hot path, like `OtpHandlerTest::test_db_queries_stay_minimal`.
+8. **Prove it:** a query-count test (`DB::enableQueryLog()`, `assertSame(n, count(DB::getQueryLog()))`) for every hot path.
 
 ## Octane-safe code
 - No request data in static properties or singletons; per-request objects (tenant context) are bound with `scoped()`.
@@ -41,6 +41,6 @@ Source: `Document/03-Platform-Architecture.md`.
 
 ## Super admin runtime controls
 - Maintenance = `APP_SETTINGS.maintenance` read by `CheckMaintenance` (first middleware); super admin and allowed apps bypass. Never rely on `php artisan down` (needs shell, blocks the admin too).
-- Config = SystemConfig module; every change audited in `application_logs`; no secrets in the DB.
+- Config = SystemConfig module; every change audited in `z_application_logs`; no secrets in the DB.
 - Queue jobs = Admin → Queue jobs (`JobMonitorService`): live counts, delete waiting, failed retry / edited retry (class-locked) / delete / retry all / flush. Never weaken the edited-payload class check.
 - Crons = `cron_masters` / `cron_logs` + `CronService` (admin panel → Cron jobs). A new scheduled task is registered there, not hard-coded in `routes/console.php`. Commands run via Artisan only, never a shell: keep the character allowlist, the per-word `escapeshellarg` and the blocked list in `CronService` when changing it.

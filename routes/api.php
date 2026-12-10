@@ -22,6 +22,8 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
 
         Route::middleware(['auth:sanctum', 'abilities:user'])->group(function (): void {
             Route::get('my-profile', [V1\AuthController::class, 'myProfile'])->name('my-profile');
+            Route::get('workplaces', [V1\AuthController::class, 'workplaces'])->name('workplaces');
+            Route::post('workplace', [V1\AuthController::class, 'switchWorkplace'])->middleware('throttle:auth-workplace')->name('workplace');
             Route::post('logout', [V1\AuthController::class, 'logout'])->name('logout');
             Route::post('logout-all', [V1\AuthController::class, 'logoutAll'])->name('logout-all');
         });

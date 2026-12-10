@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\ExceptionHandler;
+use App\Http\Middleware\EnsureWorkplace;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -22,7 +23,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Token abilities: "admin" / "user" = access token of that portal, "admin-refresh" / "user-refresh" = refresh token.
-        $middleware->alias(['abilities' => CheckAbilities::class]);
+        // workplace:setup / workplace (staff) / workplace:owner = which client sign-ins reach a client route.
+        $middleware->alias([
+            'abilities' => CheckAbilities::class,
+            'workplace' => EnsureWorkplace::class,
+        ]);
         $middleware->append(SecurityHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

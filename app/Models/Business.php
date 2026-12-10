@@ -22,7 +22,12 @@ class Business extends Model
 
     /** Kinds a client picks from; the key is stored. */
     public const BUSINESS_TYPES = [
-        'general' => 'General store', 'pharmacy' => 'Pharmacy', 'electrical' => 'Electrical', 'furniture' => 'Furniture', 'cafe' => 'Cafe / restaurant', 'other' => 'Other',
+        'general' => 'General store',
+        'pharmacy' => 'Pharmacy',
+        'electrical' => 'Electrical',
+        'furniture' => 'Furniture',
+        'cafe' => 'Cafe / restaurant',
+        'other' => 'Other',
     ];
 
     /** GST state / UT codes (first two digits of a GSTIN) => name. */

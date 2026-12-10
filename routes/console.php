@@ -2,6 +2,7 @@
 
 use App\Models\Admin;
 use App\Models\ApplicationLog;
+use App\Models\ModuleLog;
 use App\Services\AuthService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -57,3 +58,4 @@ Schedule::command('sanctum:prune-expired --hours=24')->daily();
 
 // Audit rows past services.audit_log.retention_days, in batches of one DELETE each.
 Schedule::call(static fn (): int => ApplicationLog::clearExpired())->name('audit-log:clear-expired')->daily();
+Schedule::call(static fn (): int => ModuleLog::clearExpired())->name('module-logs:clear-expired')->daily();

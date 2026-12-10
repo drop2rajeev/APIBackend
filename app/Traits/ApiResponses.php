@@ -18,12 +18,16 @@ use Throwable;
 /**
  * @author  Rajeev Gupta
  *
- * @purpose Every API response: { message, data, meta?, errors? }; an empty list answers "No Record Found".
+ * @purpose Every API response: { message, data, meta?, errors? }; reading an empty list answers "No Record Found", a change keeps its own message.
  */
 trait ApiResponses
 {
-    protected function respondSuccess(mixed $data = null, string $message = 'Request successful', string|int $status = Response::HTTP_OK, array $meta = []): JsonResponse
-    {
+    protected function respondSuccess(
+        mixed $data = null,
+        string $message = 'Request successful',
+        string|int $status = Response::HTTP_OK,
+        array $meta = [],
+    ): JsonResponse {
         return $this->formatResponse($data, $message, $status, null, $meta);
     }
 
@@ -32,8 +36,11 @@ trait ApiResponses
         return $this->formatResponse($data, $message, Response::HTTP_CREATED);
     }
 
-    protected function respondError(string $message = 'Internal Server Error', string|int $status = Response::HTTP_BAD_REQUEST, mixed $exceptionData = null): JsonResponse
-    {
+    protected function respondError(
+        string $message = 'Internal Server Error',
+        string|int $status = Response::HTTP_BAD_REQUEST,
+        mixed $exceptionData = null,
+    ): JsonResponse {
         return $this->formatResponse(null, $message, $status, $exceptionData);
     }
 
@@ -53,8 +60,11 @@ trait ApiResponses
     }
 
     /** The first field error becomes the message, so a frontend can show one line without reading errors. */
-    protected function respondValidationError(array $errors, string $message = 'Validation failed', string|int $status = Response::HTTP_UNPROCESSABLE_ENTITY): JsonResponse
-    {
+    protected function respondValidationError(
+        array $errors,
+        string $message = 'Validation failed',
+        string|int $status = Response::HTTP_UNPROCESSABLE_ENTITY,
+    ): JsonResponse {
         $message = $errors === [] ? $message : (string) collect($errors)->flatten()->first();
 
         return $this->formatResponse(null, $message, $status, $errors);
@@ -67,12 +77,19 @@ trait ApiResponses
             ?? $this->respondError($message ?? 'Internal Server Error', Response::HTTP_INTERNAL_SERVER_ERROR);
     }
 
-    private function formatResponse(mixed $data = null, string $message = '', string|int $status = Response::HTTP_OK, mixed $exceptionData = null, array $meta = []): JsonResponse
-    {
+    private function formatResponse(
+        mixed $data = null,
+        string $message = '',
+        string|int $status = Response::HTTP_OK,
+        mixed $exceptionData = null,
+        array $meta = [],
+    ): JsonResponse {
         $handler = $this->exceptionHandler();
         $resolvedData = $this->resolveData($data);
 
-        if (is_countable($resolvedData) && count($resolvedData) === 0) {
+        // Only a read (GET) of an empty list says so; "Invite accepted." stays, even when no invites are left.
+        $isEmptyList = is_countable($resolvedData) && count($resolvedData) === 0;
+        if ($isEmptyList && request()->isMethodSafe()) {
             $message = 'No Record Found';
         }
 
@@ -98,8 +115,10 @@ trait ApiResponses
         // Only a non-4xx error can be a system issue: a 4xx never builds an exception (and its backtrace) just to be ignored.
         $rawStatus = (int) $status;
         if (($rawStatus < 200 || $rawStatus >= 400) && ($rawStatus < 400 || $rawStatus >= 500)) {
+            $detail = is_string($exceptionData) && $exceptionData !== '' ? ' — '.$exceptionData : '';
+
             $handler->reportSystemError(
-                exception: new RuntimeException(trim($message.(is_string($exceptionData) && $exceptionData !== '' ? ' — '.$exceptionData : '')), $rawStatus),
+                exception: new RuntimeException(trim($message.$detail), $rawStatus),
                 fromResponse: true,
             );
         }
@@ -132,16 +151,29 @@ trait ApiResponses
             return null;
         }
 
-        $meta = ['per_page' => $paginator->perPage(), 'count' => count($paginator->items())];
+        $meta = [
+            'per_page' => $paginator->perPage(),
+            'count' => count($paginator->items()),
+        ];
 
         if ($paginator instanceof LengthAwarePaginator) {
-            return $meta + ['total' => $paginator->total(), 'current_page' => $paginator->currentPage(), 'total_pages' => $paginator->lastPage()];
+            return $meta + [
+                'total' => $paginator->total(),
+                'current_page' => $paginator->currentPage(),
+                'total_pages' => $paginator->lastPage(),
+            ];
         }
 
         if ($paginator instanceof Paginator) {
-            return $meta + ['current_page' => $paginator->currentPage(), 'has_more_pages' => $paginator->hasMorePages()];
+            return $meta + [
+                'current_page' => $paginator->currentPage(),
+                'has_more_pages' => $paginator->hasMorePages(),
+            ];
         }
 
-        return $meta + ['next_cursor' => $paginator->nextCursor()?->encode(), 'prev_cursor' => $paginator->previousCursor()?->encode()];
+        return $meta + [
+            'next_cursor' => $paginator->nextCursor()?->encode(),
+            'prev_cursor' => $paginator->previousCursor()?->encode(),
+        ];
     }
 }

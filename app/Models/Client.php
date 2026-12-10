@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Traits\RecordsAuthor;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -27,5 +28,11 @@ class Client extends Model
             'meta' => 'array',
             'trial_used' => 'boolean',
         ];
+    }
+
+    /** The user who owns the account. */
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id', 'user_id');
     }
 }

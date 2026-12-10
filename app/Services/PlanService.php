@@ -18,7 +18,20 @@ use Illuminate\Support\Facades\DB;
 final class PlanService extends BaseService
 {
     /** Columns a plan answers with; nothing else leaves the server. */
-    private const RESPONSE_FIELDS = ['plan_id', 'plan_name', 'duration_count', 'duration_unit', 'price', 'strike_price', 'max_users', 'max_warehouses', 'features', 'is_trial', 'is_active', 'sort_order'];
+    private const RESPONSE_FIELDS = [
+        'plan_id',
+        'plan_name',
+        'duration_count',
+        'duration_unit',
+        'price',
+        'strike_price',
+        'max_users',
+        'max_warehouses',
+        'features',
+        'is_trial',
+        'is_active',
+        'sort_order',
+    ];
 
     /** @return array{trial: array<string, mixed>|null, plans: list<array<string, mixed>>} */
     public function listForAdmin(): array
@@ -50,7 +63,11 @@ final class PlanService extends BaseService
         $attributes = [...$data, 'sort_order' => $sortOrder, 'duration_unit' => 'month', 'is_trial' => false, 'is_active' => true];
 
         // A deleted plan of the same tier + duration holds the unique key: bring that row back with the new values.
-        $plan = Plan::onlyTrashed()->where(['plan_name' => $data['plan_name'], 'duration_count' => $data['duration_count'], 'duration_unit' => 'month'])->first();
+        $plan = $this->applyFilters(Plan::onlyTrashed(), [
+            'plan_name' => $data['plan_name'],
+            'duration_count' => $data['duration_count'],
+            'duration_unit' => 'month',
+        ])->first();
         if ($plan) {
             $plan->fill([...$attributes, 'deleted_at' => null])->save();
         } else {
@@ -81,7 +98,14 @@ final class PlanService extends BaseService
     public function changeSaleStatus(int $planId, bool $isActive): array
     {
         $plan = Plan::query()->findOrFail($planId);
-        $changed = Plan::query()->whereKey($planId)->where('is_active', ! $isActive)->update(['is_active' => $isActive, 'updated_by' => $this->authUser?->getKey() ?? Admin::AUTOMATED_SYSTEM_ID, 'updated_at' => now()]);
+        $changed = $this->applyFilters(Plan::query(), [
+            'plan_id' => $planId,
+            'is_active' => ! $isActive,
+        ])->update([
+            'is_active' => $isActive,
+            'updated_by' => $this->authUser?->getKey() ?? Admin::AUTOMATED_SYSTEM_ID,
+            'updated_at' => now(),
+        ]);
 
         if ($changed === 0) {
             throw new ApiException($isActive ? 'This plan is already on sale.' : 'This plan is already off sale.', 409);
@@ -113,7 +137,12 @@ final class PlanService extends BaseService
     {
         $plan->fill($data);
 
-        return array_map(static fn (string $field): array => ['old' => $plan->getOriginal($field), 'new' => $plan->{$field}], array_combine(array_keys($plan->getDirty()), array_keys($plan->getDirty())));
+        $changedFields = array_keys($plan->getDirty());
+
+        return array_map(
+            static fn (string $field): array => ['old' => $plan->getOriginal($field), 'new' => $plan->{$field}],
+            array_combine($changedFields, $changedFields),
+        );
     }
 
     private function formatPlan(Plan $plan): array

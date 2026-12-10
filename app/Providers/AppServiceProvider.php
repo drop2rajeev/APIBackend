@@ -31,6 +31,9 @@ class AppServiceProvider extends ServiceProvider
     /** Refreshes a minute per sign-in, so devices sharing one network never block each other. */
     private const REFRESH_PER_MINUTE = 10;
 
+    /** Workplace switches per user a minute: each one issues a new token pair. */
+    private const WORKPLACE_PER_MINUTE = 20;
+
     public function boot(): void
     {
         Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
@@ -46,6 +49,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('auth-refresh', static fn (Request $request): Limit => Limit::perMinute(self::REFRESH_PER_MINUTE)
             ->by('token|'.($request->user()?->currentAccessToken()?->getKey() ?? $request->ip()))
             ->response(self::tooMany('Too many requests for this sign-in')));
+
+        RateLimiter::for('auth-workplace', static fn (Request $request): Limit => Limit::perMinute(self::WORKPLACE_PER_MINUTE)
+            ->by('workplace|'.($request->user()?->getKey() ?? $request->ip()))
+            ->response(self::tooMany('Too many workplace switches')));
     }
 
     /** The 429 as an ApiException, so it gets the app's response format and names its wait. */

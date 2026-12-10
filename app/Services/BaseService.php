@@ -24,6 +24,12 @@ abstract class BaseService
         return Cache::flush();
     }
 
+    /** The client this sign-in works in (personal_access_tokens.bound_client_id); null before one is chosen. */
+    protected function workplaceClientId(): ?int
+    {
+        return $this->authUser?->currentAccessToken()?->bound_client_id;
+    }
+
     /** One WHERE per condition (['status' => 'paid', 'total >=' => 100, 'id' => [1, 2], 'type !=' => null]); keys are columns, so write them in code, never from the request. */
     protected function applyFilters(Builder $builder, array $conditions): Builder
     {

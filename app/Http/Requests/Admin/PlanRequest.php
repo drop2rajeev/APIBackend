@@ -35,8 +35,17 @@ final class PlanRequest extends FormRequest
     private function paidRules(?Plan $plan): array
     {
         return [
-            'plan_name' => ['required', 'string', 'max:50', Rule::notIn(['Free trial']),
-                Rule::unique('plans')->where('duration_count', $this->integer('duration_count'))->where('duration_unit', 'month')->withoutTrashed()->ignore($plan?->plan_id, 'plan_id')],
+            'plan_name' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::notIn(['Free trial']),
+                Rule::unique('plans')
+                    ->where('duration_count', $this->integer('duration_count'))
+                    ->where('duration_unit', 'month')
+                    ->withoutTrashed()
+                    ->ignore($plan?->plan_id, 'plan_id'),
+            ],
             'duration_count' => ['required', 'integer', 'min:1', 'max:120'],
             'price' => ['required', 'numeric', 'min:1', 'max:9999999999'],
             'strike_price' => ['nullable', 'numeric', 'gt:price', 'max:9999999999'],

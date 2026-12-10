@@ -49,7 +49,9 @@ final class BusinessRequest extends FormRequest
             'store' => [...$this->businessRules(), ...$this->addressRules()],
             'update' => $this->businessRules(),
             'updateAddress' => $this->addressRules(),
-            'uploadLogo' => ['logo' => ['required', 'file', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024', 'dimensions:max_width=4000,max_height=4000']],
+            'uploadLogo' => [
+                'logo' => ['required', 'file', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024', 'dimensions:max_width=4000,max_height=4000'],
+            ],
             default => [],
         };
     }
@@ -105,9 +107,16 @@ final class BusinessRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'billing_address_line1' => 'billing address', 'billing_city' => 'billing city', 'billing_country_id' => 'billing country',
-            'delivery_address_line1' => 'delivery address', 'delivery_city' => 'delivery city', 'delivery_country_id' => 'delivery country',
-            'billing_phone' => 'billing phone', 'delivery_phone' => 'delivery phone', 'billing_pincode' => 'billing PIN code', 'delivery_pincode' => 'delivery PIN code',
+            'billing_address_line1' => 'billing address',
+            'billing_city' => 'billing city',
+            'billing_country_id' => 'billing country',
+            'billing_phone' => 'billing phone',
+            'billing_pincode' => 'billing PIN code',
+            'delivery_address_line1' => 'delivery address',
+            'delivery_city' => 'delivery city',
+            'delivery_country_id' => 'delivery country',
+            'delivery_phone' => 'delivery phone',
+            'delivery_pincode' => 'delivery PIN code',
         ];
     }
 }

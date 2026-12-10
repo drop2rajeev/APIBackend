@@ -33,6 +33,9 @@ final class SettingRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['phone.regex' => 'Enter a valid mobile number (10-15 digits, optional +).', 'phone.unique' => 'This mobile number is already in use.'];
+        return [
+            'phone.regex' => 'Enter a valid mobile number (10-15 digits, optional +).',
+            'phone.unique' => 'This mobile number is already in use.',
+        ];
     }
 }

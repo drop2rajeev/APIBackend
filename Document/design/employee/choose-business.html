@@ -36,7 +36,7 @@
 
     <label class="check" style="margin-top:16px"><input type="checkbox" checked> Open the last used business directly next time</label>
 
-    <div class="design-note"><b>Design note.</b> Shown after sign-in only when the person works in 2+ businesses of the client whose code they used (one business → straight to <code>home.html</code>). Lists only that client’s businesses this person has a <code>business_users</code> row in, each with their department there — never another client’s. API: <code>GET /api/v1/employee/businesses</code> (id, name, city, department). The choice is remembered as last used (<code>localStorage</code> + <code>users.last_business_id</code>) and sent as <code>X-Business-Id</code>; <code>ResolveTenant</code> checks it belongs to the token’s client and to this person, else 403. The department of the chosen business decides the nav (<code>?business=&amp;dept=</code> in these mockups).</div>
+    <div class="design-note"><b>Design note (2026-12-09).</b> Built as the Vue client page <code>/workplace</code>: <code>GET /api/v1/auth/workplaces</code> lists every client the person owns or is active staff in (owner name, businesses, role / department). One workplace = opened at sign-in, this page is skipped. Choosing = <code>POST /api/v1/auth/workplace</code> {client_id} → a new token pair bound to that client, no password; <code>client_id: null</code> = start one's own business. Reached again from the profile menu → "Switch workplace". Switching business inside a workplace keeps the token.</div>
 </div>
 </body>
 </html>

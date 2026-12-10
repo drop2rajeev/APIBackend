@@ -46,7 +46,7 @@
 
             <p class="muted mt" style="text-align:center">Owner? <a href="../client/login.html">Sign in here</a> — no business code needed.</p>
 
-            <div class="design-note"><b>Design note.</b> <code>POST /api/v1/auth/login</code> {business_code, email, password}: the code resolves the client and the Passport token (access 15 min, refresh <code>SESSION_LIFETIME</code>) carries that client id, so one session never spans two clients — a person who also works for another client signs in again with that client’s code. Any business code of the same client works. One generic error for a wrong code, email or password, same response time, rate-limited per IP and per code + email, 5 failures lock the email for 15 min. Unverified email → <code>../client/verify.html</code>. Expired subscription → “Ask the owner to renew”. Code input upper-cases as typed and is remembered in <code>localStorage</code>; prefilled from <code>?code=</code> (staff share link). After sign-in: one business → <code>home.html</code>; two or more → <code>choose-business.html</code>. Forgot password is per person (shared page) and never reveals which clients an email works for.</div>
+            <div class="design-note"><b>Design note (2026-12-09).</b> No business code at sign-in any more: everyone uses <code>POST /api/v1/auth/login</code> {email, password}; the answer carries <code>client_id</code> (the workplace, or null when the person must choose on <code>/workplace</code>). The one sign-in page of the Vue client serves owners, partners and staff.</div>
         </div>
     </div>
 </div>

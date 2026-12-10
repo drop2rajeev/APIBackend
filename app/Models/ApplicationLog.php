@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Traits\AuditTrail;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class ApplicationLog extends Model
 {
+    use AuditTrail;
+
     /** Every admin area that writes here, with its actions; a new admin module adds its entry (labels feed the panel's filters). */
     public const ADMIN_MODULES = [
         'sign_in' => [
@@ -40,8 +43,7 @@ class ApplicationLog extends Model
         ],
     ];
 
-    /** Keys never stored, at any depth, whatever a caller passes; matched on the snake_case lowercase key. */
-    private const SECRET_KEY = '/(^|_)(password|token|secret|otp|code|state|key|credentials?|authorization)(_|$)/';
+    protected $table = 'z_application_logs';
 
     protected $primaryKey = 'application_log_id';
 
@@ -73,12 +75,6 @@ class ApplicationLog extends Model
         self::write('sign_in', $action, $admin?->admin_id, $values, $admin);
     }
 
-    /** Rows past the retention window, in batches; the daily schedule calls it. */
-    public static function clearExpired(): int
-    {
-        return deleteInBatches(static::query()->where('created_at', '<', now()->subDays((int) config('services.audit_log.retention_days', 365))));
-    }
-
     private static function write(string $module, string $action, ?int $recordId, array $values, ?Admin $admin): void
     {
         static::query()->create([
@@ -90,18 +86,5 @@ class ApplicationLog extends Model
             'ip_address' => request()->ip(),
             'created_by' => $admin?->admin_id ?? Admin::AUTOMATED_SYSTEM_ID,
         ]);
-    }
-
-    private static function withoutSecrets(array $values): array
-    {
-        $kept = [];
-        foreach ($values as $key => $value) {
-            if (is_string($key) && preg_match(self::SECRET_KEY, strtolower(preg_replace('/(?<=[a-z0-9])(?=[A-Z])/', '_', $key))) === 1) {
-                continue;
-            }
-            $kept[$key] = is_array($value) ? self::withoutSecrets($value) : $value;
-        }
-
-        return $kept;
     }
 }

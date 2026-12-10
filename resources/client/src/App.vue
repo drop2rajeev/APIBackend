@@ -1,7 +1,7 @@
 <script setup>
 import { watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { session } from './api.js';
+import { AFTER_SIGN_IN_KEY, session } from './api.js';
 
 const route = useRoute();
 const router = useRouter();
@@ -11,7 +11,10 @@ watch(session, (current) => {
     if (!current && route.meta.signedIn) {
         router.replace('/login');
     } else if (current && route.meta.signedOut) {
-        router.replace('/');
+        const next = sessionStorage.getItem(AFTER_SIGN_IN_KEY);
+        sessionStorage.removeItem(AFTER_SIGN_IN_KEY);
+        // Only a path of this app, never a full URL someone put in storage.
+        router.replace(next?.startsWith('/') && !next.startsWith('//') ? next : '/');
     }
 });
 </script>

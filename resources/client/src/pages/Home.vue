@@ -1,78 +1,131 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
-import { authApi, signOut } from '../api.js';
-import AppAlert from '../components/AppAlert.vue';
+import { computed, inject } from 'vue';
+import { formatDate, PLAN_LABELS } from '../businesses.js';
 import AppIcon from '../components/AppIcon.vue';
-import ThemeToggle from '../components/ThemeToggle.vue';
 
-const person = ref(null);
-const error = ref('');
-const isBusy = ref(false);
-const isConfirming = ref(false);
+const LEVEL_LABELS = {
+    view: 'View',
+    edit: 'Edit',
+    approve: 'Approve',
+};
 
-const initials = computed(() => (person.value?.name ?? '').split(' ').filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join(''));
+// Shown until each area's own page exists; keys match the API's areas.
+const AREA_LABELS = {
+    sales: 'Sales & held bills',
+    orders: 'Orders & returns',
+    customers: 'Customers',
+    products: 'Products & labels',
+    stock: 'Stock',
+    purchases: 'Purchases',
+    vendors: 'Vendors',
+    payments: 'Payments & links',
+    expenses: 'Expenses',
+    reports: 'Reports',
+    staff: 'Staff',
+    settings: 'Business settings',
+};
 
-onMounted(() => {
-    authApi('/v1/auth/my-profile')
-        .then((json) => (person.value = json.data))
-        .catch((failure) => (error.value = failure.message));
+const { person, workplace, currentBusiness } = inject('shell');
+
+const firstName = computed(() => person.value?.name?.split(' ')[0] ?? '');
+const isOwner = computed(() => workplace.value?.role === 'owner');
+const subscription = computed(() => currentBusiness.value?.subscription ?? null);
+
+// Staff: the areas this business opens for them, in the order of the list above.
+const openAreas = computed(() => {
+    const areas = currentBusiness.value?.areas ?? {};
+
+    return Object.keys(AREA_LABELS)
+        .filter((key) => areas[key] && areas[key] !== 'none')
+        .map((key) => ({ key, label: AREA_LABELS[key], level: LEVEL_LABELS[areas[key]] }));
 });
 
-async function end(everywhere) {
-    isBusy.value = true;
-    // signOut clears the session even when the call fails; App.vue then shows /login.
-    await signOut(everywhere).catch(() => {});
-}
+const roleText = computed(() => {
+    const business = currentBusiness.value;
+    if (business?.role === 'partner') {
+        return 'Partner';
+    }
+
+    return business?.department_name ?? '';
+});
 </script>
 
 <template>
-    <header class="top" style="margin-left: 0">
-        <div class="brand" style="padding: 0"><div class="brand-mark">B</div>BizDesk</div>
-        <div class="top-actions" style="margin-left: auto">
-            <ThemeToggle />
+    <div class="page-head">
+        <div>
+            <h1>Welcome{{ firstName ? `, ${firstName}` : '' }}</h1>
+            <div class="sub">
+                {{ currentBusiness ? currentBusiness.name : 'Loading your business…' }}
+                <template v-if="!isOwner && roleText"> · {{ roleText }}</template>
+            </div>
         </div>
-    </header>
+    </div>
 
-    <main class="main" style="max-width: 640px; margin: 0 auto">
-        <div class="page-head">
-            <div>
-                <h1>Welcome{{ person ? `, ${person.name.split(' ')[0]}` : '' }}</h1>
-                <div class="sub">You are signed in to BizDesk.</div>
+    <template v-if="currentBusiness && isOwner">
+        <div v-if="subscription.status === 'awaiting_plan'" class="alert warn">
+            <AppIcon name="gift" />
+            <div class="grow">
+                <b>{{ currentBusiness.name }} has no plan yet.</b> Start the free trial or choose a plan to begin billing.
+            </div>
+            <RouterLink
+                class="btn primary sm"
+                :to="{ path: '/onboarding', query: { step: 'plan', business: currentBusiness.business_id } }"
+            >
+                Choose plan
+            </RouterLink>
+        </div>
+        <div v-else-if="subscription.status === 'expired'" class="alert bad">
+            <AppIcon name="alert" />
+            <div class="grow">
+                <b>The plan ended on {{ formatDate(subscription.ends_at) }}.</b>
+                The business is read-only until a plan is bought; your data stays.
             </div>
         </div>
 
-        <AppAlert :message="error" />
-
-        <div class="card">
-            <div v-if="person" class="row">
-                <span class="avatar">{{ initials }}</span>
-                <div class="grow">
-                    <b>{{ person.name }}</b><br>
-                    <small><AppIcon name="mail" /> {{ person.email }}</small>
+        <div class="grid g3 mt">
+            <div class="card">
+                <div class="t-sub">Plan</div>
+                <div class="t-main mt-s">{{ PLAN_LABELS[subscription.status] }}</div>
+                <div v-if="subscription.ends_at" class="muted">
+                    {{ subscription.days_left }} days left · until {{ formatDate(subscription.ends_at) }}
                 </div>
-                <span :class="['badge', person.email_verified ? 'ok' : 'warn']">{{ person.email_verified ? 'Email verified' : 'Email not verified' }}</span>
             </div>
-            <p v-else-if="!error" class="muted" style="margin: 0">Loading your profile…</p>
-            <hr>
-            <div class="row">
-                <button type="button" class="btn" :disabled="isBusy" @click="end(false)"><AppIcon name="logout" />Sign out</button>
-                <button type="button" class="btn danger" :disabled="isBusy" @click="isConfirming = true">Sign out of all devices</button>
+            <div class="card">
+                <div class="t-sub">Business code</div>
+                <div class="t-main mt-s mono">{{ currentBusiness.business_code }}</div>
+                <div class="muted">The fixed id of this business.</div>
+            </div>
+            <div class="card">
+                <div class="t-sub">Warehouses</div>
+                <div class="t-main mt-s">{{ currentBusiness.warehouse_count }}</div>
+                <div class="muted">{{ currentBusiness.business_type_label }}</div>
             </div>
         </div>
+    </template>
 
-        <div class="alert info mt">
-            <AppIcon name="building" />
-            <div class="grow"><b>Next: set up your business.</b> Adding your first business comes with the next release; you will find it here.</div>
+    <div v-else-if="currentBusiness" class="grid g-side">
+        <div class="card">
+            <div class="card-head"><h2><AppIcon name="shield" /> What you can open here</h2></div>
+            <div v-if="openAreas.length" class="list">
+                <div v-for="area in openAreas" :key="area.key" class="list-item">
+                    <div class="grow t-main">{{ area.label }}</div>
+                    <span class="badge">{{ area.level }}</span>
+                </div>
+            </div>
+            <p v-else class="muted">Nothing is open for you here yet. Ask the owner to give your department some access.</p>
         </div>
-    </main>
-
-    <div v-if="isConfirming" class="modal-back" @click.self="isConfirming = false">
-        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" style="width: min(420px, 100%)">
-            <h2 id="confirm-title">Sign out of all devices?</h2>
-            <p class="muted">Every phone, tablet and browser signed in to your account, this one too, has to sign in again.</p>
-            <div class="row mt" style="justify-content: flex-end">
-                <button type="button" class="btn" :disabled="isBusy" @click="isConfirming = false">Cancel</button>
-                <button type="button" class="btn danger" :disabled="isBusy" @click="end(true)">{{ isBusy ? 'Signing out…' : 'Sign out everywhere' }}</button>
+        <div class="stack">
+            <div class="card">
+                <h3>Money figures</h3>
+                <p class="muted mt-s">
+                    {{ currentBusiness.money
+                        ? 'You can see cost, profit, dues and expenses.'
+                        : 'Hidden for you: you work with quantities and selling prices.' }}
+                </p>
+            </div>
+            <div class="card">
+                <h3>Your work pages</h3>
+                <p class="muted mt-s">Sales, stock and the other pages open here as each module goes live.</p>
             </div>
         </div>
     </div>

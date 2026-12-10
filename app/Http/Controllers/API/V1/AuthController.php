@@ -125,6 +125,32 @@ final class AuthController extends Controller
         }
     }
 
+    /** The accounts this person works in; is_current marks the one this sign-in is tied to. */
+    public function workplaces(): JsonResponse
+    {
+        $currentClientId = $this->authUser->currentAccessToken()->bound_client_id;
+
+        return $this->respondSuccess($this->authService->workplaces($this->authUser, $currentClientId));
+    }
+
+    /** A new token pair tied to the chosen account; client_id null = set up one's own business. */
+    public function switchWorkplace(AuthRequest $request): JsonResponse
+    {
+        $clientId = $request->validated('client_id');
+
+        try {
+            $session = $this->authService->switchWorkplace(
+                $this->authUser,
+                $this->authUser->currentAccessToken(),
+                $clientId === null ? null : (int) $clientId,
+            );
+
+            return $this->respondSession($session, 'Workplace opened');
+        } catch (Throwable $exception) {
+            return $this->respondException($exception, 'Could not open the workplace.');
+        }
+    }
+
     public function myProfile(): JsonResponse
     {
         return $this->respondSuccess($this->authService->profile($this->authUser));

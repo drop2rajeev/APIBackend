@@ -527,8 +527,8 @@ final class AuthTest extends TestCase
 
         // Signed in: token by primary key + its user; last_used_at was set at sign-in, so even the first request writes nothing.
         $this->assertSame(2, $this->countQueries(fn () => $this->resetAuth()->withToken($session['access_token'])->getJson('/api/v1/auth/my-profile')->assertOk()));
-        // Login: the user by one indexed column + the two token INSERTs (+ one DELETE when a device_id is sent).
-        $this->assertSame(3, $this->countQueries(fn () => $this->resetAuth()->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'password'])->assertOk()));
+        // Login: the user by one indexed column, one UNION for the workplaces, the two token INSERTs (+ one DELETE when a device_id is sent).
+        $this->assertSame(4, $this->countQueries(fn () => $this->resetAuth()->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'password'])->assertOk()));
         // Refresh: token + its user, one DELETE of the old pair, two INSERTs; no last_used_at write on a token about to go.
         $this->travel(10)->minutes();
         $renewed = [];

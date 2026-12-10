@@ -37,6 +37,9 @@ final class AuthRequest extends FormRequest
             'refresh' => [
                 'push_token' => ['nullable', 'string', 'max:255'],
             ],
+            'switchWorkplace' => [
+                'client_id' => ['present', 'nullable', 'integer'],
+            ],
             'forgotPassword' => [
                 'email' => ['required', 'email:rfc', 'max:150'],
             ],
